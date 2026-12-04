@@ -178,3 +178,60 @@ export function alignToQpdf(ours: Plain, theirs: Plain): Plain {
   }
   return ours;
 }
+
+// --- 文書全体の突き合わせ ---------------------------------------------------------
+
+export type QpdfEntry = { value: Plain } | { stream: { dict: Plain; data: Uint8Array | null; decoded: boolean } };
+
+export function runQpdf(args: string[]): void {
+  try {
+    execFileSync("qpdf", args, { stdio: "pipe" });
+  } catch (e) {
+    const err = e as { status?: number; stderr?: Buffer };
+    if (err.status !== 3) throw new Error(`qpdf ${args.join(" ")} が失敗: ${err.stderr?.toString()}`);
+  }
+}
+
+/** qpdf --check の結果。errors が空なら qpdf は誤りを見つけていない。 */
+export function qpdfCheck(file: string, password?: string): { ok: boolean; output: string } {
+  const args = ["--check", ...(password !== undefined ? [`--password=${password}`] : []), file];
+  try {
+    return { ok: true, output: execFileSync("qpdf", args, { encoding: "utf8", stdio: "pipe" }) };
+  } catch (e) {
+    const err = e as { status?: number; stdout?: string; stderr?: string };
+    return { ok: false, output: `${err.stdout ?? ""}${err.stderr ?? ""}` };
+  }
+}
+
+/** qpdf が読んだ全オブジェクト（暗号は解き、ストリームは展開できるものは展開した形）。 */
+export function qpdfDocument(file: string, password?: string): { objects: Map<string, QpdfEntry>; pages: string[] } {
+  const args = ["--json=2", "--json-key=qpdf", "--json-key=pages", "--json-stream-data=inline", "--decode-level=all"];
+  if (password !== undefined) args.push(`--password=${password}`);
+  args.push(file);
+  let out: string;
+  try {
+    out = execFileSync("qpdf", args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: "pipe" });
+  } catch (e) {
+    const err = e as { status?: number; stdout?: string; stderr?: string };
+    if (err.status !== 3 || !err.stdout) throw new Error(`qpdf が読めない: ${err.stderr}`);
+    out = err.stdout;
+  }
+  const json = JSON.parse(fixRealNumbers(out)) as {
+    qpdf: [unknown, Record<string, { value?: unknown; stream?: { dict: unknown; data?: string } }>];
+    pages: { object: string }[];
+  };
+  const objects = new Map<string, QpdfEntry>();
+  for (const [k, v] of Object.entries(json.qpdf[1])) {
+    const m = /^obj:(\d+ \d+) R$/.exec(k);
+    if (!m) continue;
+    if (v.stream) {
+      const dict = fromQpdf(v.stream.dict) as { dict: Record<string, Plain> };
+      // qpdf は展開できたストリームの辞書から /Filter と /DecodeParms を外す
+      const decoded = !(hex(b("Filter")) in dict.dict);
+      objects.set(m[1]!, {
+        stream: { dict, data: v.stream.data !== undefined ? new Uint8Array(Buffer.from(v.stream.data, "base64")) : null, decoded },
+      });
+    } else objects.set(m[1]!, { value: fromQpdf(v.value) });
+  }
+  return { objects, pages: json.pages.map((p) => p.object) };
+}

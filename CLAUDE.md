@@ -21,7 +21,7 @@
 - `tests/spec/` — 根拠1（ISO 32000-2）。節番号を describe に書く。
 - `tests/crosscheck/` — 根拠3（qpdf など）。入力は仕様の文法どおりのものを固定の種で生成する。
 - `tests/robustness/` — 壊れた・悪意ある入力で止まること（独立実装が止まることも同じテストで確かめる）。
-- `tests/lib/` — 共通部品。`plain()` で名前・文字列をバイト列にして比べる。
+- `tests/lib/` — 共通部品。`plain()` で名前・文字列をバイト列にして比べる。`pdfgen.ts` は見本のPDFとフィルタの符号化（§7.4 どおりに自作、Flate は Node の zlib）、`variants.ts` は見本を qpdf で書き換えた形（xref ストリーム・線形化・暗号 R2〜R6 など、`--static-id --static-aes-iv` で固定）。
 - `reports/YYYY-MM-DD.md` — 毎回の結果。
 - `.github/workflows/audit.yml` — pdf-editor の main に対し ubuntu-latest で run.sh を回す。
 
