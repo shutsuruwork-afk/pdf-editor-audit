@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# 監査テスト。使い方：run.sh <pdf-editor のパス>。終了コード0で合格。
+# pdf-editor の gate が毎回これを実行する。必要な外部ツールの準備もここで行う（GitHub Actions の ubuntu-latest で動く）。
+set -euo pipefail
+
+if [ $# -ne 1 ] || [ ! -d "$1" ]; then
+  echo "使い方: run.sh <pdf-editor のパス>" >&2
+  exit 2
+fi
+
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TARGET="$(cd "$1" && pwd)"
+
+if [ ! -f "$TARGET/packages/core/src/index.ts" ]; then
+  echo "監査対象が見つからない: $TARGET/packages/core/src/index.ts" >&2
+  exit 2
+fi
+
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
+}
+
+# --- 外部ツールの準備 ---------------------------------------------------------
+# Node.js（22 以上）
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js がない。22 以上を用意すること。" >&2
+  exit 2
+fi
+if [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
+  echo "Node.js 22 以上が必要（今は $(node -v)）。" >&2
+  exit 2
+fi
+
+# pnpm（監査役のリポジトリの packageManager に合わせる）
+if ! command -v pnpm >/dev/null 2>&1; then
+  npm install -g "pnpm@10.28.0" >/dev/null
+fi
+
+# qpdf（独立した実装との突き合わせに使う。ない場合は入れる。入らなければ不合格）
+if ! command -v qpdf >/dev/null 2>&1; then
+  as_root apt-get update -qq
+  as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qpdf >/dev/null
+fi
+
+# 監査テスト自身の依存（実装者の node_modules は使わない）。
+# 監査役が pdf-editor の中に置かれても、その workspace に取り込まれないよう --ignore-workspace を付ける。
+pnpm install --dir "$AUDIT_DIR" --ignore-workspace --frozen-lockfile --silent
+VITEST="$AUDIT_DIR/node_modules/.bin/vitest"
+if [ ! -x "$VITEST" ]; then
+  echo "監査役の vitest が入っていない: $VITEST" >&2
+  exit 2
+fi
+
+# 監査対象の依存が入っていなければ入れる（実装が外部パッケージを使い始めたとき用）
+if [ -f "$TARGET/pnpm-lock.yaml" ] && [ ! -d "$TARGET/node_modules" ]; then
+  pnpm install --dir "$TARGET" --frozen-lockfile --silent
+fi
+
+# --- 実行 ---------------------------------------------------------------------
+echo "監査役: $(git -C "$AUDIT_DIR" rev-parse --short HEAD 2>/dev/null || echo '?')"
+echo "監査対象: $TARGET ($(git -C "$TARGET" rev-parse --short HEAD 2>/dev/null || echo '?'))"
+echo "Node $(node -v) / $(qpdf --version | head -1)"
+
+cd "$AUDIT_DIR"
+PDF_EDITOR="$TARGET" "$VITEST" run

@@ -1,0 +1,168 @@
+// 根拠3：独立した実装 qpdf との突き合わせ。
+// オブジェクトを並べた最小のPDFを作り、qpdf の JSON（v2）出力を Plain に直す。
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { b, hex, type Plain } from "./util";
+
+/** qpdf が使えなければ失敗させる（黙って飛ばすと監査が弱まるため）。 */
+export function qpdfVersion(): string {
+  return execFileSync("qpdf", ["--version"], { encoding: "utf8" }).split("\n")[0]!;
+}
+
+/**
+ * objects[i] を「[ objects[i] ]」として間接オブジェクト i+3 に持つ PDF（xref も正しく作る）。
+ * 配列で包むのは、qpdf が間接オブジェクトの本体に参照（n g R）だけを置くことを受け付けないため。
+ */
+export function buildPdf(objects: string[]): Uint8Array {
+  const parts: string[] = ["%PDF-2.0\n%\xe2\xe3\xcf\xd3\n"];
+  const offsets: number[] = [];
+  let len = parts[0]!.length;
+  const add = (s: string) => {
+    offsets.push(len);
+    parts.push(s);
+    len += s.length;
+  };
+  add("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  add("2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n");
+  objects.forEach((o, i) => add(`${i + 3} 0 obj\n[\n${o}\n]\nendobj\n`));
+  const size = offsets.length + 1;
+  let xref = `xref\n0 ${size}\n0000000000 65535 f \n`;
+  for (const o of offsets) xref += `${String(o).padStart(10, "0")} 00000 n \n`;
+  parts.push(`${xref}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${len}\n%%EOF\n`);
+  return b(parts.join(""));
+}
+
+/** qpdf に読ませ、各オブジェクトの値を返す（番号 3 から順に）。 */
+export function qpdfObjects(objects: string[]): Plain[] {
+  const dir = mkdtempSync(join(tmpdir(), "audit-qpdf-"));
+  try {
+    const file = join(dir, "in.pdf");
+    writeFileSync(file, buildPdf(objects));
+    let out: string;
+    try {
+      out = execFileSync("qpdf", ["--json=2", "--json-key=qpdf", file], {
+        encoding: "utf8",
+        maxBuffer: 1 << 28,
+      });
+    } catch (e) {
+      // 終了コード 3 は「警告あり」。出力は使える。
+      const err = e as { status?: number; stdout?: string };
+      if (err.status !== 3 || !err.stdout) throw e;
+      out = err.stdout;
+    }
+    const json = JSON.parse(fixRealNumbers(out)) as { qpdf: [unknown, Record<string, { value: unknown }>] };
+    const table = json.qpdf[1];
+    return objects.map((_, i) => {
+      const entry = table[`obj:${i + 3} 0 R`];
+      if (!entry) throw new Error(`qpdf の出力にオブジェクト ${i + 3} がない`);
+      const v = entry.value;
+      if (!Array.isArray(v) || v.length !== 1) throw new Error(`qpdf がオブジェクト ${i + 3} を1要素の配列として読まなかった`);
+      return fromQpdf(v[0]);
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * qpdf は実数を元の表記のまま出す（"4." や "-.5" は JSON として不正）。
+ * JSON 文字列の外にある数だけを、JSON の数の形に直す。
+ */
+function fixRealNumbers(text: string): string {
+  return text.replace(/"(?:[^"\\]|\\.)*"|[+-]?(?:\d+\.?\d*|\.\d+)/g, (m) => {
+    if (m.startsWith('"')) return m;
+    let s = m.startsWith("+") ? m.slice(1) : m;
+    s = s.replace(/^(-?)\./, "$10.");
+    if (s.endsWith(".")) s += "0";
+    return s;
+  });
+}
+
+const utf8 = new TextEncoder();
+
+/** qpdf JSON v2 の表現（"/Name", "n:/..", "u:..", "b:..", "n g R"）を Plain に直す。 */
+function fromQpdf(v: unknown): Plain {
+  if (v === null || typeof v === "boolean" || typeof v === "number") return v;
+  if (Array.isArray(v)) return v.map(fromQpdf);
+  if (typeof v === "string") {
+    const ref = /^(\d+) (\d+) R$/.exec(v);
+    if (ref) return { ref: [Number(ref[1]), Number(ref[2])] };
+    if (v.startsWith("n:/")) return { name: nameHex(v.slice(3)) };
+    if (v.startsWith("/")) return { name: hex(utf8.encode(v.slice(1))) };
+    if (v.startsWith("b:")) return { str: v.slice(2).toLowerCase() };
+    if (v.startsWith("u:")) return { text: v.slice(2) } as unknown as Plain; // 比べ方は compare 側で決める
+    throw new Error(`qpdf の未知の表現: ${v}`);
+  }
+  const out: Record<string, Plain> = {};
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    const key = k.startsWith("n:/") ? nameHex(k.slice(3)) : hex(utf8.encode(k.slice(1)));
+    out[key] = fromQpdf(val);
+  }
+  return { dict: out };
+}
+
+/** "n:/" の後ろは #xx を使った名前の表記。 */
+function nameHex(s: string): string {
+  const bytes: number[] = [];
+  const raw = utf8.encode(s);
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === 0x23 && i + 2 < raw.length) {
+      bytes.push(Number.parseInt(String.fromCharCode(raw[i + 1]!, raw[i + 2]!), 16));
+      i += 2;
+    } else bytes.push(raw[i]!);
+  }
+  return hex(Uint8Array.from(bytes));
+}
+
+/** PDFDocEncoding（ISO 32000-2 附属書D 表D.2）で ISO-8859-1 と異なる符号位置。 */
+const PDFDOC_DIFF: Record<number, number> = {
+  0x18: 0x02d8, 0x19: 0x02c7, 0x1a: 0x02c6, 0x1b: 0x02d9, 0x1c: 0x02dd, 0x1d: 0x02db, 0x1e: 0x02da, 0x1f: 0x02dc,
+  0x80: 0x2022, 0x81: 0x2020, 0x82: 0x2021, 0x83: 0x2026, 0x84: 0x2014, 0x85: 0x2013, 0x86: 0x0192, 0x87: 0x2044,
+  0x88: 0x2039, 0x89: 0x203a, 0x8a: 0x2212, 0x8b: 0x2030, 0x8c: 0x201e, 0x8d: 0x201c, 0x8e: 0x201d, 0x8f: 0x2018,
+  0x90: 0x2019, 0x91: 0x201a, 0x92: 0x2122, 0x93: 0xfb01, 0x94: 0xfb02, 0x95: 0x0141, 0x96: 0x0152, 0x97: 0x0160,
+  0x98: 0x0178, 0x99: 0x017d, 0x9a: 0x0131, 0x9b: 0x0142, 0x9c: 0x0153, 0x9d: 0x0161, 0x9e: 0x017e, 0xa0: 0x20ac,
+  // 0x9F は未定義。qpdf はテキストとして出すとき U+FFFD にする。
+  0x9f: 0xfffd,
+};
+
+/**
+ * qpdf が文字列を "u:"（テキスト）で出したときの比べ方。
+ * BOM 付きの UTF-16BE・UTF-8（§7.9.2.2）と、qpdf が独自に受け付ける UTF-16LE は Unicode に、
+ * それ以外は PDFDocEncoding（附属書D）で読んだ文字列として比べる。
+ */
+export function textOfBytes(hexBytes: string): string {
+  const bytes = Uint8Array.from(hexBytes.match(/../g) ?? [], (h) => Number.parseInt(h, 16));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return new TextDecoder("utf-8").decode(bytes.subarray(3));
+  return Array.from(bytes, (c) => String.fromCharCode(PDFDOC_DIFF[c] ?? c)).join("");
+}
+
+/**
+ * 突き合わせに使ったPDFに実在する間接オブジェクトか（1〜size-1、世代0）。
+ * 実在しない参照は null への参照として扱い（§7.3.10）、辞書の値が null なら項目はない（§7.3.7）。
+ * qpdf はこの解決をした上で出力するので、実装の側も辞書の項目について同じに揃える。
+ */
+let existing = (_n: number, _g: number) => true;
+export function setExistingObjects(size: number): void {
+  existing = (n, g) => g === 0 && n >= 1 && n < size;
+}
+
+/** 実装の結果（Plain）を、qpdf の表現の粒度に揃える。 */
+export function alignToQpdf(ours: Plain, theirs: Plain): Plain {
+  if (theirs && typeof theirs === "object" && "text" in (theirs as object) && ours && typeof ours === "object" && "str" in ours) {
+    return { text: textOfBytes((ours as { str: string }).str) } as unknown as Plain;
+  }
+  if (Array.isArray(ours) && Array.isArray(theirs)) return ours.map((o, i) => alignToQpdf(o, theirs[i] ?? null));
+  if (ours && typeof ours === "object" && "dict" in ours && theirs && typeof theirs === "object" && "dict" in theirs) {
+    const out: Record<string, Plain> = {};
+    for (const [k, v] of Object.entries(ours.dict)) {
+      if (v && typeof v === "object" && "ref" in v && !existing(v.ref[0], v.ref[1])) continue;
+      out[k] = alignToQpdf(v, theirs.dict[k] ?? null);
+    }
+    return { dict: out };
+  }
+  return ours;
+}

@@ -1,0 +1,19 @@
+# 監査テストを、pdf-editor の main に対して ubuntu-latest で実行する（run.sh がそこで動くことの確認も兼ねる）。
+name: audit
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: audit }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: shutsuruwork-afk/pdf-editor, ref: main, path: target }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - run: bash audit/run.sh target
