@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { parseObject } from "@pdf-editor/core";
 import { object } from "../lib/gen";
-import { alignToQpdf, qpdfObjects, qpdfVersion, setExistingObjects } from "../lib/qpdf";
+import { alignToQpdf, qpdfObjects, qpdfVersion, resolveDangling } from "../lib/qpdf";
 import { b, plain, rng } from "../lib/util";
 
 const SEED = 20261204;
@@ -16,11 +16,11 @@ describe("qpdf との突き合わせ", () => {
   it(`文法どおりのオブジェクト ${COUNT} 個を、qpdf と同じ値に読む（種 ${SEED}）`, () => {
     const r = rng(SEED);
     const sources = Array.from({ length: COUNT }, () => object(r));
-    const theirs = qpdfObjects(sources);
-    setExistingObjects(COUNT + 3);
+    const size = COUNT + 3;
+    const theirs = qpdfObjects(sources).map((o) => resolveDangling(o, size));
     const mismatches: string[] = [];
     sources.forEach((src, i) => {
-      const ours = plain(parseObject(b(src)));
+      const ours = resolveDangling(plain(parseObject(b(src))), size);
       const aligned = alignToQpdf(ours, theirs[i]!);
       if (JSON.stringify(aligned) !== JSON.stringify(theirs[i])) {
         mismatches.push(`#${i} ${JSON.stringify(src)}\n  ours:  ${JSON.stringify(aligned)}\n  qpdf:  ${JSON.stringify(theirs[i])}`);

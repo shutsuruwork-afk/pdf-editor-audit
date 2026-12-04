@@ -141,16 +141,31 @@ export function textOfBytes(hexBytes: string): string {
 }
 
 /**
- * 突き合わせに使ったPDFに実在する間接オブジェクトか（1〜size-1、世代0）。
- * 実在しない参照は null への参照として扱い（§7.3.10）、辞書の値が null なら項目はない（§7.3.7）。
- * qpdf はこの解決をした上で出力するので、実装の側も辞書の項目について同じに揃える。
+ * 実在しない間接オブジェクトへの参照は null への参照として扱う（§7.3.10）。
+ * 辞書の値が null なら項目はないのと同じ（§7.3.7）。
+ * qpdf は版によってこの解決をしてから出力するもの（12.x）と、しないもの（11.x）があるので、
+ * 両方の側をこの規則で揃えてから比べる。size は突き合わせに使ったPDFの /Size（世代0のみ実在）。
  */
-let existing = (_n: number, _g: number) => true;
-export function setExistingObjects(size: number): void {
-  existing = (n, g) => g === 0 && n >= 1 && n < size;
+export function resolveDangling(o: Plain, size: number): Plain {
+  if (Array.isArray(o)) return o.map((x) => resolveDangling(x, size));
+  if (o && typeof o === "object") {
+    if ("ref" in o) {
+      const [n, g] = o.ref;
+      return g === 0 && n >= 1 && n < size ? o : null;
+    }
+    if ("dict" in o) {
+      const out: Record<string, Plain> = {};
+      for (const [k, v] of Object.entries(o.dict)) {
+        const r = resolveDangling(v, size);
+        if (r !== null) out[k] = r;
+      }
+      return { dict: out };
+    }
+  }
+  return o;
 }
 
-/** 実装の結果（Plain）を、qpdf の表現の粒度に揃える。 */
+/** 実装の結果（Plain）を、qpdf の表現の粒度（テキスト文字列）に揃える。 */
 export function alignToQpdf(ours: Plain, theirs: Plain): Plain {
   if (theirs && typeof theirs === "object" && "text" in (theirs as object) && ours && typeof ours === "object" && "str" in ours) {
     return { text: textOfBytes((ours as { str: string }).str) } as unknown as Plain;
@@ -158,10 +173,7 @@ export function alignToQpdf(ours: Plain, theirs: Plain): Plain {
   if (Array.isArray(ours) && Array.isArray(theirs)) return ours.map((o, i) => alignToQpdf(o, theirs[i] ?? null));
   if (ours && typeof ours === "object" && "dict" in ours && theirs && typeof theirs === "object" && "dict" in theirs) {
     const out: Record<string, Plain> = {};
-    for (const [k, v] of Object.entries(ours.dict)) {
-      if (v && typeof v === "object" && "ref" in v && !existing(v.ref[0], v.ref[1])) continue;
-      out[k] = alignToQpdf(v, theirs.dict[k] ?? null);
-    }
+    for (const [k, v] of Object.entries(ours.dict)) out[k] = alignToQpdf(v, theirs.dict[k] ?? null);
     return { dict: out };
   }
   return ours;

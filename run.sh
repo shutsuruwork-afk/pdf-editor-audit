@@ -42,6 +42,12 @@ if ! command -v qpdf >/dev/null 2>&1; then
   as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qpdf >/dev/null
 fi
 
+# qpdf の JSON v2 出力を使うので 11 以上。版による出力の違いは tests/lib/qpdf.ts で仕様に基づいて揃える。
+if [ "$(qpdf --version | head -1 | sed -E 's/^qpdf version ([0-9]+).*/\1/')" -lt 11 ]; then
+  echo "qpdf 11 以上が必要（今は $(qpdf --version | head -1)）。" >&2
+  exit 2
+fi
+
 # 監査テスト自身の依存（実装者の node_modules は使わない）。
 # 監査役が pdf-editor の中に置かれても、その workspace に取り込まれないよう --ignore-workspace を付ける。
 pnpm install --dir "$AUDIT_DIR" --ignore-workspace --frozen-lockfile --silent
