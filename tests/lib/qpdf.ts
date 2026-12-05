@@ -1,7 +1,7 @@
 // 根拠3：独立した実装 qpdf との突き合わせ。
 // オブジェクトを並べた最小のPDFを作り、qpdf の JSON（v2）出力を Plain に直す。
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { b, hex, type Plain } from "./util";
@@ -204,7 +204,10 @@ export function qpdfCheck(file: string, password?: string): { ok: boolean; outpu
 }
 
 /** qpdf が読んだ全オブジェクト（暗号は解き、ストリームは展開できるものは展開した形）。 */
-export function qpdfDocument(file: string, password?: string): { objects: Map<string, QpdfEntry>; pages: string[] } {
+export function qpdfDocument(
+  file: string,
+  password?: string,
+): { objects: Map<string, QpdfEntry>; pages: string[]; trailer: Plain } {
   const args = ["--json=2", "--json-key=qpdf", "--json-key=pages", "--json-stream-data=inline", "--decode-level=all"];
   if (password !== undefined) args.push(`--password=${password}`);
   args.push(file);
@@ -221,7 +224,12 @@ export function qpdfDocument(file: string, password?: string): { objects: Map<st
     pages: { object: string }[];
   };
   const objects = new Map<string, QpdfEntry>();
+  let trailer: Plain = null;
   for (const [k, v] of Object.entries(json.qpdf[1])) {
+    if (k === "trailer") {
+      trailer = fromQpdf(v.value);
+      continue;
+    }
     const m = /^obj:(\d+ \d+) R$/.exec(k);
     if (!m) continue;
     if (v.stream) {
@@ -233,5 +241,59 @@ export function qpdfDocument(file: string, password?: string): { objects: Map<st
       });
     } else objects.set(m[1]!, { value: fromQpdf(v.value) });
   }
-  return { objects, pages: json.pages.map((p) => p.object) };
+  return { objects, pages: json.pages.map((p) => p.object), trailer };
+}
+
+/** 値の中の参照（"n g"）をすべて集める。ストリームは辞書を見る。 */
+export function refsIn(p: Plain, out: string[] = []): string[] {
+  if (Array.isArray(p)) p.forEach((x) => refsIn(x, out));
+  else if (p && typeof p === "object") {
+    if ("ref" in p) out.push(`${p.ref[0]} ${p.ref[1]}`);
+    else if ("dict" in p) Object.values(p.dict).forEach((x) => refsIn(x, out));
+  }
+  return out;
+}
+
+/** trailer から辿れる間接オブジェクトの集合（qpdf が読んだ値で辿る）。 */
+export function reachable(objects: Map<string, QpdfEntry>, trailer: Plain): Set<string> {
+  const seen = new Set<string>();
+  const todo = refsIn(trailer);
+  while (todo.length) {
+    const id = todo.pop()!;
+    if (seen.has(id)) continue;
+    const e = objects.get(id);
+    if (!e) continue; // 存在しない参照は null（§7.3.10）
+    seen.add(id);
+    refsIn("stream" in e ? e.stream.dict : e.value, todo);
+  }
+  return seen;
+}
+
+/**
+ * qpdf でファイルを平文に開いたもの：暗号を解き、オブジェクトストリームを使わず、ストリームを展開し、
+ * 参照されないオブジェクトも残す（--preserve-unreferenced）。ファイルに何が入っているかを探すのに使う。
+ */
+export function qpdfPlainDump(file: string, password?: string): Uint8Array {
+  const dir = mkdtempSync(join(tmpdir(), "audit-dump-"));
+  try {
+    const out = join(dir, "dump.pdf");
+    const args = ["--qdf", "--object-streams=disable", "--stream-data=uncompress", "--preserve-unreferenced", "--decode-level=all"];
+    if (password !== undefined) args.push(`--password=${password}`, "--decrypt");
+    runQpdf([...args, file, out]);
+    return new Uint8Array(readFileSync(out));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** qpdf --show-encryption の出力（暗号化の方式と権限）。 */
+export function qpdfShowEncryption(file: string, password?: string): string {
+  const args = ["--show-encryption", ...(password !== undefined ? [`--password=${password}`] : []), file];
+  try {
+    return execFileSync("qpdf", args, { encoding: "utf8", stdio: "pipe" });
+  } catch (e) {
+    const err = e as { status?: number; stdout?: string; stderr?: string };
+    if (err.status === 3 && err.stdout) return err.stdout;
+    throw new Error(`qpdf --show-encryption が失敗: ${err.stderr}`);
+  }
 }

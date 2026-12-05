@@ -14,7 +14,8 @@ export interface Variant {
   owner?: string;
 }
 
-const FIXED = ["--static-id", "--static-aes-iv"];
+// --preserve-unreferenced：見本の「どこからも参照されないオブジェクト」を残す（書き直しの監査で、それが消えることを確かめる）
+const FIXED = ["--static-id", "--static-aes-iv", "--preserve-unreferenced"];
 
 /** [名前, qpdf の引数, user, owner] */
 const RECIPES: [string, string[], string?, string?][] = [
@@ -34,16 +35,32 @@ const RECIPES: [string, string[], string?, string?][] = [
   ["AES-256（R6）非ASCIIのパスワード", ["--encrypt", "pässwörd", "所有者", "256", "--"], "pässwörd", "所有者"],
 ];
 
+let seedPath: string | null = null;
+
+/** 見本のPDFのファイル（一度だけ作る） */
+export function seedFile(): string {
+  if (seedPath) return seedPath;
+  const dir = mkdtempSync(join(tmpdir(), "audit-seed-"));
+  seedPath = join(dir, "seed.pdf");
+  writeFileSync(seedPath, buildSample());
+  return seedPath;
+}
+
+/** 見本を qpdf の引数 args で書き換えたファイル */
+export function qpdfVariant(name: string, args: string[], user?: string, owner?: string): Variant {
+  const dir = mkdtempSync(join(tmpdir(), "audit-variant-"));
+  const file = join(dir, "v.pdf");
+  runQpdf([...FIXED, ...args, seedFile(), file]);
+  return { name, file, data: new Uint8Array(readFileSync(file)), user, owner };
+}
+
 let cache: Variant[] | null = null;
 
 export function variants(): Variant[] {
   if (cache) return cache;
-  const dir = mkdtempSync(join(tmpdir(), "audit-variants-"));
-  const seed = join(dir, "seed.pdf");
-  writeFileSync(seed, buildSample());
   cache = RECIPES.map(([name, args, user, owner], i) => {
-    const file = i === 0 ? seed : join(dir, `v${i}.pdf`);
-    if (i > 0) runQpdf([...FIXED, ...args, seed, file]);
+    if (i > 0) return qpdfVariant(name, args, user, owner);
+    const file = seedFile();
     return { name, file, data: new Uint8Array(readFileSync(file)), user, owner };
   });
   return cache;

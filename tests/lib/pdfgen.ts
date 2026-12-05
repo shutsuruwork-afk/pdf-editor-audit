@@ -193,10 +193,19 @@ export function filterSamples(): StreamSpec[] {
   return s;
 }
 
+/** 見本に埋めた目印。前の版・使われていないオブジェクトが残っていないかを、この文字列で探す。 */
+export const MARKERS = {
+  /** 文書情報の /AuditSecret（編集で消す値） */
+  oldSecret: "AUDIT-OLD-SECRET-7f3a",
+  /** どこからも参照されないオブジェクトの値 */
+  orphan: "AUDIT-ORPHAN-SECRET-91c2",
+} as const;
+
 /**
  * 見本のPDF（PDF 1.7、xref 表）。
  * ページ木は中間の節を持ち、/MediaBox と /Rotate を継承させる（§7.7.3.4）。
  * 文書情報には UTF-16BE・エスケープ・16進の文字列を置く。/AuditStreams にフィルタの見本を並べる。
+ * 最後に、どこからも参照されないオブジェクトを1つ置く（MARKERS.orphan）。
  */
 export function buildSample(): Uint8Array {
   const objs: (string | Uint8Array)[][] = [];
@@ -223,13 +232,16 @@ export function buildSample(): Uint8Array {
   add(
     "<< /Title <FEFF30DA30FC30B8306E898B672C> /Author (Audit \\(test\\) \\\\ \\101\\102) " +
       "/Subject (line1\\nline2) /Keywords <414243> /Producer (pdf-editor-audit) " +
-      "/CreationDate (D:20261204000000Z) /Custom [1 -2.5 /N#20ame true null << /K (v) >>] >>",
+      "/CreationDate (D:20261204000000Z) /Custom [1 -2.5 /N#20ame true null << /K (v) >>] " +
+      `/AuditSecret (${MARKERS.oldSecret}) >>`,
   );
   const content = (t: string) => b(`BT /F1 24 Tf 72 700 Td (${t}) Tj ET\n0 0 1 rg 72 72 100 100 re f\n`);
   add(...stream("", content("Page one")));
   add(...stream("/Filter /FlateDecode", flate(content("Page two"))));
   add(...stream("/Filter [/ASCIIHexDecode /FlateDecode]", asciiHexEncode(flate(content("Page three")))));
   for (const s of streams) add(...stream(s.dict, s.raw));
+  // どこからも参照されないオブジェクト（書き直しで消えるべきもの）
+  add(`<< /AuditOrphan (${MARKERS.orphan}) >>`);
 
   // 書き出し
   const chunks: Uint8Array[] = [b("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")];
