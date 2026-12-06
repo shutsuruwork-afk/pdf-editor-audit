@@ -17,11 +17,11 @@
 - 禁止：実装に合わせてテストを緩めること。結果が揺らぐテスト（乱数は固定の種を使う）。
 
 ## 構成（監査役のメモ）
-- `run.sh` — 入口。qpdf・pnpm・このリポジトリの依存を自分で用意し、`PDF_EDITOR=<対象>` で vitest を回す。
+- `run.sh` — 入口。qpdf・poppler（pdftotext と poppler-data）・pnpm・このリポジトリの依存を自分で用意し、`PDF_EDITOR=<対象>` で vitest を回す。
 - `tests/spec/` — 根拠1（ISO 32000-2）。節番号を describe に書く。
 - `tests/crosscheck/` — 根拠3（qpdf など）。入力は仕様の文法どおりのものを固定の種で生成する。
 - `tests/robustness/` — 壊れた・悪意ある入力で止まること（独立実装が止まることも同じテストで確かめる）。
-- `tests/lib/` — 共通部品。`plain()` で名前・文字列をバイト列にして比べる。`pdfgen.ts` は見本のPDFとフィルタの符号化（§7.4 どおりに自作、Flate は Node の zlib）、`variants.ts` は見本を qpdf で書き換えた形（xref ストリーム・線形化・暗号 R2〜R6 など、`--static-id --static-aes-iv --preserve-unreferenced` で固定）。見本には、消えるべき値の目印（`MARKERS`：前の版の値・参照されないオブジェクト）を埋めてある。`values.ts` は値を乱数で作って仕様どおりに書く（期待値は作った値そのもの）。
+- `tests/lib/` — 共通部品。`plain()` で名前・文字列をバイト列にして比べる。`pdfgen.ts` は見本のPDFとフィルタの符号化（§7.4 どおりに自作、Flate は Node の zlib）、`variants.ts` は見本を qpdf で書き換えた形（xref ストリーム・線形化・暗号 R2〜R6 など、`--static-id --static-aes-iv --preserve-unreferenced` で固定）。見本には、消えるべき値の目印（`MARKERS`：前の版の値・参照されないオブジェクト）を埋めてある。`values.ts` は値を乱数で作って仕様どおりに書く（期待値は作った値そのもの）。`pdfwrite.ts` は小さなPDFの書き出し。文字の取り出しの期待値は、監査役が §9.3・§9.4 どおりに書いたテキスト状態の計算（`tests/spec/text.test.ts` の Model）で求める。
 - `reports/YYYY-MM-DD.md` — 毎回の結果。
 - `.github/workflows/audit.yml` — pdf-editor の main に対し ubuntu-latest で run.sh を回す。
 

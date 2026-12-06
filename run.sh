@@ -36,10 +36,15 @@ if ! command -v pnpm >/dev/null 2>&1; then
   npm install -g "pnpm@10.28.0" >/dev/null
 fi
 
-# qpdf（独立した実装との突き合わせに使う。ない場合は入れる。入らなければ不合格）
-if ! command -v qpdf >/dev/null 2>&1; then
+# 独立した実装との突き合わせに使う道具（ない場合は入れる。入らなければ不合格）
+#   qpdf：構造・暗号・ストリーム。poppler-utils（pdftotext）と poppler-data（CJK の CMap）：文字の取り出し。
+missing=()
+command -v qpdf >/dev/null 2>&1 || missing+=(qpdf)
+command -v pdftotext >/dev/null 2>&1 || missing+=(poppler-utils)
+[ -d /usr/share/poppler/cMap ] || missing+=(poppler-data)
+if [ ${#missing[@]} -gt 0 ]; then
   as_root apt-get update -qq
-  as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qpdf >/dev/null
+  as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
 fi
 
 # qpdf の JSON v2 出力を使うので 11 以上。版による出力の違いは tests/lib/qpdf.ts で仕様に基づいて揃える。
@@ -65,7 +70,7 @@ fi
 # --- 実行 ---------------------------------------------------------------------
 echo "監査役: $(git -C "$AUDIT_DIR" rev-parse --short HEAD 2>/dev/null || echo '?')"
 echo "監査対象: $TARGET ($(git -C "$TARGET" rev-parse --short HEAD 2>/dev/null || echo '?'))"
-echo "Node $(node -v) / $(qpdf --version | head -1)"
+echo "Node $(node -v) / $(qpdf --version | head -1) / $(pdftotext -v 2>&1 | head -1)"
 
 cd "$AUDIT_DIR"
 PDF_EDITOR="$TARGET" "$VITEST" run
