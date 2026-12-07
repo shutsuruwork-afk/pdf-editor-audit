@@ -1,0 +1,3 @@
+# 監査役の仮想環境に入れる Python の依存（run.sh が --require-hashes で入れる。版とハッシュを固定）。
+# PDFium（Chrome の描画）：pypdfium2 の manylinux x86_64 の wheel（PDFium 156.0.8076.0 を含む）
+pypdfium2==5.14.0 --hash=sha256:11f281613fa22313d9c7ab89947665e84eccf8ebe40e1198a84a88352305648d

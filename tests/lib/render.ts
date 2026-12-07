@@ -1,0 +1,232 @@
+// 根拠3：独立した描画系（ビューアの描画の中身）でページを描き、画素を比べる（requirements.md の条件1）。
+//   poppler（pdftoppm：Linux の多くのビューア）・MuPDF（mutool）・Ghostscript・pdf.js（Firefox）・PDFium（Chrome）。
+// どれも、ビューアと同じく CropBox の範囲を描き、注釈の見た目（外観ストリーム）も描く。
+// 描画系が使えなければ失敗させる（黙って飛ばすと監査が弱まる）。準備は run.sh が行う。
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** 描いたページ（RGB、1画素3バイト、上の行から） */
+export interface Raster {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array;
+}
+
+export interface Renderer {
+  /** 表示名（どのビューアの描画か） */
+  readonly name: string;
+  /** 全ページを描く。password は開くためのパスワード */
+  render(file: string, dpi: number, password?: string): Raster[];
+  version(): string;
+}
+
+const here = fileURLToPath(new URL("./render", import.meta.url));
+
+function run(cmd: string, args: string[]): string {
+  try {
+    return execFileSync(cmd, args, { encoding: "utf8", stdio: "pipe", maxBuffer: 64 << 20 });
+  } catch (e) {
+    const err = e as { status?: number; stderr?: string; stdout?: string; message: string };
+    throw new Error(`${cmd} ${args.join(" ")} が失敗（${err.status ?? err.message}）: ${err.stderr ?? ""}${err.stdout ?? ""}`);
+  }
+}
+
+/** PPM（P6 か P5、最大値 255）を読む */
+export function readPpm(data: Uint8Array): Raster {
+  let at = 0;
+  const token = (): string => {
+    for (;;) {
+      while (at < data.length && /\s/.test(String.fromCharCode(data[at]!))) at++;
+      if (data[at] === 0x23) {
+        while (at < data.length && data[at] !== 0x0a) at++;
+        continue;
+      }
+      break;
+    }
+    let s = "";
+    while (at < data.length && !/\s/.test(String.fromCharCode(data[at]!))) s += String.fromCharCode(data[at++]!);
+    return s;
+  };
+  const magic = token();
+  const width = Number(token());
+  const height = Number(token());
+  const max = Number(token());
+  at++; // 最大値の後の空白1つ
+  if ((magic !== "P6" && magic !== "P5") || max !== 255) throw new Error(`読めない PPM: ${magic} ${max}`);
+  const n = magic === "P6" ? 3 : 1;
+  const body = data.subarray(at, at + width * height * n);
+  if (body.length !== width * height * n) throw new Error("PPM の画素が足りない");
+  if (n === 3) return { width, height, data: new Uint8Array(body) };
+  const rgb = new Uint8Array(width * height * 3);
+  for (let i = 0; i < body.length; i++) rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = body[i]!;
+  return { width, height, data: rgb };
+}
+
+/** dir の中の page-<番号>.<拡張子> を番号順に読む */
+function readPages(dir: string): Raster[] {
+  const files = readdirSync(dir)
+    .map((f) => ({ f, m: /-(\d+)\.(ppm|pnm|pgm)$/.exec(f) }))
+    .filter((x) => x.m)
+    .sort((a, b) => Number(a.m![1]) - Number(b.m![1]));
+  return files.map(({ f }) => readPpm(new Uint8Array(readFileSync(join(dir, f)))));
+}
+
+function withDir<T>(f: (dir: string) => T): T {
+  const dir = mkdtempSync(join(tmpdir(), "audit-render-"));
+  try {
+    return f(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export const poppler: Renderer = {
+  name: "poppler（pdftoppm）",
+  version: () => run("pdftoppm", ["-v"]).split("\n")[0] || run("pdftoppm", ["-v"]),
+  render: (file, dpi, password) =>
+    withDir((dir) => {
+      run("pdftoppm", ["-cropbox", "-r", String(dpi), ...(password !== undefined ? ["-upw", password] : []), file, join(dir, "page")]);
+      return readPages(dir);
+    }),
+};
+
+export const mupdf: Renderer = {
+  name: "MuPDF（mutool）",
+  version: () => run("mutool", ["-v"]).trim(),
+  render: (file, dpi, password) =>
+    withDir((dir) => {
+      run("mutool", ["draw", "-q", "-r", String(dpi), "-c", "rgb", ...(password !== undefined ? ["-p", password] : []), "-o", join(dir, "page-%d.pnm"), file]);
+      return readPages(dir);
+    }),
+};
+
+export const ghostscript: Renderer = {
+  name: "Ghostscript",
+  version: () => `Ghostscript ${run("gs", ["--version"]).trim()}`,
+  render: (file, dpi, password) =>
+    withDir((dir) => {
+      run("gs", [
+        "-q",
+        "-dSAFER",
+        "-dBATCH",
+        "-dNOPAUSE",
+        "-sDEVICE=ppmraw",
+        `-r${dpi}`,
+        "-dUseCropBox",
+        "-dPrinted=false", // 画面に表示するときの注釈・画像の扱い（ビューアと同じ）
+        "-dTextAlphaBits=4",
+        "-dGraphicsAlphaBits=4",
+        ...(password !== undefined ? [`-sPDFPassword=${password}`] : []),
+        `-sOutputFile=${join(dir, "page-%d.ppm")}`,
+        file,
+      ]);
+      return readPages(dir);
+    }),
+};
+
+export const pdfjs: Renderer = {
+  name: "pdf.js（Firefox）",
+  version: () => {
+    const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("../../node_modules/pdfjs-dist/package.json", import.meta.url)), "utf8")) as { version: string };
+    return `pdf.js ${pkg.version}`;
+  },
+  render: (file, dpi, password) =>
+    withDir((dir) => {
+      run(process.execPath, [join(here, "pdfjs.mjs"), file, dir, String(dpi), ...(password !== undefined ? [password] : [])]);
+      return readPages(dir);
+    }),
+};
+
+/** run.sh が用意した仮想環境の Python（pypdfium2 を固定の版で入れてある） */
+function python(): string {
+  const p = process.env.AUDIT_PYTHON;
+  if (!p) throw new Error("AUDIT_PYTHON が未設定（run.sh から実行すること）");
+  return p;
+}
+
+export const pdfium: Renderer = {
+  name: "PDFium（Chrome）",
+  version: () => run(python(), ["-c", "import pypdfium2.version as v; print('PDFium', v.PDFIUM_INFO, '/ pypdfium2', v.PYPDFIUM_INFO)"]).trim(),
+  render: (file, dpi, password) =>
+    withDir((dir) => {
+      run(python(), ["-I", join(here, "pdfium.py"), file, dir, String(dpi), ...(password !== undefined ? [password] : [])]);
+      return readPages(dir);
+    }),
+};
+
+export const RENDERERS: readonly Renderer[] = [poppler, mupdf, ghostscript, pdfjs, pdfium];
+
+/** バイト列をファイルにして描く */
+export function renderBytes(r: Renderer, data: Uint8Array, dpi: number, password?: string): Raster[] {
+  return withDir((dir) => {
+    const file = join(dir, "in.pdf");
+    writeFileSync(file, data);
+    return r.render(file, dpi, password);
+  });
+}
+
+/** 画素の矩形 [x0, y0, x1, y1)（左上が原点、x1・y1 は含まない） */
+export type PixelBox = readonly [number, number, number, number];
+
+export interface Difference {
+  /** 違う画素の数 */
+  readonly pixels: number;
+  /** 違う画素を囲む矩形（なければ null） */
+  readonly box: PixelBox | null;
+}
+
+/**
+ * 2つの描画の違い。except の矩形の中の画素は比べない（直した部分）。大きさが違えば、全体が違うとみなす。
+ * 許容差は置かない（条件1：1ピクセルも変わらない）。
+ */
+export function difference(a: Raster, b: Raster, except: readonly PixelBox[] = []): Difference {
+  if (a.width !== b.width || a.height !== b.height) return { pixels: Math.max(a.width * a.height, b.width * b.height), box: [0, 0, Math.max(a.width, b.width), Math.max(a.height, b.height)] };
+  let pixels = 0;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  const skip = (x: number, y: number) => except.some(([ex0, ey0, ex1, ey1]) => x >= ex0 && x < ex1 && y >= ey0 && y < ey1);
+  for (let y = 0; y < a.height; y++) {
+    for (let x = 0; x < a.width; x++) {
+      const i = (y * a.width + x) * 3;
+      if (a.data[i] === b.data[i] && a.data[i + 1] === b.data[i + 1] && a.data[i + 2] === b.data[i + 2]) continue;
+      if (except.length > 0 && skip(x, y)) continue;
+      pixels++;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + 1);
+      y1 = Math.max(y1, y + 1);
+    }
+  }
+  return { pixels, box: pixels > 0 ? [x0, y0, x1, y1] : null };
+}
+
+/** 白でない画素の数（描画が空でないことを確かめる） */
+export function inked(r: Raster, box?: PixelBox): number {
+  const [x0, y0, x1, y1] = box ?? [0, 0, r.width, r.height];
+  let n = 0;
+  for (let y = Math.max(0, y0); y < Math.min(r.height, y1); y++) {
+    for (let x = Math.max(0, x0); x < Math.min(r.width, x1); x++) {
+      const i = (y * r.width + x) * 3;
+      if (r.data[i] !== 255 || r.data[i + 1] !== 255 || r.data[i + 2] !== 255) n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * ユーザー空間の矩形（回転のないページ。CropBox の左下が原点）を、dpi で描いた画素の矩形にする。margin は画素で外へ広げる幅。
+ */
+export function pixelBox(box: readonly [number, number, number, number], crop: readonly [number, number, number, number], dpi: number, margin: number): PixelBox {
+  const s = dpi / 72;
+  const [cx0, , , cy1] = crop;
+  const x0 = Math.floor((Math.min(box[0], box[2]) - cx0) * s) - margin;
+  const x1 = Math.ceil((Math.max(box[0], box[2]) - cx0) * s) + margin;
+  const y0 = Math.floor((cy1 - Math.max(box[1], box[3])) * s) - margin;
+  const y1 = Math.ceil((cy1 - Math.min(box[1], box[3])) * s) + margin;
+  return [x0, y0, x1, y1];
+}

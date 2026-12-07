@@ -69,3 +69,9 @@ export const D = (entries: Record<string, Plain>): Plain => {
     out[latin1Hex(k)] = entries[k]!;
   return { dict: out };
 };
+
+/** 決まった種の乱数のバイト列（save・rewrite の randomBytes に渡す。結果が揺らがないように） */
+export function fixedRandom(seed: number): (n: number) => Uint8Array {
+  const r = rng(seed);
+  return (n: number) => Uint8Array.from({ length: n }, () => Math.floor(r() * 256));
+}

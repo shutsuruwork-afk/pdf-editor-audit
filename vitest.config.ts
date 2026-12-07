@@ -12,7 +12,8 @@ export default defineConfig({
   },
   server: { fs: { allow: [resolve(target), resolve(".")] } },
   test: {
-    include: ["tests/**/*.test.ts"],
+    // AUDIT_PENDING=1：既知の不一致（tests/requirements/known.ts）だけを回す。gate では回さない
+    include: process.env.AUDIT_PENDING === "1" ? ["tests/requirements/**/*.test.ts"] : ["tests/**/*.test.ts"],
     testTimeout: 60_000,
     // 結果が揺らがないよう、並列の順序に依存しない。
     sequence: { shuffle: false },

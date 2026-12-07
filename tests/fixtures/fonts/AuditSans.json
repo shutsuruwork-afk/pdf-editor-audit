@@ -1,0 +1,1915 @@
+{
+ "family": "AuditSans",
+ "postscript": "AuditSans-Regular",
+ "unitsPerEm": 1000,
+ "ascent": 880,
+ "descent": -120,
+ "bbox": [
+  30,
+  -60,
+  920,
+  780
+ ],
+ "glyphs": {
+  " ": {
+   "gid": 1,
+   "name": "space",
+   "advance": 280
+  },
+  "!": {
+   "gid": 2,
+   "name": "exclam",
+   "advance": 500
+  },
+  "\"": {
+   "gid": 3,
+   "name": "quotedbl",
+   "advance": 600
+  },
+  "#": {
+   "gid": 4,
+   "name": "numbersign",
+   "advance": 460
+  },
+  "$": {
+   "gid": 5,
+   "name": "dollar",
+   "advance": 690
+  },
+  "%": {
+   "gid": 6,
+   "name": "percent",
+   "advance": 730
+  },
+  "&": {
+   "gid": 7,
+   "name": "ampersand",
+   "advance": 520
+  },
+  "'": {
+   "gid": 8,
+   "name": "quotesingle",
+   "advance": 410
+  },
+  "(": {
+   "gid": 9,
+   "name": "parenleft",
+   "advance": 390
+  },
+  ")": {
+   "gid": 10,
+   "name": "parenright",
+   "advance": 570
+  },
+  "*": {
+   "gid": 11,
+   "name": "asterisk",
+   "advance": 620
+  },
+  "+": {
+   "gid": 12,
+   "name": "plus",
+   "advance": 420
+  },
+  ",": {
+   "gid": 13,
+   "name": "comma",
+   "advance": 430
+  },
+  "-": {
+   "gid": 14,
+   "name": "hyphen",
+   "advance": 550
+  },
+  ".": {
+   "gid": 15,
+   "name": "period",
+   "advance": 710
+  },
+  "/": {
+   "gid": 16,
+   "name": "slash",
+   "advance": 530
+  },
+  "0": {
+   "gid": 17,
+   "name": "zero",
+   "advance": 560
+  },
+  "1": {
+   "gid": 18,
+   "name": "one",
+   "advance": 560
+  },
+  "2": {
+   "gid": 19,
+   "name": "two",
+   "advance": 560
+  },
+  "3": {
+   "gid": 20,
+   "name": "three",
+   "advance": 560
+  },
+  "4": {
+   "gid": 21,
+   "name": "four",
+   "advance": 560
+  },
+  "5": {
+   "gid": 22,
+   "name": "five",
+   "advance": 560
+  },
+  "6": {
+   "gid": 23,
+   "name": "six",
+   "advance": 560
+  },
+  "7": {
+   "gid": 24,
+   "name": "seven",
+   "advance": 560
+  },
+  "8": {
+   "gid": 25,
+   "name": "eight",
+   "advance": 560
+  },
+  "9": {
+   "gid": 26,
+   "name": "nine",
+   "advance": 560
+  },
+  ":": {
+   "gid": 27,
+   "name": "colon",
+   "advance": 400
+  },
+  ";": {
+   "gid": 28,
+   "name": "semicolon",
+   "advance": 750
+  },
+  "<": {
+   "gid": 29,
+   "name": "less",
+   "advance": 680
+  },
+  "=": {
+   "gid": 30,
+   "name": "equal",
+   "advance": 700
+  },
+  ">": {
+   "gid": 31,
+   "name": "greater",
+   "advance": 540
+  },
+  "?": {
+   "gid": 32,
+   "name": "question",
+   "advance": 730
+  },
+  "@": {
+   "gid": 33,
+   "name": "at",
+   "advance": 540
+  },
+  "A": {
+   "gid": 34,
+   "name": "A",
+   "advance": 520
+  },
+  "B": {
+   "gid": 35,
+   "name": "B",
+   "advance": 550
+  },
+  "C": {
+   "gid": 36,
+   "name": "C",
+   "advance": 440
+  },
+  "D": {
+   "gid": 37,
+   "name": "D",
+   "advance": 390
+  },
+  "E": {
+   "gid": 38,
+   "name": "E",
+   "advance": 550
+  },
+  "F": {
+   "gid": 39,
+   "name": "F",
+   "advance": 620
+  },
+  "G": {
+   "gid": 40,
+   "name": "G",
+   "advance": 670
+  },
+  "H": {
+   "gid": 41,
+   "name": "H",
+   "advance": 490
+  },
+  "I": {
+   "gid": 42,
+   "name": "I",
+   "advance": 450
+  },
+  "J": {
+   "gid": 43,
+   "name": "J",
+   "advance": 710
+  },
+  "K": {
+   "gid": 44,
+   "name": "K",
+   "advance": 620
+  },
+  "L": {
+   "gid": 45,
+   "name": "L",
+   "advance": 390
+  },
+  "M": {
+   "gid": 46,
+   "name": "M",
+   "advance": 390
+  },
+  "N": {
+   "gid": 47,
+   "name": "N",
+   "advance": 510
+  },
+  "O": {
+   "gid": 48,
+   "name": "O",
+   "advance": 390
+  },
+  "P": {
+   "gid": 49,
+   "name": "P",
+   "advance": 700
+  },
+  "Q": {
+   "gid": 50,
+   "name": "Q",
+   "advance": 530
+  },
+  "R": {
+   "gid": 51,
+   "name": "R",
+   "advance": 540
+  },
+  "S": {
+   "gid": 52,
+   "name": "S",
+   "advance": 650
+  },
+  "T": {
+   "gid": 53,
+   "name": "T",
+   "advance": 640
+  },
+  "U": {
+   "gid": 54,
+   "name": "U",
+   "advance": 570
+  },
+  "V": {
+   "gid": 55,
+   "name": "V",
+   "advance": 390
+  },
+  "W": {
+   "gid": 56,
+   "name": "W",
+   "advance": 420
+  },
+  "X": {
+   "gid": 57,
+   "name": "X",
+   "advance": 750
+  },
+  "Y": {
+   "gid": 58,
+   "name": "Y",
+   "advance": 430
+  },
+  "Z": {
+   "gid": 59,
+   "name": "Z",
+   "advance": 730
+  },
+  "[": {
+   "gid": 60,
+   "name": "bracketleft",
+   "advance": 380
+  },
+  "\\": {
+   "gid": 61,
+   "name": "backslash",
+   "advance": 710
+  },
+  "]": {
+   "gid": 62,
+   "name": "bracketright",
+   "advance": 700
+  },
+  "^": {
+   "gid": 63,
+   "name": "asciicircum",
+   "advance": 400
+  },
+  "_": {
+   "gid": 64,
+   "name": "underscore",
+   "advance": 520
+  },
+  "`": {
+   "gid": 65,
+   "name": "grave",
+   "advance": 420
+  },
+  "a": {
+   "gid": 66,
+   "name": "a",
+   "advance": 720
+  },
+  "b": {
+   "gid": 67,
+   "name": "b",
+   "advance": 470
+  },
+  "c": {
+   "gid": 68,
+   "name": "c",
+   "advance": 450
+  },
+  "d": {
+   "gid": 69,
+   "name": "d",
+   "advance": 610
+  },
+  "e": {
+   "gid": 70,
+   "name": "e",
+   "advance": 450
+  },
+  "f": {
+   "gid": 71,
+   "name": "f",
+   "advance": 490
+  },
+  "g": {
+   "gid": 72,
+   "name": "g",
+   "advance": 560
+  },
+  "h": {
+   "gid": 73,
+   "name": "h",
+   "advance": 500
+  },
+  "i": {
+   "gid": 74,
+   "name": "i",
+   "advance": 640
+  },
+  "j": {
+   "gid": 75,
+   "name": "j",
+   "advance": 470
+  },
+  "k": {
+   "gid": 76,
+   "name": "k",
+   "advance": 580
+  },
+  "l": {
+   "gid": 77,
+   "name": "l",
+   "advance": 560
+  },
+  "m": {
+   "gid": 78,
+   "name": "m",
+   "advance": 650
+  },
+  "n": {
+   "gid": 79,
+   "name": "n",
+   "advance": 530
+  },
+  "o": {
+   "gid": 80,
+   "name": "o",
+   "advance": 660
+  },
+  "p": {
+   "gid": 81,
+   "name": "p",
+   "advance": 580
+  },
+  "q": {
+   "gid": 82,
+   "name": "q",
+   "advance": 580
+  },
+  "r": {
+   "gid": 83,
+   "name": "r",
+   "advance": 390
+  },
+  "s": {
+   "gid": 84,
+   "name": "s",
+   "advance": 660
+  },
+  "t": {
+   "gid": 85,
+   "name": "t",
+   "advance": 750
+  },
+  "u": {
+   "gid": 86,
+   "name": "u",
+   "advance": 700
+  },
+  "v": {
+   "gid": 87,
+   "name": "v",
+   "advance": 730
+  },
+  "w": {
+   "gid": 88,
+   "name": "w",
+   "advance": 450
+  },
+  "x": {
+   "gid": 89,
+   "name": "x",
+   "advance": 420
+  },
+  "y": {
+   "gid": 90,
+   "name": "y",
+   "advance": 690
+  },
+  "z": {
+   "gid": 91,
+   "name": "z",
+   "advance": 590
+  },
+  "{": {
+   "gid": 92,
+   "name": "braceleft",
+   "advance": 560
+  },
+  "|": {
+   "gid": 93,
+   "name": "bar",
+   "advance": 550
+  },
+  "}": {
+   "gid": 94,
+   "name": "braceright",
+   "advance": 750
+  },
+  "~": {
+   "gid": 95,
+   "name": "asciitilde",
+   "advance": 560
+  },
+  "À": {
+   "gid": 115,
+   "name": "Agrave",
+   "advance": 670
+  },
+  "Ä": {
+   "gid": 119,
+   "name": "Adieresis",
+   "advance": 570
+  },
+  "Ç": {
+   "gid": 116,
+   "name": "Ccedilla",
+   "advance": 460
+  },
+  "É": {
+   "gid": 114,
+   "name": "Eacute",
+   "advance": 550
+  },
+  "Ö": {
+   "gid": 118,
+   "name": "Odieresis",
+   "advance": 410
+  },
+  "Ü": {
+   "gid": 117,
+   "name": "Udieresis",
+   "advance": 530
+  },
+  "ß": {
+   "gid": 113,
+   "name": "germandbls",
+   "advance": 670
+  },
+  "à": {
+   "gid": 100,
+   "name": "agrave",
+   "advance": 690
+  },
+  "â": {
+   "gid": 101,
+   "name": "acircumflex",
+   "advance": 610
+  },
+  "ä": {
+   "gid": 102,
+   "name": "adieresis",
+   "advance": 470
+  },
+  "ç": {
+   "gid": 103,
+   "name": "ccedilla",
+   "advance": 640
+  },
+  "è": {
+   "gid": 97,
+   "name": "egrave",
+   "advance": 590
+  },
+  "é": {
+   "gid": 96,
+   "name": "eacute",
+   "advance": 390
+  },
+  "ê": {
+   "gid": 98,
+   "name": "ecircumflex",
+   "advance": 400
+  },
+  "ë": {
+   "gid": 99,
+   "name": "edieresis",
+   "advance": 640
+  },
+  "î": {
+   "gid": 104,
+   "name": "icircumflex",
+   "advance": 710
+  },
+  "ï": {
+   "gid": 105,
+   "name": "idieresis",
+   "advance": 560
+  },
+  "ñ": {
+   "gid": 112,
+   "name": "ntilde",
+   "advance": 500
+  },
+  "ô": {
+   "gid": 106,
+   "name": "ocircumflex",
+   "advance": 380
+  },
+  "ö": {
+   "gid": 107,
+   "name": "odieresis",
+   "advance": 500
+  },
+  "ù": {
+   "gid": 108,
+   "name": "ugrave",
+   "advance": 560
+  },
+  "û": {
+   "gid": 109,
+   "name": "ucircumflex",
+   "advance": 580
+  },
+  "ü": {
+   "gid": 110,
+   "name": "udieresis",
+   "advance": 680
+  },
+  "ÿ": {
+   "gid": 111,
+   "name": "ydieresis",
+   "advance": 580
+  },
+  "　": {
+   "gid": 297,
+   "name": "uni3000",
+   "advance": 1000
+  },
+  "、": {
+   "gid": 286,
+   "name": "uni3001",
+   "advance": 1000
+  },
+  "。": {
+   "gid": 287,
+   "name": "uni3002",
+   "advance": 1000
+  },
+  "「": {
+   "gid": 288,
+   "name": "uni300C",
+   "advance": 1000
+  },
+  "」": {
+   "gid": 289,
+   "name": "uni300D",
+   "advance": 1000
+  },
+  "ぁ": {
+   "gid": 120,
+   "name": "uni3041",
+   "advance": 1000
+  },
+  "あ": {
+   "gid": 121,
+   "name": "uni3042",
+   "advance": 1000
+  },
+  "ぃ": {
+   "gid": 122,
+   "name": "uni3043",
+   "advance": 1000
+  },
+  "い": {
+   "gid": 123,
+   "name": "uni3044",
+   "advance": 1000
+  },
+  "ぅ": {
+   "gid": 124,
+   "name": "uni3045",
+   "advance": 1000
+  },
+  "う": {
+   "gid": 125,
+   "name": "uni3046",
+   "advance": 1000
+  },
+  "ぇ": {
+   "gid": 126,
+   "name": "uni3047",
+   "advance": 1000
+  },
+  "え": {
+   "gid": 127,
+   "name": "uni3048",
+   "advance": 1000
+  },
+  "ぉ": {
+   "gid": 128,
+   "name": "uni3049",
+   "advance": 1000
+  },
+  "お": {
+   "gid": 129,
+   "name": "uni304A",
+   "advance": 1000
+  },
+  "か": {
+   "gid": 130,
+   "name": "uni304B",
+   "advance": 1000
+  },
+  "が": {
+   "gid": 131,
+   "name": "uni304C",
+   "advance": 1000
+  },
+  "き": {
+   "gid": 132,
+   "name": "uni304D",
+   "advance": 1000
+  },
+  "ぎ": {
+   "gid": 133,
+   "name": "uni304E",
+   "advance": 1000
+  },
+  "く": {
+   "gid": 134,
+   "name": "uni304F",
+   "advance": 1000
+  },
+  "ぐ": {
+   "gid": 135,
+   "name": "uni3050",
+   "advance": 1000
+  },
+  "け": {
+   "gid": 136,
+   "name": "uni3051",
+   "advance": 1000
+  },
+  "げ": {
+   "gid": 137,
+   "name": "uni3052",
+   "advance": 1000
+  },
+  "こ": {
+   "gid": 138,
+   "name": "uni3053",
+   "advance": 1000
+  },
+  "ご": {
+   "gid": 139,
+   "name": "uni3054",
+   "advance": 1000
+  },
+  "さ": {
+   "gid": 140,
+   "name": "uni3055",
+   "advance": 1000
+  },
+  "ざ": {
+   "gid": 141,
+   "name": "uni3056",
+   "advance": 1000
+  },
+  "し": {
+   "gid": 142,
+   "name": "uni3057",
+   "advance": 1000
+  },
+  "じ": {
+   "gid": 143,
+   "name": "uni3058",
+   "advance": 1000
+  },
+  "す": {
+   "gid": 144,
+   "name": "uni3059",
+   "advance": 1000
+  },
+  "ず": {
+   "gid": 145,
+   "name": "uni305A",
+   "advance": 1000
+  },
+  "せ": {
+   "gid": 146,
+   "name": "uni305B",
+   "advance": 1000
+  },
+  "ぜ": {
+   "gid": 147,
+   "name": "uni305C",
+   "advance": 1000
+  },
+  "そ": {
+   "gid": 148,
+   "name": "uni305D",
+   "advance": 1000
+  },
+  "ぞ": {
+   "gid": 149,
+   "name": "uni305E",
+   "advance": 1000
+  },
+  "た": {
+   "gid": 150,
+   "name": "uni305F",
+   "advance": 1000
+  },
+  "だ": {
+   "gid": 151,
+   "name": "uni3060",
+   "advance": 1000
+  },
+  "ち": {
+   "gid": 152,
+   "name": "uni3061",
+   "advance": 1000
+  },
+  "ぢ": {
+   "gid": 153,
+   "name": "uni3062",
+   "advance": 1000
+  },
+  "っ": {
+   "gid": 154,
+   "name": "uni3063",
+   "advance": 1000
+  },
+  "つ": {
+   "gid": 155,
+   "name": "uni3064",
+   "advance": 1000
+  },
+  "づ": {
+   "gid": 156,
+   "name": "uni3065",
+   "advance": 1000
+  },
+  "て": {
+   "gid": 157,
+   "name": "uni3066",
+   "advance": 1000
+  },
+  "で": {
+   "gid": 158,
+   "name": "uni3067",
+   "advance": 1000
+  },
+  "と": {
+   "gid": 159,
+   "name": "uni3068",
+   "advance": 1000
+  },
+  "ど": {
+   "gid": 160,
+   "name": "uni3069",
+   "advance": 1000
+  },
+  "な": {
+   "gid": 161,
+   "name": "uni306A",
+   "advance": 1000
+  },
+  "に": {
+   "gid": 162,
+   "name": "uni306B",
+   "advance": 1000
+  },
+  "ぬ": {
+   "gid": 163,
+   "name": "uni306C",
+   "advance": 1000
+  },
+  "ね": {
+   "gid": 164,
+   "name": "uni306D",
+   "advance": 1000
+  },
+  "の": {
+   "gid": 165,
+   "name": "uni306E",
+   "advance": 1000
+  },
+  "は": {
+   "gid": 166,
+   "name": "uni306F",
+   "advance": 1000
+  },
+  "ば": {
+   "gid": 167,
+   "name": "uni3070",
+   "advance": 1000
+  },
+  "ぱ": {
+   "gid": 168,
+   "name": "uni3071",
+   "advance": 1000
+  },
+  "ひ": {
+   "gid": 169,
+   "name": "uni3072",
+   "advance": 1000
+  },
+  "び": {
+   "gid": 170,
+   "name": "uni3073",
+   "advance": 1000
+  },
+  "ぴ": {
+   "gid": 171,
+   "name": "uni3074",
+   "advance": 1000
+  },
+  "ふ": {
+   "gid": 172,
+   "name": "uni3075",
+   "advance": 1000
+  },
+  "ぶ": {
+   "gid": 173,
+   "name": "uni3076",
+   "advance": 1000
+  },
+  "ぷ": {
+   "gid": 174,
+   "name": "uni3077",
+   "advance": 1000
+  },
+  "へ": {
+   "gid": 175,
+   "name": "uni3078",
+   "advance": 1000
+  },
+  "べ": {
+   "gid": 176,
+   "name": "uni3079",
+   "advance": 1000
+  },
+  "ぺ": {
+   "gid": 177,
+   "name": "uni307A",
+   "advance": 1000
+  },
+  "ほ": {
+   "gid": 178,
+   "name": "uni307B",
+   "advance": 1000
+  },
+  "ぼ": {
+   "gid": 179,
+   "name": "uni307C",
+   "advance": 1000
+  },
+  "ぽ": {
+   "gid": 180,
+   "name": "uni307D",
+   "advance": 1000
+  },
+  "ま": {
+   "gid": 181,
+   "name": "uni307E",
+   "advance": 1000
+  },
+  "み": {
+   "gid": 182,
+   "name": "uni307F",
+   "advance": 1000
+  },
+  "む": {
+   "gid": 183,
+   "name": "uni3080",
+   "advance": 1000
+  },
+  "め": {
+   "gid": 184,
+   "name": "uni3081",
+   "advance": 1000
+  },
+  "も": {
+   "gid": 185,
+   "name": "uni3082",
+   "advance": 1000
+  },
+  "ゃ": {
+   "gid": 186,
+   "name": "uni3083",
+   "advance": 1000
+  },
+  "や": {
+   "gid": 187,
+   "name": "uni3084",
+   "advance": 1000
+  },
+  "ゅ": {
+   "gid": 188,
+   "name": "uni3085",
+   "advance": 1000
+  },
+  "ゆ": {
+   "gid": 189,
+   "name": "uni3086",
+   "advance": 1000
+  },
+  "ょ": {
+   "gid": 190,
+   "name": "uni3087",
+   "advance": 1000
+  },
+  "よ": {
+   "gid": 191,
+   "name": "uni3088",
+   "advance": 1000
+  },
+  "ら": {
+   "gid": 192,
+   "name": "uni3089",
+   "advance": 1000
+  },
+  "り": {
+   "gid": 193,
+   "name": "uni308A",
+   "advance": 1000
+  },
+  "る": {
+   "gid": 194,
+   "name": "uni308B",
+   "advance": 1000
+  },
+  "れ": {
+   "gid": 195,
+   "name": "uni308C",
+   "advance": 1000
+  },
+  "ろ": {
+   "gid": 196,
+   "name": "uni308D",
+   "advance": 1000
+  },
+  "ゎ": {
+   "gid": 197,
+   "name": "uni308E",
+   "advance": 1000
+  },
+  "わ": {
+   "gid": 198,
+   "name": "uni308F",
+   "advance": 1000
+  },
+  "ゐ": {
+   "gid": 199,
+   "name": "uni3090",
+   "advance": 1000
+  },
+  "ゑ": {
+   "gid": 200,
+   "name": "uni3091",
+   "advance": 1000
+  },
+  "を": {
+   "gid": 201,
+   "name": "uni3092",
+   "advance": 1000
+  },
+  "ん": {
+   "gid": 202,
+   "name": "uni3093",
+   "advance": 1000
+  },
+  "ァ": {
+   "gid": 203,
+   "name": "uni30A1",
+   "advance": 1000
+  },
+  "ア": {
+   "gid": 204,
+   "name": "uni30A2",
+   "advance": 1000
+  },
+  "ィ": {
+   "gid": 205,
+   "name": "uni30A3",
+   "advance": 1000
+  },
+  "イ": {
+   "gid": 206,
+   "name": "uni30A4",
+   "advance": 1000
+  },
+  "ゥ": {
+   "gid": 207,
+   "name": "uni30A5",
+   "advance": 1000
+  },
+  "ウ": {
+   "gid": 208,
+   "name": "uni30A6",
+   "advance": 1000
+  },
+  "ェ": {
+   "gid": 209,
+   "name": "uni30A7",
+   "advance": 1000
+  },
+  "エ": {
+   "gid": 210,
+   "name": "uni30A8",
+   "advance": 1000
+  },
+  "ォ": {
+   "gid": 211,
+   "name": "uni30A9",
+   "advance": 1000
+  },
+  "オ": {
+   "gid": 212,
+   "name": "uni30AA",
+   "advance": 1000
+  },
+  "カ": {
+   "gid": 213,
+   "name": "uni30AB",
+   "advance": 1000
+  },
+  "ガ": {
+   "gid": 214,
+   "name": "uni30AC",
+   "advance": 1000
+  },
+  "キ": {
+   "gid": 215,
+   "name": "uni30AD",
+   "advance": 1000
+  },
+  "ギ": {
+   "gid": 216,
+   "name": "uni30AE",
+   "advance": 1000
+  },
+  "ク": {
+   "gid": 217,
+   "name": "uni30AF",
+   "advance": 1000
+  },
+  "グ": {
+   "gid": 218,
+   "name": "uni30B0",
+   "advance": 1000
+  },
+  "ケ": {
+   "gid": 219,
+   "name": "uni30B1",
+   "advance": 1000
+  },
+  "ゲ": {
+   "gid": 220,
+   "name": "uni30B2",
+   "advance": 1000
+  },
+  "コ": {
+   "gid": 221,
+   "name": "uni30B3",
+   "advance": 1000
+  },
+  "ゴ": {
+   "gid": 222,
+   "name": "uni30B4",
+   "advance": 1000
+  },
+  "サ": {
+   "gid": 223,
+   "name": "uni30B5",
+   "advance": 1000
+  },
+  "ザ": {
+   "gid": 224,
+   "name": "uni30B6",
+   "advance": 1000
+  },
+  "シ": {
+   "gid": 225,
+   "name": "uni30B7",
+   "advance": 1000
+  },
+  "ジ": {
+   "gid": 226,
+   "name": "uni30B8",
+   "advance": 1000
+  },
+  "ス": {
+   "gid": 227,
+   "name": "uni30B9",
+   "advance": 1000
+  },
+  "ズ": {
+   "gid": 228,
+   "name": "uni30BA",
+   "advance": 1000
+  },
+  "セ": {
+   "gid": 229,
+   "name": "uni30BB",
+   "advance": 1000
+  },
+  "ゼ": {
+   "gid": 230,
+   "name": "uni30BC",
+   "advance": 1000
+  },
+  "ソ": {
+   "gid": 231,
+   "name": "uni30BD",
+   "advance": 1000
+  },
+  "ゾ": {
+   "gid": 232,
+   "name": "uni30BE",
+   "advance": 1000
+  },
+  "タ": {
+   "gid": 233,
+   "name": "uni30BF",
+   "advance": 1000
+  },
+  "ダ": {
+   "gid": 234,
+   "name": "uni30C0",
+   "advance": 1000
+  },
+  "チ": {
+   "gid": 235,
+   "name": "uni30C1",
+   "advance": 1000
+  },
+  "ヂ": {
+   "gid": 236,
+   "name": "uni30C2",
+   "advance": 1000
+  },
+  "ッ": {
+   "gid": 237,
+   "name": "uni30C3",
+   "advance": 1000
+  },
+  "ツ": {
+   "gid": 238,
+   "name": "uni30C4",
+   "advance": 1000
+  },
+  "ヅ": {
+   "gid": 239,
+   "name": "uni30C5",
+   "advance": 1000
+  },
+  "テ": {
+   "gid": 240,
+   "name": "uni30C6",
+   "advance": 1000
+  },
+  "デ": {
+   "gid": 241,
+   "name": "uni30C7",
+   "advance": 1000
+  },
+  "ト": {
+   "gid": 242,
+   "name": "uni30C8",
+   "advance": 1000
+  },
+  "ド": {
+   "gid": 243,
+   "name": "uni30C9",
+   "advance": 1000
+  },
+  "ナ": {
+   "gid": 244,
+   "name": "uni30CA",
+   "advance": 1000
+  },
+  "ニ": {
+   "gid": 245,
+   "name": "uni30CB",
+   "advance": 1000
+  },
+  "ヌ": {
+   "gid": 246,
+   "name": "uni30CC",
+   "advance": 1000
+  },
+  "ネ": {
+   "gid": 247,
+   "name": "uni30CD",
+   "advance": 1000
+  },
+  "ノ": {
+   "gid": 248,
+   "name": "uni30CE",
+   "advance": 1000
+  },
+  "ハ": {
+   "gid": 249,
+   "name": "uni30CF",
+   "advance": 1000
+  },
+  "バ": {
+   "gid": 250,
+   "name": "uni30D0",
+   "advance": 1000
+  },
+  "パ": {
+   "gid": 251,
+   "name": "uni30D1",
+   "advance": 1000
+  },
+  "ヒ": {
+   "gid": 252,
+   "name": "uni30D2",
+   "advance": 1000
+  },
+  "ビ": {
+   "gid": 253,
+   "name": "uni30D3",
+   "advance": 1000
+  },
+  "ピ": {
+   "gid": 254,
+   "name": "uni30D4",
+   "advance": 1000
+  },
+  "フ": {
+   "gid": 255,
+   "name": "uni30D5",
+   "advance": 1000
+  },
+  "ブ": {
+   "gid": 256,
+   "name": "uni30D6",
+   "advance": 1000
+  },
+  "プ": {
+   "gid": 257,
+   "name": "uni30D7",
+   "advance": 1000
+  },
+  "ヘ": {
+   "gid": 258,
+   "name": "uni30D8",
+   "advance": 1000
+  },
+  "ベ": {
+   "gid": 259,
+   "name": "uni30D9",
+   "advance": 1000
+  },
+  "ペ": {
+   "gid": 260,
+   "name": "uni30DA",
+   "advance": 1000
+  },
+  "ホ": {
+   "gid": 261,
+   "name": "uni30DB",
+   "advance": 1000
+  },
+  "ボ": {
+   "gid": 262,
+   "name": "uni30DC",
+   "advance": 1000
+  },
+  "ポ": {
+   "gid": 263,
+   "name": "uni30DD",
+   "advance": 1000
+  },
+  "マ": {
+   "gid": 264,
+   "name": "uni30DE",
+   "advance": 1000
+  },
+  "ミ": {
+   "gid": 265,
+   "name": "uni30DF",
+   "advance": 1000
+  },
+  "ム": {
+   "gid": 266,
+   "name": "uni30E0",
+   "advance": 1000
+  },
+  "メ": {
+   "gid": 267,
+   "name": "uni30E1",
+   "advance": 1000
+  },
+  "モ": {
+   "gid": 268,
+   "name": "uni30E2",
+   "advance": 1000
+  },
+  "ャ": {
+   "gid": 269,
+   "name": "uni30E3",
+   "advance": 1000
+  },
+  "ヤ": {
+   "gid": 270,
+   "name": "uni30E4",
+   "advance": 1000
+  },
+  "ュ": {
+   "gid": 271,
+   "name": "uni30E5",
+   "advance": 1000
+  },
+  "ユ": {
+   "gid": 272,
+   "name": "uni30E6",
+   "advance": 1000
+  },
+  "ョ": {
+   "gid": 273,
+   "name": "uni30E7",
+   "advance": 1000
+  },
+  "ヨ": {
+   "gid": 274,
+   "name": "uni30E8",
+   "advance": 1000
+  },
+  "ラ": {
+   "gid": 275,
+   "name": "uni30E9",
+   "advance": 1000
+  },
+  "リ": {
+   "gid": 276,
+   "name": "uni30EA",
+   "advance": 1000
+  },
+  "ル": {
+   "gid": 277,
+   "name": "uni30EB",
+   "advance": 1000
+  },
+  "レ": {
+   "gid": 278,
+   "name": "uni30EC",
+   "advance": 1000
+  },
+  "ロ": {
+   "gid": 279,
+   "name": "uni30ED",
+   "advance": 1000
+  },
+  "ヮ": {
+   "gid": 280,
+   "name": "uni30EE",
+   "advance": 1000
+  },
+  "ワ": {
+   "gid": 281,
+   "name": "uni30EF",
+   "advance": 1000
+  },
+  "ヰ": {
+   "gid": 282,
+   "name": "uni30F0",
+   "advance": 1000
+  },
+  "ヱ": {
+   "gid": 283,
+   "name": "uni30F1",
+   "advance": 1000
+  },
+  "ヲ": {
+   "gid": 284,
+   "name": "uni30F2",
+   "advance": 1000
+  },
+  "ン": {
+   "gid": 285,
+   "name": "uni30F3",
+   "advance": 1000
+  },
+  "・": {
+   "gid": 291,
+   "name": "uni30FB",
+   "advance": 1000
+  },
+  "ー": {
+   "gid": 290,
+   "name": "uni30FC",
+   "advance": 1000
+  },
+  "上": {
+   "gid": 338,
+   "name": "uni4E0A",
+   "advance": 1000
+  },
+  "下": {
+   "gid": 339,
+   "name": "uni4E0B",
+   "advance": 1000
+  },
+  "中": {
+   "gid": 310,
+   "name": "uni4E2D",
+   "advance": 1000
+  },
+  "事": {
+   "gid": 343,
+   "name": "uni4E8B",
+   "advance": 1000
+  },
+  "京": {
+   "gid": 324,
+   "name": "uni4EAC",
+   "advance": 1000
+  },
+  "付": {
+   "gid": 355,
+   "name": "uni4ED8",
+   "advance": 1000
+  },
+  "以": {
+   "gid": 337,
+   "name": "uni4EE5",
+   "advance": 1000
+  },
+  "会": {
+   "gid": 313,
+   "name": "uni4F1A",
+   "advance": 1000
+  },
+  "価": {
+   "gid": 334,
+   "name": "uni4FA1",
+   "advance": 1000
+  },
+  "備": {
+   "gid": 335,
+   "name": "uni5099",
+   "advance": 1000
+  },
+  "内": {
+   "gid": 329,
+   "name": "uni5185",
+   "advance": 1000
+  },
+  "切": {
+   "gid": 361,
+   "name": "uni5207",
+   "advance": 1000
+  },
+  "別": {
+   "gid": 344,
+   "name": "uni5225",
+   "advance": 1000
+  },
+  "削": {
+   "gid": 378,
+   "name": "uni524A",
+   "advance": 1000
+  },
+  "前": {
+   "gid": 362,
+   "name": "uni524D",
+   "advance": 1000
+  },
+  "加": {
+   "gid": 377,
+   "name": "uni52A0",
+   "advance": 1000
+  },
+  "単": {
+   "gid": 333,
+   "name": "uni5358",
+   "advance": 1000
+  },
+  "合": {
+   "gid": 319,
+   "name": "uni5408",
+   "advance": 1000
+  },
+  "同": {
+   "gid": 345,
+   "name": "uni540C",
+   "advance": 1000
+  },
+  "回": {
+   "gid": 346,
+   "name": "uni56DE",
+   "advance": 1000
+  },
+  "変": {
+   "gid": 374,
+   "name": "uni5909",
+   "advance": 1000
+  },
+  "定": {
+   "gid": 373,
+   "name": "uni5B9A",
+   "advance": 1000
+  },
+  "容": {
+   "gid": 330,
+   "name": "uni5BB9",
+   "advance": 1000
+  },
+  "年": {
+   "gid": 315,
+   "name": "uni5E74",
+   "advance": 1000
+  },
+  "式": {
+   "gid": 312,
+   "name": "uni5F0F",
+   "advance": 1000
+  },
+  "待": {
+   "gid": 347,
+   "name": "uni5F85",
+   "advance": 1000
+  },
+  "後": {
+   "gid": 363,
+   "name": "uni5F8C",
+   "advance": 1000
+  },
+  "御": {
+   "gid": 309,
+   "name": "uni5FA1",
+   "advance": 1000
+  },
+  "払": {
+   "gid": 357,
+   "name": "uni6255",
+   "advance": 1000
+  },
+  "支": {
+   "gid": 356,
+   "name": "uni652F",
+   "advance": 1000
+  },
+  "改": {
+   "gid": 366,
+   "name": "uni6539",
+   "advance": 1000
+  },
+  "数": {
+   "gid": 331,
+   "name": "uni6570",
+   "advance": 1000
+  },
+  "文": {
+   "gid": 301,
+   "name": "uni6587",
+   "advance": 1000
+  },
+  "新": {
+   "gid": 364,
+   "name": "uni65B0",
+   "advance": 1000
+  },
+  "日": {
+   "gid": 298,
+   "name": "uni65E5",
+   "advance": 1000
+  },
+  "旧": {
+   "gid": 365,
+   "name": "uni65E7",
+   "advance": 1000
+  },
+  "更": {
+   "gid": 375,
+   "name": "uni66F4",
+   "advance": 1000
+  },
+  "書": {
+   "gid": 302,
+   "name": "uni66F8",
+   "advance": 1000
+  },
+  "月": {
+   "gid": 316,
+   "name": "uni6708",
+   "advance": 1000
+  },
+  "期": {
+   "gid": 358,
+   "name": "uni671F",
+   "advance": 1000
+  },
+  "未": {
+   "gid": 372,
+   "name": "uni672A",
+   "advance": 1000
+  },
+  "末": {
+   "gid": 348,
+   "name": "uni672B",
+   "advance": 1000
+  },
+  "本": {
+   "gid": 299,
+   "name": "uni672C",
+   "advance": 1000
+  },
+  "東": {
+   "gid": 323,
+   "name": "uni6771",
+   "advance": 1000
+  },
+  "査": {
+   "gid": 306,
+   "name": "uni67FB",
+   "advance": 1000
+  },
+  "株": {
+   "gid": 311,
+   "name": "uni682A",
+   "advance": 1000
+  },
+  "様": {
+   "gid": 326,
+   "name": "uni69D8",
+   "advance": 1000
+  },
+  "正": {
+   "gid": 369,
+   "name": "uni6B63",
+   "advance": 1000
+  },
+  "求": {
+   "gid": 308,
+   "name": "uni6C42",
+   "advance": 1000
+  },
+  "済": {
+   "gid": 371,
+   "name": "uni6E08",
+   "advance": 1000
+  },
+  "版": {
+   "gid": 368,
+   "name": "uni7248",
+   "advance": 1000
+  },
+  "監": {
+   "gid": 305,
+   "name": "uni76E3",
+   "advance": 1000
+  },
+  "知": {
+   "gid": 342,
+   "name": "uni77E5",
+   "advance": 1000
+  },
+  "確": {
+   "gid": 349,
+   "name": "uni78BA",
+   "advance": 1000
+  },
+  "社": {
+   "gid": 314,
+   "name": "uni793E",
+   "advance": 1000
+  },
+  "税": {
+   "gid": 321,
+   "name": "uni7A0E",
+   "advance": 1000
+  },
+  "積": {
+   "gid": 328,
+   "name": "uni7A4D",
+   "advance": 1000
+  },
+  "締": {
+   "gid": 360,
+   "name": "uni7DE0",
+   "advance": 1000
+  },
+  "編": {
+   "gid": 303,
+   "name": "uni7DE8",
+   "advance": 1000
+  },
+  "考": {
+   "gid": 336,
+   "name": "uni8003",
+   "advance": 1000
+  },
+  "行": {
+   "gid": 350,
+   "name": "uni884C",
+   "advance": 1000
+  },
+  "見": {
+   "gid": 327,
+   "name": "uni898B",
+   "advance": 1000
+  },
+  "訂": {
+   "gid": 367,
+   "name": "uni8A02",
+   "advance": 1000
+  },
+  "計": {
+   "gid": 320,
+   "name": "uni8A08",
+   "advance": 1000
+  },
+  "記": {
+   "gid": 340,
+   "name": "uni8A18",
+   "advance": 1000
+  },
+  "認": {
+   "gid": 351,
+   "name": "uni8A8D",
+   "advance": 1000
+  },
+  "語": {
+   "gid": 300,
+   "name": "uni8A9E",
+   "advance": 1000
+  },
+  "誤": {
+   "gid": 370,
+   "name": "uni8AA4",
+   "advance": 1000
+  },
+  "請": {
+   "gid": 307,
+   "name": "uni8ACB",
+   "advance": 1000
+  },
+  "転": {
+   "gid": 352,
+   "name": "uni8EE2",
+   "advance": 1000
+  },
+  "込": {
+   "gid": 322,
+   "name": "uni8FBC",
+   "advance": 1000
+  },
+  "返": {
+   "gid": 353,
+   "name": "uni8FD4",
+   "advance": 1000
+  },
+  "追": {
+   "gid": 376,
+   "name": "uni8FFD",
+   "advance": 1000
+  },
+  "通": {
+   "gid": 341,
+   "name": "uni901A",
+   "advance": 1000
+  },
+  "都": {
+   "gid": 325,
+   "name": "uni90FD",
+   "advance": 1000
+  },
+  "量": {
+   "gid": 332,
+   "name": "uni91CF",
+   "advance": 1000
+  },
+  "金": {
+   "gid": 317,
+   "name": "uni91D1",
+   "advance": 1000
+  },
+  "限": {
+   "gid": 359,
+   "name": "uni9650",
+   "advance": 1000
+  },
+  "除": {
+   "gid": 379,
+   "name": "uni9664",
+   "advance": 1000
+  },
+  "集": {
+   "gid": 304,
+   "name": "uni96C6",
+   "advance": 1000
+  },
+  "額": {
+   "gid": 318,
+   "name": "uni984D",
+   "advance": 1000
+  },
+  "願": {
+   "gid": 354,
+   "name": "uni9858",
+   "advance": 1000
+  },
+  "！": {
+   "gid": 294,
+   "name": "uniFF01",
+   "advance": 1000
+  },
+  "（": {
+   "gid": 292,
+   "name": "uniFF08",
+   "advance": 1000
+  },
+  "）": {
+   "gid": 293,
+   "name": "uniFF09",
+   "advance": 1000
+  },
+  "：": {
+   "gid": 296,
+   "name": "uniFF1A",
+   "advance": 1000
+  },
+  "？": {
+   "gid": 295,
+   "name": "uniFF1F",
+   "advance": 1000
+  }
+ },
+ "notdef": {
+  "gid": 0,
+  "name": ".notdef",
+  "advance": 500
+ }
+}

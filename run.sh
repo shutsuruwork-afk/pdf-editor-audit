@@ -37,11 +37,17 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 
 # 独立した実装との突き合わせに使う道具（ない場合は入れる。入らなければ不合格）
-#   qpdf：構造・暗号・ストリーム。poppler-utils（pdftotext）と poppler-data（CJK の CMap）：文字の取り出し。
+#   qpdf：構造・暗号・ストリーム。poppler-utils（pdftotext・pdftoppm）と poppler-data（CJK の CMap）：文字の取り出しと描画。
+#   mupdf-tools（mutool）・ghostscript（gs）：描画と、描かれる字の読み取り（requirements.md の条件1・2）。
+#   python3-venv：PDFium（Chrome の描画）を入れる仮想環境。
 missing=()
 command -v qpdf >/dev/null 2>&1 || missing+=(qpdf)
 command -v pdftotext >/dev/null 2>&1 || missing+=(poppler-utils)
+command -v pdftoppm >/dev/null 2>&1 || missing+=(poppler-utils)
 [ -d /usr/share/poppler/cMap ] || missing+=(poppler-data)
+command -v mutool >/dev/null 2>&1 || missing+=(mupdf-tools)
+command -v gs >/dev/null 2>&1 || missing+=(ghostscript)
+python3 -c "import ensurepip, venv" >/dev/null 2>&1 || missing+=(python3-venv)
 if [ ${#missing[@]} -gt 0 ]; then
   as_root apt-get update -qq
   as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
@@ -62,8 +68,23 @@ if [ ! -x "$VITEST" ]; then
   exit 2
 fi
 
-# 監査対象の依存が入っていなければ入れる（実装が外部パッケージを使い始めたとき用）
-if [ -f "$TARGET/pnpm-lock.yaml" ] && [ ! -d "$TARGET/node_modules" ]; then
+# PDFium（Chrome の描画）：監査役の仮想環境に、版とハッシュを固定して入れる（python-requirements.txt）
+VENV="$AUDIT_DIR/.tmp/venv"
+if [ ! -x "$VENV/bin/python" ]; then
+  python3 -m venv "$VENV"
+fi
+"$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --require-hashes -r "$AUDIT_DIR/python-requirements.txt"
+export AUDIT_PYTHON="$VENV/bin/python"
+
+# 画面（apps/web）を開くブラウザ：監査役の lockfile の Playwright に合う Chromium（なければ入れる）
+cd "$AUDIT_DIR"
+if ! node -e 'const p=require("playwright").chromium.executablePath(); process.exit(require("fs").existsSync(p)?0:1)' 2>/dev/null; then
+  "$AUDIT_DIR/node_modules/.bin/playwright" install chromium
+  as_root env "PATH=$PATH" "$AUDIT_DIR/node_modules/.bin/playwright" install-deps chromium
+fi
+
+# 監査対象の依存（画面を組み立てるのに要る。lockfile どおり）
+if [ -f "$TARGET/pnpm-lock.yaml" ]; then
   pnpm install --dir "$TARGET" --frozen-lockfile --silent
 fi
 
@@ -71,6 +92,6 @@ fi
 echo "監査役: $(git -C "$AUDIT_DIR" rev-parse --short HEAD 2>/dev/null || echo '?')"
 echo "監査対象: $TARGET ($(git -C "$TARGET" rev-parse --short HEAD 2>/dev/null || echo '?'))"
 echo "Node $(node -v) / $(qpdf --version | head -1) / $(pdftotext -v 2>&1 | head -1)"
+echo "mutool $(mutool -v 2>&1 | sed -E 's/.*version //' | head -1) / Ghostscript $(gs --version) / pdf.js $(node -p 'require("pdfjs-dist/package.json").version') / $("$AUDIT_PYTHON" -c 'import pypdfium2.version as v; print("PDFium", v.PDFIUM_INFO)') / Playwright $(node -p 'require("playwright/package.json").version')"
 
-cd "$AUDIT_DIR"
 PDF_EDITOR="$TARGET" "$VITEST" run
