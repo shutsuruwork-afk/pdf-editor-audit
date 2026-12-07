@@ -1,0 +1,218 @@
+{
+  "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
+  "approved": [
+    {
+      "commit": "bf3627e178f9e481e85691e4c4e0456ff1000205",
+      "date": "2026-12-07",
+      "note": "初版：既存の gate のうち、表を使わない検査を管理下に入れる（2026-12-07 ユーザー）"
+    }
+  ],
+  "files": {
+    ".github/workflows/promote.yml": [
+      "c4ac400f533da15c3432d6a606340f85697917485e6ac43288c92bb9b895b385"
+    ],
+    "apps/web/test/helpers/app.ts": [
+      "dc8a52946ad9e5bdcef574337295ecd2745cd4f205d68c78aec3f7b501e6e484"
+    ],
+    "apps/web/test/similar-fonts.gate.test.ts": [
+      "68fcf3755da82a1e2ec07f38688ffbc395448301975ab245529cfc5d3f5f066b"
+    ],
+    "apps/web/test/view.gate.test.ts": [
+      "25df012affb8baae2624d24dc5dad5ccb30c8700332f1bd0d01394d0b8ccff49"
+    ],
+    "apps/web/vitest.config.ts": [
+      "9c1fac25bd685a5a55a287a37214298f5cbc58da046db1b3424e9e3e736d9f03"
+    ],
+    "packages/core/scripts/bidi-data.ts": [
+      "3b0d22c26f4a675ed4d2a1c27bee8bfc0ebab3a45dfbda836f3e0bde14169fff"
+    ],
+    "packages/core/scripts/cmap-data.ts": [
+      "5581a612dd19c1d83b4b9379a3dad38c23da07e4712693f7b6b5f6ef56b06950"
+    ],
+    "packages/core/scripts/font-data.ts": [
+      "488966350705125d907ddbeee5f2bc25b1926475b5c1a2f9e6ad530e5be70ca3"
+    ],
+    "packages/core/test/bidi.gate.test.ts": [
+      "aae9bdcbb48fc98d6d515be86e720779feb79d337a6a39bfa60411da97ea1657"
+    ],
+    "packages/core/test/cjk-data.gate.test.ts": [
+      "3600dcac3df75d1bbaaafedf9a9a39907710fadcd743355650019c2d13cc8533"
+    ],
+    "packages/core/test/content.fuzz.gate.test.ts": [
+      "fe9c9eb20f50844ea152cce7c51c212c31eba9d6c302a1c0555ebe491c8b64b1"
+    ],
+    "packages/core/test/corpus/sources.json": [
+      "adfaf69424894bac384c2571da35f87964f0cb4747707ba05fa7d2c4784c50dd"
+    ],
+    "packages/core/test/deflate.fuzz.gate.test.ts": [
+      "5d5e127089c9aec5b05d8071243f0488f832bf8e6bc3145782c7b486abb33395"
+    ],
+    "packages/core/test/document.fuzz.gate.test.ts": [
+      "31cc554f05d0745906775d5b6801157a73fd16aa7ff02f9ee915c9b89d570fbc"
+    ],
+    "packages/core/test/fixtures/aes-128-annotate-only.pdf": [
+      "09daf2987514ef1bc872cbf177f709ade88be31093c8eb1405c5d168af4313d4"
+    ],
+    "packages/core/test/fixtures/aes-128-cleartext-metadata.pdf": [
+      "3ce0a55e4a685a6c95629d0945b7ec7f4e6af2b7d3c70eaea5119268b987e183"
+    ],
+    "packages/core/test/fixtures/aes-128-user.pdf": [
+      "64a4a7d11e5c9bf247b5edacf4aa9b99dc405bb4a8c9f6333ca1059ecd5a0602"
+    ],
+    "packages/core/test/fixtures/aes-128.pdf": [
+      "cba3a71591355549c73144558d573aa01c356870079f043c0ff13d27edf91e45"
+    ],
+    "packages/core/test/fixtures/aes-256-edge.pdf": [
+      "b52e115201559305ecb268a4cc703b942d12e542c3f25f0cc527b645bd266055"
+    ],
+    "packages/core/test/fixtures/aes-256-no-modify.pdf": [
+      "aefa3efe4e8a675e67a405c44f90a701d1470eeae9216ea6006ee4ba425a897e"
+    ],
+    "packages/core/test/fixtures/aes-256-objstm.pdf": [
+      "ed4d9e25c9b1061e998bf4b85e4e85e2a119d3b0457579f394e0d020e16d6e21"
+    ],
+    "packages/core/test/fixtures/aes-256-r5.pdf": [
+      "89f7148e8412c17084f27084c0bf8519afe088c89165274d2b6a397301e2bf52"
+    ],
+    "packages/core/test/fixtures/aes-256-raw-password.pdf": [
+      "8345971d922fe8083462ce85d7557ba8c40f0e3ed58f39956f601b8d93334561"
+    ],
+    "packages/core/test/fixtures/aes-256-saslprep.pdf": [
+      "a41c89fb9da86c193ae79f822be809838aec7bc3f8399abe8c67be9003a4aaf8"
+    ],
+    "packages/core/test/fixtures/aes-256-user.pdf": [
+      "ee2950c7636be0354c2a4fe3783b96e767cec638e0e3974b6544eb595e9b3f5f"
+    ],
+    "packages/core/test/fixtures/aes-256.pdf": [
+      "a61caeb74b05b2d6ece478190bc16ad96c6eb4770aa6e10f032abe0aac89de7c"
+    ],
+    "packages/core/test/fixtures/make.mjs": [
+      "1609767cad8357d97f5fe31acd5357dff561dde18cb9a23ad42181d9232b8bf1"
+    ],
+    "packages/core/test/fixtures/plain.pdf": [
+      "5d6e932b2edb9ab785f250fe3da465af9e2accc56f82c2067dc15bbecef17490"
+    ],
+    "packages/core/test/fixtures/rc4-128.pdf": [
+      "7196e22c6fa4f4df38a69656337fb35308c255e32750436d30a26bd0592d4855"
+    ],
+    "packages/core/test/fixtures/rc4-40-no-modify.pdf": [
+      "3e6e7c8ac1ef5e4f7544569d39c71282e7021c051241995a56744b129b152c65"
+    ],
+    "packages/core/test/fixtures/rc4-40-user.pdf": [
+      "723c6985f416afc1d486f789e09e5000e21f0376bdd90b161636c1dcc1af7689"
+    ],
+    "packages/core/test/fixtures/rc4-40.pdf": [
+      "fc8ce6ea222996fb976523e8978039ad0c02191d23da316aeefee7870c18242e"
+    ],
+    "packages/core/test/font-data.gate.test.ts": [
+      "58591b1f8060908f8ad71680be80aacf311a505356097402342e637f3ed853b7"
+    ],
+    "packages/core/test/helpers/build.ts": [
+      "66d341bc5f2066154496ea61184e145431f4399f766652b23d938ff8435cc510"
+    ],
+    "packages/core/test/helpers/cjk.ts": [
+      "2c88dc4cf7e50b73eef3f4900a43bfc5a42d63b2b13cd77c4b4618e1a9716d43"
+    ],
+    "packages/core/test/helpers/content.ts": [
+      "59637870c160de7d4326acfa64d286c28fcc0106a6c26e7129a244406ddbdfa0"
+    ],
+    "packages/core/test/helpers/corpus.ts": [
+      "0e6f6bcfad6de098fce97fd1ede80d1214d2fc39b06bc9e33411f8f6d963fa9a"
+    ],
+    "packages/core/test/helpers/font-compare.ts": [
+      "b251e2dc348e31a47853e27eefd07e67a39622b2fde92ba1ecd48a587e3a36dc"
+    ],
+    "packages/core/test/helpers/inflate-reference.ts": [
+      "d1a9fe0dc70142d97ca34778eaf243d90333f12a0f1cd0a124fc79cbf7a52fcc"
+    ],
+    "packages/core/test/helpers/live.ts": [
+      "3cf8fd1180a62dd48f8cd8be0631dfe39da2857151d0de2e0982c10e029ab7be"
+    ],
+    "packages/core/test/helpers/random.ts": [
+      "0981109e6d0a2f04c8cc9526bf1c71f60c01efe4c145dc505cfd43e8c17cd2d6"
+    ],
+    "packages/core/test/helpers/text-compare.ts": [
+      "ef4ae96b73606f37dc8a3ef4d780e5b23dc840343c44bd840336755a50497e6c"
+    ],
+    "packages/core/test/inflate.fuzz.gate.test.ts": [
+      "225790caabd4fc6a049794dda4fe0d2fb0598f30f6015802a9ffdbd14c14eb9f"
+    ],
+    "packages/core/test/parser.fuzz.gate.test.ts": [
+      "7d2ebc45ba04c75efcb32d48ea880faf201fe0e701fbad08b61ace954fc8e2ee"
+    ],
+    "packages/core/test/save.external.gate.test.ts": [
+      "8bcdcd22640dd96f4ec556530b32f2f1b58ae5ca208b0b512898bc674baee757"
+    ],
+    "packages/core/test/save.fuzz.gate.test.ts": [
+      "4bd9a8d13a1d6f858e64c883a556892cef317593c247c0785191ba0a5df29b4b"
+    ],
+    "packages/core/test/tools/content_ops.py": [
+      "051cef54dc279b65dd88f059967c8c962bcf10f2ef81bb6462bf95c7dfecfa7a"
+    ],
+    "packages/core/test/tools/font_dump.py": [
+      "3d60ff992e02a599056bd4ed8d267ecf5c50efd519a16ff6b30f94f28fe78943"
+    ],
+    "packages/core/test/tools/pdfjs_text.mjs": [
+      "6801c6b28d33faa654a3f58e6a84890e1dd439c55130fef8b01e1a4e656c45ff"
+    ],
+    "packages/core/test/tools/requirements.txt": [
+      "645ba90550c1df17bd094206bba649f385d0330df098d01e893ae23603ffe36d"
+    ],
+    "packages/core/test/variation.external.gate.test.ts": [
+      "e75c7674e286f7998eb172a15a194e50e580e957484af7d96def8dbab2ae5c53"
+    ],
+    "packages/core/vitest.config.ts": [
+      "6cabd73701272167ab5bea978eee1d5bcffdf41071012624c872018c1198b9aa"
+    ],
+    "pnpm-workspace.yaml": [
+      "253208fa7c1b64372c219b9e19cef15ed70ca93b66a4d5c4c4d2297a5aff8880"
+    ],
+    "scripts/corpus.sh": [
+      "8dfe8524defa033a9ff6a9e33b783a94672438669b8900fbfb474e47e34e762d"
+    ]
+  },
+  "scripts": {
+    "apps/web/package.json#build": [
+      "vite build"
+    ],
+    "apps/web/package.json#test": [
+      "vitest run"
+    ],
+    "apps/web/package.json#typecheck": [
+      "tsc --noEmit"
+    ],
+    "package.json#gate": [
+      "bash scripts/corpus.sh && pnpm -r typecheck && GATE=1 pnpm -r test && pnpm -r build"
+    ],
+    "packages/core/package.json#test": [
+      "vitest run"
+    ],
+    "packages/core/package.json#typecheck": [
+      "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"
+    ]
+  },
+  "left": {
+    "apps/web/test/comfort.gate.test.ts": "実装者自身の快適さの測定（予算は実装者が決める）。要件は監査の条件4（tests/comfort）で確かめる",
+    "apps/web/test/edit.gate.test.ts": "実装者が自分の機能（その場での書き換え）を確かめるテスト。要件は監査の条件2・4で確かめる",
+    "packages/core/test/cff-outlines.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/cjk.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/corpus-1.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/corpus-2.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/corpus-3.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/corpus-4.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/cross-format.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/edit-corpus-1.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/edit-corpus-2.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/edit-corpus-3.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/layout-corpus.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/layout-reading.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/reflow-corpus-1.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/reflow-corpus-2.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/reflow-corpus-3.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/similar-corpus.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/supplement-corpus.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/truetype-outlines.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/type1-outlines.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
+    "packages/core/test/viewers.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む"
+  }
+}

@@ -1,0 +1,161 @@
+// pdf-editor の gate のうち、実装者のリポジトリにある検査（pnpm gate）を監査役の管理下に置くための部品。
+//
+// 根拠（2026-12-07 ユーザー）：「gate はこちらで管理する」「付け足すことを許可させ、承認、管理はこちら。
+// 付け足されたテストは、そのまま許可する。ただ、毎回の定期実行で、毎回自分の管理下に入れる」。
+// さらに同日、基準表の書き換えのたびに承認待ちで止まらない形を求めた。そこで：
+//   - 管理するのは、合否の基準が実装者の外にあって動かない検査（壊れた入力・仕様の適合テスト・外の元データとの整合・
+//     独立した実装との突き合わせのうち表を使わないもの・画面の表示）と、それが使う補助・道具・見本、gate の仕組み。
+//     一覧（gate/managed.json）に指紋（SHA-256）と scripts の文字列を載せ、gate の中で承認どおりかを確かめる
+//     （tests/gate/managed.test.ts）。変わった・消えたら gate を止め、監査役が中身を見て承認したら一覧を直す。
+//   - 管理しないもの（一覧の left）：「ファイルごとの今日の結果」の表で判定する検査（表・それ専用の補助を含む）と、
+//     実装者が自分の機能を確かめるテスト。これらは実装者の記録で、自由に書き換えてよい。表で判定していた範囲は、
+//     監査側が同じ公開のPDF群で、要件と独立した実装を根拠に「満たす／既知の不一致」で判定する検査に置き換える。
+//     置き換えるまでは、毎日の監査で差分を読み、悪くなった所・検査が減った所を issue にする。
+//   - 一覧にも left にもない gate のテストを足すのは自由（pnpm gate がそのまま回す）。毎日の監査で中身を見て、
+//     管理するか left にするかを決める。
+//
+// 監査テストとしての独立性：gate の中では、実装者のファイルの中身を検査に「使わない」。指紋を取るだけ。
+// 補助をたどるために読むのは、一覧の候補を作るとき（tools/gate-list.ts、監査役が手で回す）だけ。
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const MANIFEST = fileURLToPath(new URL("../../gate/managed.json", import.meta.url));
+
+export interface Approval {
+  commit: string;
+  date: string;
+  note: string;
+}
+
+export interface Manifest {
+  about: string;
+  // 承認した pdf-editor の版（どの版を見て一覧にしたか）
+  approved: Approval[];
+  // パス → 承認した指紋（ふつうは1つ。前もって承認した変更があると2つ以上）
+  files: Record<string, string[]>;
+  // "package.json#gate" → 承認した scripts の文字列
+  scripts: Record<string, string[]>;
+  // 管理しないと決めた gate のテスト → 理由
+  left: Record<string, string>;
+}
+
+export const readManifest = (): Manifest => JSON.parse(readFileSync(MANIFEST, "utf8")) as Manifest;
+
+export const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+
+/** "package.json#gate" の形の名前から、その scripts の文字列を読む（ファイル・項目がなければ undefined）。 */
+export function scriptOf(target: string, key: string): string | undefined {
+  const [file, name] = key.split("#") as [string, string];
+  const path = join(target, file);
+  if (!existsSync(path)) return undefined;
+  const pkg = JSON.parse(readFileSync(path, "utf8")) as { scripts?: Record<string, string> };
+  return pkg.scripts?.[name];
+}
+
+export interface Difference {
+  path: string;
+  what: "消えた" | "変わった";
+  detail?: string;
+}
+
+/** 一覧のものが承認どおりかを見る。食い違いを返す（なければ空）。 */
+export function compare(target: string, manifest: Manifest): Difference[] {
+  const out: Difference[] = [];
+  for (const [path, hashes] of Object.entries(manifest.files)) {
+    const full = join(target, path);
+    if (!existsSync(full)) out.push({ path, what: "消えた" });
+    else {
+      const h = sha256(full);
+      if (!hashes.includes(h)) out.push({ path, what: "変わった", detail: `sha256 ${h}` });
+    }
+  }
+  for (const [key, values] of Object.entries(manifest.scripts)) {
+    const v = scriptOf(target, key);
+    if (v === undefined) out.push({ path: key, what: "消えた" });
+    else if (!values.includes(v)) out.push({ path: key, what: "変わった", detail: JSON.stringify(v) });
+  }
+  return out;
+}
+
+// ---- 候補を出す（監査役が一覧を更新するときに使う。gate の中では使わない） -------------------------------
+
+// gate の仕組み：これが変わると、何がどう回るかが変わる
+const MACHINERY = [
+  ".github/workflows/promote.yml",
+  "scripts/corpus.sh",
+  "pnpm-workspace.yaml",
+  "packages/core/test/corpus/sources.json", // 実在のPDF・pdf.js の表を取る版
+  "packages/core/test/tools/requirements.txt", // 独立した実装（pikepdf・fontTools）の版
+];
+const CODE = /\.(ts|mts|cts|js|mjs|cjs|py)$/;
+
+const tracked = (target: string): string[] =>
+  execFileSync("git", ["-C", target, "ls-files", "-z"], { encoding: "utf8", maxBuffer: 64 << 20 }).split("\0").filter(Boolean);
+
+const isProduct = (path: string) => /(^|\/)src\//.test(path);
+
+/** 相対パスの文字列を、ファイルに解決する（拡張子の省略・index を補う）。 */
+function resolveRelative(files: Set<string>, from: string, spec: string): string | undefined {
+  const base = normalize(join(dirname(from), spec)).replace(/\/$/, "");
+  const tries = [base, ...[".ts", ".mts", ".js", ".mjs", ".json"].map((e) => base + e), ...[".ts", ".js"].map((e) => `${base}/index${e}`)];
+  // import "./x.js" で x.ts を指す書き方
+  if (/\.js$/.test(base)) tries.push(base.replace(/\.js$/, ".ts"));
+  if (/\.mjs$/.test(base)) tries.push(base.replace(/\.mjs$/, ".mts"));
+  return tries.find((t) => files.has(t));
+}
+
+export interface Candidates {
+  files: string[];
+  scripts: Record<string, string>;
+  // 一覧にも left にもない gate のテスト（足されたもの）
+  added: string[];
+}
+
+/**
+ * 管理する gate のテスト（tests）から、規則どおりに管理下に入れる候補を出す：
+ *   テストと、そこから相対パスでたどれるファイル（import・new URL(…, import.meta.url)・"dir/${…}" の dir の中身。
+ *   src/ の下＝製品のコード、検査される側は入れない）、gate の仕組み、package.json の scripts。
+ */
+export function candidates(target: string, tests: string[], left: string[]): Candidates {
+  const all = tracked(target);
+  const files = new Set(all);
+  const picked = new Set<string>(tests.filter((t) => files.has(t)));
+  const queue = [...picked];
+  while (queue.length) {
+    const f = queue.shift()!;
+    if (!CODE.test(f)) continue;
+    const text = readFileSync(join(target, f), "utf8");
+    const take = (hit: string | undefined) => {
+      if (!hit || isProduct(hit) || picked.has(hit) || hit.endsWith(".md")) return;
+      picked.add(hit);
+      queue.push(hit);
+    };
+    // "./x"・"../x"
+    for (const m of text.matchAll(/["'`](\.{1,2}\/[^"'`$\n]*)["'`]/g)) take(resolveRelative(files, f, m[1]!));
+    // new URL("corpus/x.tsv", import.meta.url)
+    for (const m of text.matchAll(/new URL\(\s*["'`]([^"'`$\n]+)["'`]\s*,\s*import\.meta\.url/g)) take(resolveRelative(files, f, m[1]!.startsWith(".") ? m[1]! : `./${m[1]!}`));
+    // `fixtures/${name}`：その dir の直下のファイルすべて
+    for (const m of text.matchAll(/["'`]((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]+)*\/)\$\{/g)) {
+      const dir = normalize(join(dirname(f), m[1]!));
+      if (dir.startsWith("..")) continue;
+      for (const g of all) if (g.startsWith(dir) && !g.slice(dir.length).includes("/")) take(g);
+    }
+  }
+  for (const f of MACHINERY) if (files.has(f)) picked.add(f);
+  const packages = all.filter((f) => /^(apps|packages)\/[^/]+\/package\.json$/.test(f)).map((f) => dirname(f)).sort();
+  for (const p of packages) for (const f of all) if (new RegExp(`^${p}/vitest\\.config\\.[cm]?[jt]s$`).test(f)) picked.add(f);
+  const scripts: Record<string, string> = {};
+  const want: [string, string][] = [["package.json", "gate"], ...packages.flatMap((p) => ["test", "typecheck", "build"].map((s) => [`${p}/package.json`, s] as [string, string]))];
+  for (const [file, name] of want) {
+    const v = scriptOf(target, `${file}#${name}`);
+    if (v !== undefined) scripts[`${file}#${name}`] = v;
+  }
+  const known = new Set([...tests, ...left]);
+  const added = all.filter((f) => /\.gate\.test\.ts$/.test(f) && !known.has(f)).sort();
+  return { files: [...picked].filter((f) => existsSync(join(target, f)) && statSync(join(target, f)).isFile()).sort(), scripts, added };
+}
+
+export const managedTests = (m: Manifest): string[] => Object.keys(m.files).filter((f) => /\.gate\.test\.ts$/.test(f));
