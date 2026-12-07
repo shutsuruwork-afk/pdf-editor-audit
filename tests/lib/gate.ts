@@ -45,14 +45,21 @@ export interface Manifest {
 
 export const readManifest = (): Manifest => JSON.parse(readFileSync(MANIFEST, "utf8")) as Manifest;
 
+export const ABSENT = "absent";
+
 export const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 
-/** "package.json#gate" の形の名前から、その scripts の文字列を読む（ファイル・項目がなければ undefined）。 */
+/**
+ * "package.json#gate" の形の名前から、その scripts の文字列を読む（ファイル・項目がなければ undefined）。
+ * "package.json@pnpm" の形は、その項目（scripts の外）を JSON にしたもの（なければ "null"。足されたことも分かるように）。
+ */
 export function scriptOf(target: string, key: string): string | undefined {
-  const [file, name] = key.split("#") as [string, string];
+  const field = key.includes("@") ? key.split("@") : undefined;
+  const [file, name] = (field ?? key.split("#")) as [string, string];
   const path = join(target, file);
   if (!existsSync(path)) return undefined;
-  const pkg = JSON.parse(readFileSync(path, "utf8")) as { scripts?: Record<string, string> };
+  const pkg = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown> & { scripts?: Record<string, string> };
+  if (field) return JSON.stringify(pkg[name] ?? null);
   return pkg.scripts?.[name];
 }
 
@@ -67,7 +74,10 @@ export function compare(target: string, manifest: Manifest): Difference[] {
   const out: Difference[] = [];
   for (const [path, hashes] of Object.entries(manifest.files)) {
     const full = join(target, path);
-    if (!existsSync(full)) out.push({ path, what: "消えた" });
+    // "absent"：ないことを承認したもの（足されると gate の動きが変わりうる。例：.npmrc の node-options）
+    if (!existsSync(full)) {
+      if (!hashes.includes(ABSENT)) out.push({ path, what: "消えた" });
+    } else if (statSync(full).isDirectory()) out.push({ path, what: "変わった", detail: "ファイルではなくフォルダ" });
     else {
       const h = sha256(full);
       if (!hashes.includes(h)) out.push({ path, what: "変わった", detail: `sha256 ${h}` });
@@ -87,7 +97,9 @@ export function compare(target: string, manifest: Manifest): Difference[] {
 const MACHINERY = [
   ".github/workflows/promote.yml",
   "scripts/corpus.sh",
+  "scripts/fonts.mts", // corpus.sh が呼び、gate が使う書体を取る（pdf-editor#6）
   "pnpm-workspace.yaml",
+  ".npmrc",
   "packages/core/test/corpus/sources.json", // 実在のPDF・pdf.js の表を取る版
   "packages/core/test/tools/requirements.txt", // 独立した実装（pikepdf・fontTools）の版
 ];
@@ -110,6 +122,8 @@ function resolveRelative(files: Set<string>, from: string, spec: string): string
 
 export interface Candidates {
   files: string[];
+  // gate の仕組みのうち、今はないもの（ないことを承認する）
+  absent: string[];
   scripts: Record<string, string>;
   // 一覧にも left にもない gate のテスト（足されたもの）
   added: string[];
@@ -154,17 +168,22 @@ export function candidates(target: string, tests: string[], left: string[]): Can
     }
   }
   for (const f of MACHINERY) if (files.has(f)) picked.add(f);
+  const absent = MACHINERY.filter((f) => !files.has(f) && !existsSync(join(target, f)));
   const packages = all.filter((f) => /^(apps|packages)\/[^/]+\/package\.json$/.test(f)).map((f) => dirname(f)).sort();
   for (const p of packages) for (const f of all) if (new RegExp(`^${p}/vitest\\.config\\.[cm]?[jt]s$`).test(f)) picked.add(f);
+  // 型検査（pnpm -r typecheck）の強さを決める tsconfig と、道具そのものに手を入れる patches（pdf-editor#6）
+  for (const f of all) if (/^((apps|packages)\/[^/]+\/)?tsconfig[^/]*\.json$/.test(f) || f.startsWith("patches/")) picked.add(f);
   const scripts: Record<string, string> = {};
   const want: [string, string][] = [["package.json", "gate"], ...packages.flatMap((p) => ["test", "typecheck", "build"].map((s) => [`${p}/package.json`, s] as [string, string]))];
   for (const [file, name] of want) {
     const v = scriptOf(target, `${file}#${name}`);
     if (v !== undefined) scripts[`${file}#${name}`] = v;
   }
+  // 道具の上書き・手入れ（overrides・patchedDependencies など）。今はなくても、足されたら分かるように
+  for (const file of ["package.json", ...packages.map((p) => `${p}/package.json`)]) scripts[`${file}@pnpm`] = scriptOf(target, `${file}@pnpm`)!;
   const known = new Set([...tests, ...left]);
   const added = all.filter((f) => /\.gate\.test\.ts$/.test(f) && !known.has(f)).sort();
-  return { files: [...picked].filter((f) => existsSync(join(target, f)) && statSync(join(target, f)).isFile()).sort(), scripts, added };
+  return { absent, files: [...picked].filter((f) => existsSync(join(target, f)) && statSync(join(target, f)).isFile()).sort(), scripts, added };
 }
 
 export const managedTests = (m: Manifest): string[] => Object.keys(m.files).filter((f) => /\.gate\.test\.ts$/.test(f));

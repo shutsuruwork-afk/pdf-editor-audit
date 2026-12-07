@@ -12,7 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { candidates, compare, managedTests, MANIFEST, readManifest, sha256, type Manifest } from "../tests/lib/gate.ts";
+import { ABSENT, candidates, compare, managedTests, MANIFEST, readManifest, sha256, type Manifest } from "../tests/lib/gate.ts";
 
 const args = process.argv.slice(2);
 const targetArg = args.shift();
@@ -40,8 +40,8 @@ const tests = [...new Set([...managedTests(manifest), ...manage])].filter((t) =>
 const c = candidates(target, tests, Object.keys(left));
 
 const managed = new Set(Object.keys(manifest.files));
-const fresh = c.files.filter((f) => !managed.has(f));
-const gone = [...managed].filter((f) => !c.files.includes(f));
+const fresh = [...c.files, ...c.absent].filter((f) => !managed.has(f));
+const gone = [...managed].filter((f) => !c.files.includes(f) && !c.absent.includes(f));
 const freshScripts = Object.keys(c.scripts).filter((k) => !(k in manifest.scripts));
 const diffs = compare(target, manifest);
 
@@ -65,6 +65,7 @@ if (mode) {
     for (const [k, v] of Object.entries(manifest.scripts)) scripts[k] = [...v];
   }
   for (const f of c.files) files[f] = [...new Set([...(files[f] ?? []), sha256(join(target, f))])];
+  for (const f of c.absent) files[f] = [...new Set([...(files[f] ?? []), ABSENT])];
   for (const [k, v] of Object.entries(c.scripts)) scripts[k] = [...new Set([...(scripts[k] ?? []), v])];
   const sort = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
   const out: Manifest = {

@@ -20,6 +20,7 @@ import { chromium, type Browser } from "playwright";
 import { auditDocument } from "../lib/docs";
 import { PENDING } from "./known";
 import { streamObject, writePdf } from "../lib/pdfwrite";
+import { buildWeb } from "../lib/webbuild";
 
 const target = process.env.PDF_EDITOR!;
 const ORIGIN = "http://pdf-editor.audit";
@@ -63,7 +64,7 @@ beforeAll(async () => {
   work = mkdtempSync(join(tmpdir(), "audit-web-"));
   dist = join(work, "dist");
   // 実装者の手順で画面を組み立てる（出力先だけ監査役の一時フォルダ）
-  execFileSync("pnpm", ["--dir", join(target, "apps/web"), "exec", "vite", "build", "--outDir", dist, "--emptyOutDir", "--logLevel", "error"], { stdio: "pipe" });
+  buildWeb(target, dist);
   files = new Set(walk(dist).map((p) => `/${relative(dist, p).split("\\").join("/")}`));
 
   proxy = createServer((req: IncomingMessage, res) => {

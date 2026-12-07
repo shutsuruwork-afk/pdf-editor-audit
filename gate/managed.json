@@ -2,14 +2,17 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "bf3627e178f9e481e85691e4c4e0456ff1000205",
-      "date": "2026-12-07",
-      "note": "表で判定する20本も、監査側の検査に置き換えるまで管理する（2026-12-07 ユーザー：「Gateを緩められるなら、それは意味がない」）"
+      "commit": "73034c4b1d59c7b70cf67805cd0bd00279ef4dbb",
+      "date": "2026-12-08",
+      "note": "pdf-editor#6 の指摘：tsconfig・scripts/fonts.mts・.npmrc（ないこと）・package.json の pnpm 項目も管理に入れる"
     }
   ],
   "files": {
     ".github/workflows/promote.yml": [
       "c4ac400f533da15c3432d6a606340f85697917485e6ac43288c92bb9b895b385"
+    ],
+    ".npmrc": [
+      "absent"
     ],
     "apps/web/test/helpers/app.ts": [
       "dc8a52946ad9e5bdcef574337295ecd2745cd4f205d68c78aec3f7b501e6e484"
@@ -19,6 +22,9 @@
     ],
     "apps/web/test/view.gate.test.ts": [
       "25df012affb8baae2624d24dc5dad5ccb30c8700332f1bd0d01394d0b8ccff49"
+    ],
+    "apps/web/tsconfig.json": [
+      "edef5f00c997af70330250ebaff9e92c6362706eac560b5930f63a36b93dd112"
     ],
     "apps/web/vitest.config.ts": [
       "9c1fac25bd685a5a55a287a37214298f5cbc58da046db1b3424e9e3e736d9f03"
@@ -326,6 +332,12 @@
     "packages/core/test/viewers.external.gate.test.ts": [
       "ede4380bc4098eb496f486f1574fa037147c1cb9b228386aeb8f72cf68b872cc"
     ],
+    "packages/core/tsconfig.json": [
+      "bd73af0cf144fb41b1723b2536963e36e4a3b5214850131041447974a6f4a170"
+    ],
+    "packages/core/tsconfig.test.json": [
+      "f8b490a083b9c15e5bc0c27ca967787ca7c08aac92350c829041f3fa8b964ab6"
+    ],
     "packages/core/vitest.config.ts": [
       "6cabd73701272167ab5bea978eee1d5bcffdf41071012624c872018c1198b9aa"
     ],
@@ -334,6 +346,12 @@
     ],
     "scripts/corpus.sh": [
       "8dfe8524defa033a9ff6a9e33b783a94672438669b8900fbfb474e47e34e762d"
+    ],
+    "scripts/fonts.mts": [
+      "1facda2d947fabc519745a237997820ce55ce2d8ce2f6fa1dd34f43f37950957"
+    ],
+    "tsconfig.base.json": [
+      "007b2572dc82df21d6be81ac3545b320e405c33b9d2282a8cf28bf3529763384"
     ]
   },
   "scripts": {
@@ -346,14 +364,23 @@
     "apps/web/package.json#typecheck": [
       "tsc --noEmit"
     ],
+    "apps/web/package.json@pnpm": [
+      "null"
+    ],
     "package.json#gate": [
       "bash scripts/corpus.sh && pnpm -r typecheck && GATE=1 pnpm -r test && pnpm -r build"
+    ],
+    "package.json@pnpm": [
+      "null"
     ],
     "packages/core/package.json#test": [
       "vitest run"
     ],
     "packages/core/package.json#typecheck": [
       "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"
+    ],
+    "packages/core/package.json@pnpm": [
+      "null"
     ]
   },
   "left": {

@@ -7,13 +7,13 @@
 //   押した・打った時刻：入力の事件の timeStamp（ブラウザが入力を受け取った時刻）。
 // 時刻はどれも、エポックからのミリ秒にそろえる（トレースの時計とは、ページで console.timeStamp を打ってそろえる）。
 import { createServer, type Server } from "node:http";
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { Browser, CDPSession, Page } from "playwright";
 import { advanceOf, linePositions, type Doc, type FontKey, type LineSpec } from "./docs";
+import { buildWeb } from "./webbuild";
 
 // --- 画面を組み立てて配る ------------------------------------------------------
 const TYPES: Record<string, string> = {
@@ -31,11 +31,11 @@ export interface App {
   close(): Promise<void>;
 }
 
-/** 実装者の手順（vite build）で画面を組み立て、手元（127.0.0.1）で配る。出力先は監査役の一時フォルダ */
+/** 実装者の手順（vite build）で、利用者に届く形の画面を組み立て（webbuild.ts）、手元（127.0.0.1）で配る。出力先は監査役の一時フォルダ */
 export async function buildAndServe(target: string): Promise<App> {
   const work = mkdtempSync(join(tmpdir(), "audit-comfort-"));
   const dist = join(work, "dist");
-  execFileSync("pnpm", ["--dir", join(target, "apps/web"), "exec", "vite", "build", "--outDir", dist, "--emptyOutDir", "--logLevel", "error"], { stdio: "pipe" });
+  buildWeb(target, dist);
   const server: Server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
     const file = resolve(dist, `.${path === "/" ? "/index.html" : path}`);
