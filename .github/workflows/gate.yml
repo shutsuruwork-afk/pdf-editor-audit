@@ -40,11 +40,13 @@ jobs:
           set -euo pipefail
           [ -n "$KEY" ] || { echo "PDF_EDITOR_DEPLOY_KEY がない" >&2; exit 1; }
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/gate && chmod 600 ~/.ssh/gate
+          # 秘密の鍵を整える：改行（CRLF）・前後の空白を取り、見出しの行（BEGIN・END）がなければ足す
+          k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
+          case "$k" in "-----BEGIN"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$(printf '%s\n' "$k" | tr -s ' \t' '\n')") ;; esac
+          printf '%s\n' "$k" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
           curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
-          # 鍵の形だけを見る（中身は出さない）：見出しの行・行の数
-          echo "1行目：$(head -1 ~/.ssh/gate | cut -c1-40)／最後の行：$(tail -1 ~/.ssh/gate | cut -c1-40)／$(wc -l < ~/.ssh/gate) 行"
-          ssh-keygen -y -f ~/.ssh/gate > /dev/null && echo "秘密の鍵として読めた（公開の鍵：$(ssh-keygen -y -f ~/.ssh/gate | cut -d' ' -f1)）"
+          # 鍵の中身・その一部は、ログ（公開）に決して出さない。読めたかどうかだけを出す
+          ssh-keygen -y -f ~/.ssh/gate > /dev/null 2>&1 && echo "秘密の鍵として読めた" || { echo "秘密の鍵として読めない" >&2; exit 1; }
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           url=git@github.com:shutsuruwork-afk/pdf-editor.git
           git init -q k && cd k
@@ -124,7 +126,10 @@ jobs:
           git fetch -q origin main
           git merge-base --is-ancestor origin/main "$SHA" || { echo "main から早送りできない（main が先に進んだ）。promote し直すこと。" >&2; exit 1; }
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/gate && chmod 600 ~/.ssh/gate
+          # 秘密の鍵を整える：改行（CRLF）・前後の空白を取り、見出しの行（BEGIN・END）がなければ足す
+          k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
+          case "$k" in "-----BEGIN"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$(printf '%s\n' "$k" | tr -s ' \t' '\n')") ;; esac
+          printf '%s\n' "$k" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
           curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
           GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
             git push git@github.com:shutsuruwork-afk/pdf-editor.git "$SHA:refs/heads/main"
@@ -143,7 +148,10 @@ jobs:
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/gate && chmod 600 ~/.ssh/gate
+          # 秘密の鍵を整える：改行（CRLF）・前後の空白を取り、見出しの行（BEGIN・END）がなければ足す
+          k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
+          case "$k" in "-----BEGIN"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$(printf '%s\n' "$k" | tr -s ' \t' '\n')") ;; esac
+          printf '%s\n' "$k" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
           curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           url=git@github.com:shutsuruwork-afk/pdf-editor.git
