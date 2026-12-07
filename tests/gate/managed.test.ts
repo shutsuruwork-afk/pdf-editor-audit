@@ -34,6 +34,6 @@ describe("gate の管理（2026-12-07 ユーザー：gate は監査役が管理�
     expect(Object.keys(manifest.files).length).toBeGreaterThanOrEqual(50);
     expect(Object.keys(manifest.files).filter((f) => f.endsWith(".gate.test.ts")).length).toBeGreaterThanOrEqual(13);
     expect(Object.keys(manifest.scripts)).toContain("package.json#gate");
-    expect(Object.keys(manifest.files)).toContain(".github/workflows/promote.yml");
+    expect(Object.keys(manifest.files)).toContain("scripts/corpus.sh");
   });
 });

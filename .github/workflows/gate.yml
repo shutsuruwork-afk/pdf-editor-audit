@@ -1,4 +1,4 @@
-# 監査役が持つ gate（準備中：いまは手動の試し＝dry_run だけ。main を進めるには、ユーザーの設定が要る）。
+# 監査役が持つ gate。pdf-editor の main への唯一の入口（2026-12-08 から。5分おきに promote/** を見る）。
 #
 # 根拠（2026-12-07 ユーザー）：「gate はこちらで管理する」「Gateを緩められるなら、それは意味がない」。
 # pdf-editor の promote.yml は実装者のリポジトリにあり、push したコミットの中の promote.yml がそのまま動くので、
@@ -10,6 +10,8 @@
 # main を進められるのはこの鍵だけにする（pdf-editor の ruleset の「Restrict updates」、bypass は Deploy keys）。
 name: gate
 on:
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       sha:
@@ -86,6 +88,26 @@ jobs:
           if [ -z "$best" ]; then echo "promote/** はない"; echo "sha=" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "branch=${best% *}" >> "$GITHUB_OUTPUT"; echo "sha=${best#* }" >> "$GITHUB_OUTPUT"
           echo "確かめる：${best}"
+      # 重い検査の前に、監査の鍵で main に書けるかを確かめる（書けなければ、ブランチを残したまま止める）
+      - if: steps.pick.outputs.sha != '' && (github.event_name != 'workflow_dispatch' || !inputs.dry_run)
+        env:
+          KEY: ${{ secrets.PDF_EDITOR_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEY" ] || { echo "PDF_EDITOR_DEPLOY_KEY がない" >&2; exit 1; }
+          install -m 700 -d ~/.ssh
+          k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
+          case "$k" in "-----BEGIN"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$(printf '%s\n' "$k" | tr -s ' \t' '\n')") ;; esac
+          printf '%s\n' "$k" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
+          gh api meta --jq '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          url=git@github.com:shutsuruwork-afk/pdf-editor.git
+          git init -q k && cd k
+          main=$(git ls-remote "$url" refs/heads/main | cut -f1)
+          git fetch -q --depth 1 "$url" main
+          git push "$url" "$main:refs/heads/main" 2>&1 | tee push.log
+          grep -q "Everything up-to-date" push.log || { echo "監査の鍵で pdf-editor の main に書けない（Deploy keys を確かめる）" >&2; exit 1; }
 
   gate:
     needs: pick
@@ -141,7 +163,7 @@ jobs:
 
   cleanup:
     needs: [pick, gate]
-    if: ${{ always() && needs.pick.outputs.branch != '' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    if: ${{ always() && needs.pick.outputs.branch != '' && (needs.gate.result == 'success' || needs.gate.result == 'failure') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-latest
     steps:
       - name: promote ブランチを消す

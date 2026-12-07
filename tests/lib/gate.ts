@@ -94,8 +94,8 @@ export function compare(target: string, manifest: Manifest): Difference[] {
 // ---- 候補を出す（監査役が一覧を更新するときに使う。gate の中では使わない） -------------------------------
 
 // gate の仕組み：これが変わると、何がどう回るかが変わる
+// （.github/workflows/promote.yml は 2026-12-08 から gate ではない。main への入口は監査リポジトリの gate.yml）
 const MACHINERY = [
-  ".github/workflows/promote.yml",
   "scripts/corpus.sh",
   "scripts/fonts.mts", // corpus.sh が呼び、gate が使う書体を取る（pdf-editor#6）
   "pnpm-workspace.yaml",

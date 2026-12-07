@@ -4,13 +4,10 @@
     {
       "commit": "73034c4b1d59c7b70cf67805cd0bd00279ef4dbb",
       "date": "2026-12-08",
-      "note": "pdf-editor#6 の指摘：tsconfig・scripts/fonts.mts・.npmrc（ないこと）・package.json の pnpm 項目も管理に入れる"
+      "note": "promote.yml を外す：main への入口が監査リポジトリの gate.yml に移った（2026-12-08）"
     }
   ],
   "files": {
-    ".github/workflows/promote.yml": [
-      "c4ac400f533da15c3432d6a606340f85697917485e6ac43288c92bb9b895b385"
-    ],
     ".npmrc": [
       "absent"
     ],
