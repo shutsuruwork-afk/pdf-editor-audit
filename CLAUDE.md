@@ -22,7 +22,7 @@
 - `tests/requirements/` — 根拠2（requirements.md）。条件1：描画系5つ（poppler・MuPDF・Ghostscript・pdf.js・PDFium）で、元と書き出したものの全画素を比べる（許容差なし）。条件2：監査役の文書の1か所を画面と同じ入口（`PageEditor.edit`）で直し、「作者が初めからこう書いていたら」の組み（`docs.ts` のモデル）と、MuPDF の trace・pdftotext・pdf.js で読んだ字を比べる。モデルで結果が決まらない場面は使わない（`reflow` が確かめる）。条件3：画面を実装者の手順（vite build）で組み立て、Chromium のすべての通信を記録用のプロキシに通して、外への通信がないことを見る。
 - `tests/comfort/` — 根拠2（requirements.md の条件4）。画面を組み立て（vite build）、利用者と同じ手順で直し、Chromium の画面のコマ（screencast）とトレースの主スレッドの仕事から、待つ時間・固まる時間を外から測る（`tests/lib/comfort.ts`。測る道具の命令だけの仕事は数えない）。重い文書は `tests/lib/heavy.ts`。時間は最多3回の最小で判定。gate に入れるのは、GitHub の機械でどの機械でも最小が予算の6割以下の項目だけ。間合いは audit.yml を `samples=5` で dispatch して調べ（記録に CPU も出る）、既知の項目の確かめも GitHub で行う（`pending=true`・`samples=5`）。手元の機械は測る所ではない。
 - 既知の不一致 — 監査で見つけた要件との食い違いは pdf-editor に `audit` の issue で知らせ、`tests/requirements/known.ts` に載せて gate から外す（gate を止めないため。期待値は緩めない）。毎回 `AUDIT_PENDING=1` で回し、直ったものは known.ts から外して gate に戻し、issue に書く。条件4で間合いが狭いだけのもの（"間合い"）は issue にしない。
-- 実装者への伝え方（2026-12-07 ユーザー）：gate はこちらで管理する。issue で知らせるのは要件の不一致だけで、何をいつ gate で確かめるか（既知の扱い・間合いの決まりなど）は書かない。実装者には「そちらのテストは担当するところだけを持てばよい。gate にあたる検査はこちらが持つ」と伝えてある（pdf-editor#5）。gate が不十分で要件の不一致が main に入ったときは、こちらの落ち度でもあるので、issue でそう書いて謝る。
+- 実装者への伝え方（2026-12-07 ユーザー）：gate はこちらで管理する。issue で知らせるのは要件の不一致だけで、何をいつ gate で確かめるか（既知の扱い・間合いの決まりなど）は書かない。実装者には「そちらのテストは担当するところだけを持てばよい。gate にあたる検査はこちらが持つ」と伝えてある（pdf-editor#5）。gate が不十分だったため、実装者に gate にあたる検査を作らせていたことは、こちらの落ち度でもあるとして #5 で謝った。実装者が gate にあたる検査を自分の側から外したら、その分の要件の確かめが監査で足りているかを見る（gate は厳重に）。
 - `tests/spec/` — 根拠1（ISO 32000-2）。節番号を describe に書く。
 - `tests/crosscheck/` — 根拠3（qpdf など）。入力は仕様の文法どおりのものを固定の種で生成する。
 - `tests/robustness/` — 壊れた・悪意ある入力で止まること（独立実装が止まることも同じテストで確かめる）。
