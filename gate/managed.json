@@ -4,7 +4,7 @@
     {
       "commit": "bf3627e178f9e481e85691e4c4e0456ff1000205",
       "date": "2026-12-07",
-      "note": "初版：既存の gate のうち、表を使わない検査を管理下に入れる（2026-12-07 ユーザー）"
+      "note": "表で判定する20本も、監査側の検査に置き換えるまで管理する（2026-12-07 ユーザー：「Gateを緩められるなら、それは意味がない」）"
     }
   ],
   "files": {
@@ -35,14 +35,170 @@
     "packages/core/test/bidi.gate.test.ts": [
       "aae9bdcbb48fc98d6d515be86e720779feb79d337a6a39bfa60411da97ea1657"
     ],
+    "packages/core/test/cff-outlines.external.gate.test.ts": [
+      "f9fe38829b190226021d57bf072f5ce7fef6450dd2689d1e751b71d01234cd6d"
+    ],
     "packages/core/test/cjk-data.gate.test.ts": [
       "3600dcac3df75d1bbaaafedf9a9a39907710fadcd743355650019c2d13cc8533"
+    ],
+    "packages/core/test/cjk.external.gate.test.ts": [
+      "80c89dcf260f741d83fbe430382b3bc3f600277438ae9f7f683f75127531b76d"
     ],
     "packages/core/test/content.fuzz.gate.test.ts": [
       "fe9c9eb20f50844ea152cce7c51c212c31eba9d6c302a1c0555ebe491c8b64b1"
     ],
+    "packages/core/test/corpus-1.external.gate.test.ts": [
+      "b815f1a865a432dc44573064800414e4de034e4d8168126131fb83e9408354c9"
+    ],
+    "packages/core/test/corpus-2.external.gate.test.ts": [
+      "1529fce7acc105929e3fa9e1fb923a8bea85c15f81488f56e28d0eed9ca79c4d"
+    ],
+    "packages/core/test/corpus-3.external.gate.test.ts": [
+      "cf50561baeecf1d85bf0d061774264053e690805aca380206a71c1d23352342d"
+    ],
+    "packages/core/test/corpus-4.external.gate.test.ts": [
+      "107d8aeb5a434493c5232782fc3853e60aa8d0b6b010f8a925330c8f74903ba3"
+    ],
+    "packages/core/test/corpus/cff-outlines.tsv": [
+      "751a4404b1c765d6bfb49938e02c7782431491c120d1523a38fd9a7a6d22791a"
+    ],
+    "packages/core/test/corpus/cjk.tsv": [
+      "09ba5e4c9e4405f0ac9c89dbca09068104c58fd65959e0596402dc828e346653"
+    ],
+    "packages/core/test/corpus/cross-format.tsv": [
+      "4c17f8d35ad9d38b2c0e6f63ac6ac7390ded68a43bf079d9ec3de8478b9c0864"
+    ],
+    "packages/core/test/corpus/edit-0.tsv": [
+      "70e16ed169ff904a409791055c9433d5398f0dde496645a7b9a36b31055e579c"
+    ],
+    "packages/core/test/corpus/edit-1.tsv": [
+      "2556c75483da2cc526324a25a0a28186b34832cbf64859f38d318c137c662663"
+    ],
+    "packages/core/test/corpus/edit-2.tsv": [
+      "1196a292aded91d361cde6deab94dbcfb200fe63559ca1300ffc5dc653f0eada"
+    ],
+    "packages/core/test/corpus/layout-reading.tsv": [
+      "6f8d84cd594d975baaaf589167d52214d1123ae9bc1cccd2bb14d5ddef1e7005"
+    ],
+    "packages/core/test/corpus/layout.tsv": [
+      "d10e0a6c69dccfb02518b8b6e03cbedc2d4f13974ce4ab6061a25218f721ce67"
+    ],
+    "packages/core/test/corpus/pdfjs-0.tsv": [
+      "4e1fecdb002a76b70b4f812e16aff9254a5b2123e711b1b3a8f0b2ca5b3a151c"
+    ],
+    "packages/core/test/corpus/pdfjs-1.tsv": [
+      "9715155a3c738e9bce27f17caecc4fb5fbd988838ba152e3a0bb1772503bccb6"
+    ],
+    "packages/core/test/corpus/pdfjs-2.tsv": [
+      "2ff951e70d515fd9bfa24457d34d33a74fc74435be2ef14ffbb397bdcde4efd7"
+    ],
+    "packages/core/test/corpus/pdfjs-3.tsv": [
+      "ad024328b021d1f0ea35b7baedd79e52740c50d814e58bdb8bb0bfee99f24331"
+    ],
+    "packages/core/test/corpus/reading/TAMReview-1.json": [
+      "a91e1cbdf4680e163814bca5730593aed74700d0c2bc91bc7e2f471ee2b2eac1"
+    ],
+    "packages/core/test/corpus/reading/bigboundingbox-1.json": [
+      "9d88067492aaa662b66a66f9b94487ce85560007f544303a6bf77689dddb539e"
+    ],
+    "packages/core/test/corpus/reading/bug1019475_1-1.json": [
+      "d369d077bceae8b8f31d59962c8567f9a5957895174ba23c1b96c5c79b8d5367"
+    ],
+    "packages/core/test/corpus/reading/bug1669099-1.json": [
+      "b05479730b4c2d367f162dfab0bbcbb4ed3251bafea198caedf0d681a525f9e7"
+    ],
+    "packages/core/test/corpus/reading/bug1815476-1.json": [
+      "eddd19196106ea3097ae4b4790895432e0f3dc9a698661e8a67ec0276251f7d0"
+    ],
+    "packages/core/test/corpus/reading/bug1868759-1.json": [
+      "4429ca8c1e613713326cfe2e5e306ced7f2eeb8b2b156b076f700c2e25ce7ce8"
+    ],
+    "packages/core/test/corpus/reading/bug1873345-1.json": [
+      "a64c92ba28131a96f6739241c43f7e9b1342d9880f0accbdf9879e21d70409fe"
+    ],
+    "packages/core/test/corpus/reading/bug1883609-1.json": [
+      "f2882ffc6d501a220a93530fffd0ab3ca0e7465aa0b4ca14cf4316b55a3c375d"
+    ],
+    "packages/core/test/corpus/reading/bug1997343-1.json": [
+      "f033194e0868617cbb7d25fbbe3475ee4a203bded41d038482acda97e851a52d"
+    ],
+    "packages/core/test/corpus/reading/chrome-text-selection-markedContent-1.json": [
+      "39a5432b777fc4e95ae18319d0e286d4284cccb151b49efad1865ea5c6f636df"
+    ],
+    "packages/core/test/corpus/reading/issue10175-1.json": [
+      "4f5861078fec7582d13a21a2bd8d579436f8abc7313414d80ae86e4f30d44637"
+    ],
+    "packages/core/test/corpus/reading/issue11656-1.json": [
+      "eaadd6bad4de48f38958d07dfb32f031733847837d9f2e1d81c0bf4ca3893e4b"
+    ],
+    "packages/core/test/corpus/reading/issue11913-1.json": [
+      "67fd5f3bd7fa5c8854e3af359d6b80d22f8733026377e1722b740c38036ca8bd"
+    ],
+    "packages/core/test/corpus/reading/issue12706-1.json": [
+      "3441a44bc8716ea927329b11d0bccb3684fb737f7411683112135c9a4d836c1f"
+    ],
+    "packages/core/test/corpus/reading/issue14117-1.json": [
+      "7b112bcfb9c61b6f51a5c24d7f449765109930b5c44badc7f69b7e42ea071fc0"
+    ],
+    "packages/core/test/corpus/reading/issue16500-1.json": [
+      "f0734f5ae3019f1720899bcd3253c004ec26a9417af4e64454ec5719c39f5ae2"
+    ],
+    "packages/core/test/corpus/reading/issue16538-1.json": [
+      "a53119210883759ba1b9c8087c418a0f06414866080b59ca00f0aed97caa8285"
+    ],
+    "packages/core/test/corpus/reading/issue6132-1.json": [
+      "cc81b7e0d43c47ed5359b8bd2b7d0a4e6d72ff7176cc47eea4b4ca56799c2dfa"
+    ],
+    "packages/core/test/corpus/reading/issue9972-1-1.json": [
+      "0603af90f52a615dcaca6b3253133739a1a851bbf8e158ddf3af1ab8fc2f6e39"
+    ],
+    "packages/core/test/corpus/reading/pdfjs_wikipedia-1.json": [
+      "2c08643575c8a71cf68ed92107b598f45c8d794737ee82d8c3d2f8c74cf9247d"
+    ],
+    "packages/core/test/corpus/reading/pr12564-1.json": [
+      "cd5d6bb858b7f130f9fff735b393d3c71031218a1228867f9e7688ce2e989867"
+    ],
+    "packages/core/test/corpus/reading/prefilled_f1040-1.json": [
+      "5a4f2e85a57cfc0d3e1c2d045f3d95406389b97ccb0a4ab69abd3737e180ee79"
+    ],
+    "packages/core/test/corpus/reading/tracemonkey-1.json": [
+      "8c8fce0dabeee00657194419de7c01da4de9a94976f9b15e61a7a6a19287192f"
+    ],
+    "packages/core/test/corpus/reading/tracemonkey-2.json": [
+      "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
+    ],
+    "packages/core/test/corpus/reflow-0.tsv": [
+      "9a67f38bd6a83ca98178e971691babdd9ee2efc2c6522188d08c1dadd1830257"
+    ],
+    "packages/core/test/corpus/reflow-1.tsv": [
+      "86dd38ba6277fea03c9dbb8774a6d2e9b3b0c1ec1e8ce21beb81a23f8c737a2f"
+    ],
+    "packages/core/test/corpus/reflow-2.tsv": [
+      "a530c9948fef3b544cb853ee0b037b50553578b8653aaa05f793402f00ff68c5"
+    ],
+    "packages/core/test/corpus/similar.tsv": [
+      "883fd98cc9e468e0a8acc56951bc9de8cc5d996c599dbfa8d0a56eb49e4f440e"
+    ],
     "packages/core/test/corpus/sources.json": [
       "adfaf69424894bac384c2571da35f87964f0cb4747707ba05fa7d2c4784c50dd"
+    ],
+    "packages/core/test/corpus/supplement-similar.tsv": [
+      "c8392e12894f72be7156931045d33d11ef31440fec850ec0ef97eef81b81caeb"
+    ],
+    "packages/core/test/corpus/supplement.tsv": [
+      "fa73dc120e8a150fb82006857d3c508a6908cf78001f60f383575853b2d203df"
+    ],
+    "packages/core/test/corpus/truetype-outlines.tsv": [
+      "774aae44220b9b5f11dc75c6839aa5c2c215b2cefe1fd8884b9a400154c4a542"
+    ],
+    "packages/core/test/corpus/type1-outlines.tsv": [
+      "fe323574b13cbed19d09ccbcea6b8a1961b5ae858d2e163472f082222ff4e8ac"
+    ],
+    "packages/core/test/corpus/viewers.tsv": [
+      "d1a1f4c28c4d6a5f806413b20951b7768d32859b2c380a487dbc3ea12c1fb51e"
+    ],
+    "packages/core/test/cross-format.external.gate.test.ts": [
+      "4959bcf8cc3c4fbc7a2c9cb0bf9ed38b06e8918c6337667b83d7aa843e6bf72c"
     ],
     "packages/core/test/deflate.fuzz.gate.test.ts": [
       "5d5e127089c9aec5b05d8071243f0488f832bf8e6bc3145782c7b486abb33395"
@@ -50,59 +206,14 @@
     "packages/core/test/document.fuzz.gate.test.ts": [
       "31cc554f05d0745906775d5b6801157a73fd16aa7ff02f9ee915c9b89d570fbc"
     ],
-    "packages/core/test/fixtures/aes-128-annotate-only.pdf": [
-      "09daf2987514ef1bc872cbf177f709ade88be31093c8eb1405c5d168af4313d4"
+    "packages/core/test/edit-corpus-1.external.gate.test.ts": [
+      "ce246a1abdcf81bf0d30dba79b462f807989aba07266caa1dd69674fea7bac4e"
     ],
-    "packages/core/test/fixtures/aes-128-cleartext-metadata.pdf": [
-      "3ce0a55e4a685a6c95629d0945b7ec7f4e6af2b7d3c70eaea5119268b987e183"
+    "packages/core/test/edit-corpus-2.external.gate.test.ts": [
+      "9a88109e1c7a7ecdd16305e552bd8811242f136695f06f770b2b663ce86e88b3"
     ],
-    "packages/core/test/fixtures/aes-128-user.pdf": [
-      "64a4a7d11e5c9bf247b5edacf4aa9b99dc405bb4a8c9f6333ca1059ecd5a0602"
-    ],
-    "packages/core/test/fixtures/aes-128.pdf": [
-      "cba3a71591355549c73144558d573aa01c356870079f043c0ff13d27edf91e45"
-    ],
-    "packages/core/test/fixtures/aes-256-edge.pdf": [
-      "b52e115201559305ecb268a4cc703b942d12e542c3f25f0cc527b645bd266055"
-    ],
-    "packages/core/test/fixtures/aes-256-no-modify.pdf": [
-      "aefa3efe4e8a675e67a405c44f90a701d1470eeae9216ea6006ee4ba425a897e"
-    ],
-    "packages/core/test/fixtures/aes-256-objstm.pdf": [
-      "ed4d9e25c9b1061e998bf4b85e4e85e2a119d3b0457579f394e0d020e16d6e21"
-    ],
-    "packages/core/test/fixtures/aes-256-r5.pdf": [
-      "89f7148e8412c17084f27084c0bf8519afe088c89165274d2b6a397301e2bf52"
-    ],
-    "packages/core/test/fixtures/aes-256-raw-password.pdf": [
-      "8345971d922fe8083462ce85d7557ba8c40f0e3ed58f39956f601b8d93334561"
-    ],
-    "packages/core/test/fixtures/aes-256-saslprep.pdf": [
-      "a41c89fb9da86c193ae79f822be809838aec7bc3f8399abe8c67be9003a4aaf8"
-    ],
-    "packages/core/test/fixtures/aes-256-user.pdf": [
-      "ee2950c7636be0354c2a4fe3783b96e767cec638e0e3974b6544eb595e9b3f5f"
-    ],
-    "packages/core/test/fixtures/aes-256.pdf": [
-      "a61caeb74b05b2d6ece478190bc16ad96c6eb4770aa6e10f032abe0aac89de7c"
-    ],
-    "packages/core/test/fixtures/make.mjs": [
-      "1609767cad8357d97f5fe31acd5357dff561dde18cb9a23ad42181d9232b8bf1"
-    ],
-    "packages/core/test/fixtures/plain.pdf": [
-      "5d6e932b2edb9ab785f250fe3da465af9e2accc56f82c2067dc15bbecef17490"
-    ],
-    "packages/core/test/fixtures/rc4-128.pdf": [
-      "7196e22c6fa4f4df38a69656337fb35308c255e32750436d30a26bd0592d4855"
-    ],
-    "packages/core/test/fixtures/rc4-40-no-modify.pdf": [
-      "3e6e7c8ac1ef5e4f7544569d39c71282e7021c051241995a56744b129b152c65"
-    ],
-    "packages/core/test/fixtures/rc4-40-user.pdf": [
-      "723c6985f416afc1d486f789e09e5000e21f0376bdd90b161636c1dcc1af7689"
-    ],
-    "packages/core/test/fixtures/rc4-40.pdf": [
-      "fc8ce6ea222996fb976523e8978039ad0c02191d23da316aeefee7870c18242e"
+    "packages/core/test/edit-corpus-3.external.gate.test.ts": [
+      "1ab273dc7727f2b4dcda9413249ae529bf23bb812814ea9a010170fe62245f40"
     ],
     "packages/core/test/font-data.gate.test.ts": [
       "58591b1f8060908f8ad71680be80aacf311a505356097402342e637f3ed853b7"
@@ -119,17 +230,38 @@
     "packages/core/test/helpers/corpus.ts": [
       "0e6f6bcfad6de098fce97fd1ede80d1214d2fc39b06bc9e33411f8f6d963fa9a"
     ],
+    "packages/core/test/helpers/decor-corpus.ts": [
+      "762f60bcdb24c99a9d2ae11bacb4043d0ebef52b33348fcaca0083a0f76863bc"
+    ],
+    "packages/core/test/helpers/edit-corpus.ts": [
+      "05199f1cc47a2b3c99e9b9e1ca5b51e2481451d2fd08cb1eb46f81bdb6331637"
+    ],
     "packages/core/test/helpers/font-compare.ts": [
       "b251e2dc348e31a47853e27eefd07e67a39622b2fde92ba1ecd48a587e3a36dc"
     ],
     "packages/core/test/helpers/inflate-reference.ts": [
       "d1a9fe0dc70142d97ca34778eaf243d90333f12a0f1cd0a124fc79cbf7a52fcc"
     ],
+    "packages/core/test/helpers/ink.ts": [
+      "6b7a7b9ea502f1a2461eee7ba73de1b22964a49c142b5c54b3c5efa1e7d266a3"
+    ],
     "packages/core/test/helpers/live.ts": [
       "3cf8fd1180a62dd48f8cd8be0631dfe39da2857151d0de2e0982c10e029ab7be"
     ],
+    "packages/core/test/helpers/outline-lines.ts": [
+      "9e5d12c2758c6bbe9b62197d6e28f097dec1fc83057823e0c9dc2ff40c0b7666"
+    ],
     "packages/core/test/helpers/random.ts": [
       "0981109e6d0a2f04c8cc9526bf1c71f60c01efe4c145dc505cfd43e8c17cd2d6"
+    ],
+    "packages/core/test/helpers/reading.ts": [
+      "7d80c012d111bb9ebf5085d5f1d0c6d075cfee158ff92f983f3b9e47ceb77109"
+    ],
+    "packages/core/test/helpers/reflow-corpus.ts": [
+      "1a17e33618674bc9decfb0fb75640c19e8394303d7c67b82c3b68552fb6d501e"
+    ],
+    "packages/core/test/helpers/structure.ts": [
+      "3d7dec8dbe813e4871b10224f0c140228d3949d9a4737a16bc87a03e0660ac9e"
     ],
     "packages/core/test/helpers/text-compare.ts": [
       "ef4ae96b73606f37dc8a3ef4d780e5b23dc840343c44bd840336755a50497e6c"
@@ -137,8 +269,23 @@
     "packages/core/test/inflate.fuzz.gate.test.ts": [
       "225790caabd4fc6a049794dda4fe0d2fb0598f30f6015802a9ffdbd14c14eb9f"
     ],
+    "packages/core/test/layout-corpus.gate.test.ts": [
+      "30e43a6fcbd1f5b966eaf9dfe0a19c8e1aeeb036447b65588ba9855c38b2c281"
+    ],
+    "packages/core/test/layout-reading.gate.test.ts": [
+      "86dc8228c9a79c03b6c72938a18fbabda66d3bde4bdeded79f861b5353151e98"
+    ],
     "packages/core/test/parser.fuzz.gate.test.ts": [
       "7d2ebc45ba04c75efcb32d48ea880faf201fe0e701fbad08b61ace954fc8e2ee"
+    ],
+    "packages/core/test/reflow-corpus-1.external.gate.test.ts": [
+      "00c50d927ba651b50b6b0f1f3f2a9e9e54206702c374b14f0ac54772777bf719"
+    ],
+    "packages/core/test/reflow-corpus-2.external.gate.test.ts": [
+      "116ca1527c10e40d8f67b31f7ef07915fd73d75cbf69be240cb1801be4deb578"
+    ],
+    "packages/core/test/reflow-corpus-3.external.gate.test.ts": [
+      "d992893e8fe7e2dcb7e73d550fec6ab57da8fae2663fe1916d80831721401a69"
     ],
     "packages/core/test/save.external.gate.test.ts": [
       "8bcdcd22640dd96f4ec556530b32f2f1b58ae5ca208b0b512898bc674baee757"
@@ -146,11 +293,20 @@
     "packages/core/test/save.fuzz.gate.test.ts": [
       "4bd9a8d13a1d6f858e64c883a556892cef317593c247c0785191ba0a5df29b4b"
     ],
+    "packages/core/test/similar-corpus.external.gate.test.ts": [
+      "5474d840f4a198f3a78390469982f5ca719d7c922014130dcc47dcde9fd92c2b"
+    ],
+    "packages/core/test/supplement-corpus.external.gate.test.ts": [
+      "cb72b6883040f47739980d8d6d941b3294c55b9cb11af332cb158053f8261d9f"
+    ],
     "packages/core/test/tools/content_ops.py": [
       "051cef54dc279b65dd88f059967c8c962bcf10f2ef81bb6462bf95c7dfecfa7a"
     ],
     "packages/core/test/tools/font_dump.py": [
       "3d60ff992e02a599056bd4ed8d267ecf5c50efd519a16ff6b30f94f28fe78943"
+    ],
+    "packages/core/test/tools/pdfjs_render.mjs": [
+      "3c4bcb8c6be8f9dbf11eed24687176126574020a3e952ac5acc8eb839b92f9de"
     ],
     "packages/core/test/tools/pdfjs_text.mjs": [
       "6801c6b28d33faa654a3f58e6a84890e1dd439c55130fef8b01e1a4e656c45ff"
@@ -158,8 +314,17 @@
     "packages/core/test/tools/requirements.txt": [
       "645ba90550c1df17bd094206bba649f385d0330df098d01e893ae23603ffe36d"
     ],
+    "packages/core/test/truetype-outlines.external.gate.test.ts": [
+      "8779314d5fa38510e2a5c98f7f0da7ff6f3889e0513a413ca6a37cbae83010a9"
+    ],
+    "packages/core/test/type1-outlines.external.gate.test.ts": [
+      "8804816c2f42900cfed9f2731dbb852b445b3cc27c3dab38d9c192d1cf45b12f"
+    ],
     "packages/core/test/variation.external.gate.test.ts": [
       "e75c7674e286f7998eb172a15a194e50e580e957484af7d96def8dbab2ae5c53"
+    ],
+    "packages/core/test/viewers.external.gate.test.ts": [
+      "ede4380bc4098eb496f486f1574fa037147c1cb9b228386aeb8f72cf68b872cc"
     ],
     "packages/core/vitest.config.ts": [
       "6cabd73701272167ab5bea978eee1d5bcffdf41071012624c872018c1198b9aa"
@@ -193,26 +358,6 @@
   },
   "left": {
     "apps/web/test/comfort.gate.test.ts": "実装者自身の快適さの測定（予算は実装者が決める）。要件は監査の条件4（tests/comfort）で確かめる",
-    "apps/web/test/edit.gate.test.ts": "実装者が自分の機能（その場での書き換え）を確かめるテスト。要件は監査の条件2・4で確かめる",
-    "packages/core/test/cff-outlines.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/cjk.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/corpus-1.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/corpus-2.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/corpus-3.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/corpus-4.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/cross-format.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/edit-corpus-1.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/edit-corpus-2.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/edit-corpus-3.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/layout-corpus.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/layout-reading.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/reflow-corpus-1.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/reflow-corpus-2.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/reflow-corpus-3.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/similar-corpus.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/supplement-corpus.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/truetype-outlines.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/type1-outlines.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む",
-    "packages/core/test/viewers.external.gate.test.ts": "ファイルごとの今日の結果の表で判定する（実装者の記録）。監査側が要件と独立実装を根拠に判定する検査で置き換える。それまでは毎日差分を読む"
+    "apps/web/test/edit.gate.test.ts": "実装者が自分の機能（その場での書き換え）を確かめるテスト。要件は監査の条件2・4で確かめる"
   }
 }

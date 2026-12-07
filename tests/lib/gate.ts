@@ -2,15 +2,16 @@
 //
 // 根拠（2026-12-07 ユーザー）：「gate はこちらで管理する」「付け足すことを許可させ、承認、管理はこちら。
 // 付け足されたテストは、そのまま許可する。ただ、毎回の定期実行で、毎回自分の管理下に入れる」。
-// さらに同日、基準表の書き換えのたびに承認待ちで止まらない形を求めた。そこで：
-//   - 管理するのは、合否の基準が実装者の外にあって動かない検査（壊れた入力・仕様の適合テスト・外の元データとの整合・
-//     独立した実装との突き合わせのうち表を使わないもの・画面の表示）と、それが使う補助・道具・見本、gate の仕組み。
-//     一覧（gate/managed.json）に指紋（SHA-256）と scripts の文字列を載せ、gate の中で承認どおりかを確かめる
-//     （tests/gate/managed.test.ts）。変わった・消えたら gate を止め、監査役が中身を見て承認したら一覧を直す。
-//   - 管理しないもの（一覧の left）：「ファイルごとの今日の結果」の表で判定する検査（表・それ専用の補助を含む）と、
-//     実装者が自分の機能を確かめるテスト。これらは実装者の記録で、自由に書き換えてよい。表で判定していた範囲は、
-//     監査側が同じ公開のPDF群で、要件と独立した実装を根拠に「満たす／既知の不一致」で判定する検査に置き換える。
-//     置き換えるまでは、毎日の監査で差分を読み、悪くなった所・検査が減った所を issue にする。
+// 同日、ユーザーは「Gateを緩められるなら、それは意味がない」とした。そこで：
+//   - 管理する：実装者の gate のテストのうち、gate にあたる検査（壊れた入力・仕様の適合テスト・外の元データとの整合・
+//     独立した実装との突き合わせ・実在のPDFでの読み取りと直し・画面の表示）すべてと、それが使う補助・道具・見本・
+//     基準表、gate の仕組み。一覧（gate/managed.json）に指紋（SHA-256）と scripts の文字列を載せ、gate の中で承認どおりかを
+//     確かめる（tests/gate/managed.test.ts）。変わった・消えたら gate を止め、監査役が中身を見て承認したら一覧を直す。
+//   - 「ファイルごとの今日の結果」の表で判定する検査は、良くなるたびに表の書き換え（＝承認）が要る。そこで監査側が
+//     同じ公開のPDF群で、要件と独立した実装を根拠に「満たす／既知の不一致」で判定する検査を作って置き換えていく
+//     （良くなれば自動で通り、満たしていたものが崩れたときだけ止まる）。置き換えた範囲の実装者のテストは left に移す。
+//   - 管理しないもの（一覧の left）：実装者が自分の機能を確かめるテスト（gate にあたらない。要件は監査が確かめる）と、
+//     監査側の検査に置き換え終えたもの。
 //   - 一覧にも left にもない gate のテストを足すのは自由（pnpm gate がそのまま回す）。毎日の監査で中身を見て、
 //     管理するか left にするかを決める。
 //
@@ -137,11 +138,19 @@ export function candidates(target: string, tests: string[], left: string[]): Can
     for (const m of text.matchAll(/["'`](\.{1,2}\/[^"'`$\n]*)["'`]/g)) take(resolveRelative(files, f, m[1]!));
     // new URL("corpus/x.tsv", import.meta.url)
     for (const m of text.matchAll(/new URL\(\s*["'`]([^"'`$\n]+)["'`]\s*,\s*import\.meta\.url/g)) take(resolveRelative(files, f, m[1]!.startsWith(".") ? m[1]! : `./${m[1]!}`));
-    // `fixtures/${name}`：その dir の直下のファイルすべて
-    for (const m of text.matchAll(/["'`]((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]+)*\/)\$\{/g)) {
-      const dir = normalize(join(dirname(f), m[1]!));
-      if (dir.startsWith("..")) continue;
-      for (const g of all) if (g.startsWith(dir) && !g.slice(dir.length).includes("/")) take(g);
+    // `fixtures/${name}`・`../corpus/edit-${shard}.tsv`：その dir の直下で、名前が前の部分で始まるファイルすべて
+    for (const m of text.matchAll(/["'`]((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]*)*)\$\{/g)) {
+      if (!m[1]!.includes("/")) continue;
+      const prefix = normalize(join(dirname(f), m[1]!)) + (m[1]!.endsWith("/") ? "/" : "");
+      if (prefix.startsWith("..")) continue;
+      const dir = prefix.slice(0, prefix.lastIndexOf("/") + 1);
+      for (const g of all) if (g.startsWith(prefix) && !g.slice(dir.length).includes("/")) take(g);
+    }
+    // "../corpus/reading/"：dir の下のファイルすべて
+    for (const m of text.matchAll(/["'`](\.{1,2}\/[^"'`$\n]*\/)["'`]/g)) {
+      const dir = normalize(join(dirname(f), m[1]!)).replace(/\/$/, "") + "/";
+      if (dir.startsWith("..") || dir === "./") continue;
+      for (const g of all) if (g.startsWith(dir)) take(g);
     }
   }
   for (const f of MACHINERY) if (files.has(f)) picked.add(f);

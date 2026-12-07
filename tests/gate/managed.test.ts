@@ -29,7 +29,8 @@ describe("gate の管理（2026-12-07 ユーザー：gate は監査役が管理�
   });
 
   it("一覧そのものが空でない（管理が外れていない）", () => {
-    // 一覧を誤って空にすると、上の検査は何も見ずに通る。初版（2026-12-07）は 54 ファイル・scripts 6 個。
+    // 一覧を誤って空にすると、上の検査は何も見ずに通る。2026-12-07 は 109 ファイル（gate のテスト 33 本）・scripts 6 個。
+    // 表で判定する20本を監査側の検査に置き換えると left に移るので、gate のテストの下限は表を使わない13本。
     expect(Object.keys(manifest.files).length).toBeGreaterThanOrEqual(50);
     expect(Object.keys(manifest.files).filter((f) => f.endsWith(".gate.test.ts")).length).toBeGreaterThanOrEqual(13);
     expect(Object.keys(manifest.scripts)).toContain("package.json#gate");

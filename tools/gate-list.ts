@@ -34,7 +34,8 @@ if (!targetArg || (mode && !note) || (!mode && (manage.length || Object.keys(lea
 const target = resolve(targetArg);
 const commit = execFileSync("git", ["-C", target, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const manifest = readManifest();
-const left = { ...manifest.left, ...leave };
+const left: Record<string, string> = { ...manifest.left, ...leave };
+for (const t of manage) delete left[t];
 const tests = [...new Set([...managedTests(manifest), ...manage])].filter((t) => !(t in leave));
 const c = candidates(target, tests, Object.keys(left));
 
