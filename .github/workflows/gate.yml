@@ -48,6 +48,8 @@ jobs:
           gh api meta --jq '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
           # 鍵の中身・その一部は、ログ（公開）に決して出さない。読めたかどうかだけを出す
           ssh-keygen -y -f ~/.ssh/gate > /dev/null 2>&1 && echo "秘密の鍵として読めた" || { echo "秘密の鍵として読めない" >&2; exit 1; }
+          # 公開の鍵の指紋（秘密ではない）：pdf-editor の Deploy keys の画面に出る SHA256:… と同じはず
+          echo "鍵の指紋：$(ssh-keygen -y -f ~/.ssh/gate | ssh-keygen -lf - | cut -d' ' -f2)"
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           url=git@github.com:shutsuruwork-afk/pdf-editor.git
           git init -q k && cd k
