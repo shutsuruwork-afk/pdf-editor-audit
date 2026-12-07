@@ -145,7 +145,7 @@ export function lineBox(l: LineSpec): [number, number, number, number] {
 }
 
 // --- 書き出し -------------------------------------------------------------------
-const num = (v: number) => {
+export const num = (v: number) => {
   const s = (Math.round(v * 10000) / 10000).toFixed(4).replace(/\.?0+$/, "");
   return s === "-0" ? "0" : s;
 };
@@ -198,7 +198,7 @@ function lineOps(l: LineSpec, how: "Tm" | "Td" | "quote", prev: LineSpec | null,
 }
 
 /** 段落（同じ書き方の行の並び）を1つの BT〜ET で書く */
-function paragraphOps(lines: readonly LineSpec[], how: "Tm" | "Td" | "quote", leading: number): string {
+export function paragraphOps(lines: readonly LineSpec[], how: "Tm" | "Td" | "quote", leading: number): string {
   const out = ["BT", `${num(leading)} TL`];
   lines.forEach((l, i) => out.push(lineOps(l, how, i === 0 ? null : lines[i - 1]!, leading)));
   out.push("ET");
@@ -246,6 +246,55 @@ const LOREM2 =
 const JA =
   "本日は御見積の内容について御通知します。下記の通り、数量と単価を以下に記します。金額は税込の合計です。内容を御確認の上、御返事をお待ちしております。";
 const JA2 = "請求書の金額は月末までに御確認ください。東京都の株式会社様には別に御通知します。";
+
+/**
+ * 監査役のフォント（F1・F2・F3）のオブジェクトを割り当てて書く。返すのはフォントの辞書の番号。
+ *   F1：AuditSans の単純な TrueType（/WinAnsiEncoding）。F2：AuditSerif の Type1C（/WinAnsiEncoding）。
+ *   F3：AuditSans の Type0・CIDFontType2（/Identity-H・/CIDToGIDMap /Identity・ToUnicode）。
+ */
+export function fontObjects(alloc: () => number, set: (n: number, parts: Part[]) => void): { F1: number; F2: number; F3: number } {
+  const F1 = alloc(), F1D = alloc(), F1F = alloc();
+  const F2 = alloc(), F2D = alloc(), F2F = alloc();
+  const F3 = alloc(), F3C = alloc(), F3D = alloc(), F3F = alloc(), F3U = alloc();
+  const sans = fontInfo("AuditSans");
+  const serif = fontInfo("AuditSerif");
+  const widths = (info: FontInfo) =>
+    `[${Array.from({ length: 224 }, (_, i) => {
+      const ch = String.fromCharCode(32 + i);
+      const g = info.glyphs[ch];
+      return g && 32 + i <= 0xff ? g.advance : 0;
+    }).join(" ")}]`;
+  const descriptor = (info: FontInfo, file: string, ref: number) =>
+    `<< /Type /FontDescriptor /FontName /${info.postscript} /Flags 32 /FontBBox [${info.bbox.join(" ")}] /ItalicAngle 0 ` +
+    `/Ascent ${info.ascent} /Descent ${info.descent} /CapHeight 700 /StemV 80 /${file} ${ref} 0 R >>`;
+  const ttf = fontFile("AuditSans.ttf");
+  set(F1, [`<< /Type /Font /Subtype /TrueType /BaseFont /${sans.postscript} /FirstChar 32 /LastChar 255 /Widths ${widths(sans)} /Encoding /WinAnsiEncoding /FontDescriptor ${F1D} 0 R >>`]);
+  set(F1D, [descriptor(sans, "FontFile2", F1F)]);
+  set(F1F, streamObject(`/Filter /FlateDecode /Length1 ${ttf.length}`, flate(ttf)));
+  const cff = fontFile("AuditSerif.cff");
+  set(F2, [`<< /Type /Font /Subtype /Type1 /BaseFont /${serif.postscript} /FirstChar 32 /LastChar 255 /Widths ${widths(serif)} /Encoding /WinAnsiEncoding /FontDescriptor ${F2D} 0 R >>`]);
+  set(F2D, [descriptor(serif, "FontFile3", F2F)]);
+  set(F2F, streamObject("/Subtype /Type1C /Filter /FlateDecode", flate(cff)));
+  const byGid = Object.entries(sans.glyphs).sort((a, b2) => a[1].gid - b2[1].gid);
+  const maxGid = byGid[byGid.length - 1]![1].gid;
+  const adv = new Map(byGid.map(([, g]) => [g.gid, g.advance]));
+  set(F3, [`<< /Type /Font /Subtype /Type0 /BaseFont /${sans.postscript} /Encoding /Identity-H /DescendantFonts [${F3C} 0 R] /ToUnicode ${F3U} 0 R >>`]);
+  set(F3C, [
+    `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${sans.postscript} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
+      `/FontDescriptor ${F3D} 0 R /DW 1000 /W [1 [${Array.from({ length: maxGid }, (_, i) => adv.get(i + 1) ?? 0).join(" ")}]] /CIDToGIDMap /Identity >>`,
+  ]);
+  set(F3D, [descriptor(sans, "FontFile2", F3F)]);
+  set(F3F, streamObject(`/Filter /FlateDecode /Length1 ${ttf.length}`, flate(ttf)));
+  const bf = byGid.map(([ch, g]) => `<${g.gid.toString(16).padStart(4, "0")}> <${ch.charCodeAt(0).toString(16).padStart(4, "0")}>`);
+  const blocks: string[] = [];
+  for (let i = 0; i < bf.length; i += 100) blocks.push(`${Math.min(100, bf.length - i)} beginbfchar\n${bf.slice(i, i + 100).join("\n")}\nendbfchar`);
+  const cmap =
+    "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n" +
+    "/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n" +
+    `${blocks.join("\n")}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n`;
+  set(F3U, streamObject("/Filter /FlateDecode", flate(b(cmap))));
+  return { F1, F2, F3 };
+}
 
 /**
  * 監査用の文書（4ページ）。
@@ -434,9 +483,7 @@ export function auditDocument(): Doc {
   const PAGES = alloc();
   const pageNums = pages.map(() => alloc());
   const contentNums = pages.map(() => alloc());
-  const F1 = alloc(), F1D = alloc(), F1F = alloc();
-  const F2 = alloc(), F2D = alloc(), F2F = alloc();
-  const F3 = alloc(), F3C = alloc(), F3D = alloc(), F3F = alloc(), F3U = alloc();
+  const { F1, F2, F3 } = fontObjects(alloc, set);
   const IM1 = alloc(), FM1 = alloc(), GS1 = alloc(), ANN1 = alloc(), ANN1AP = alloc(), ANN2 = alloc();
 
   set(CATALOG, [`<< /Type /Catalog /Pages ${PAGES} 0 R >>`]);
@@ -463,44 +510,6 @@ export function auditDocument(): Doc {
     // 1ページは圧縮しない、ほかは Flate（§7.4.4）
     set(contentNums[i]!, i === 0 ? streamObject("", data) : streamObject("/Filter /FlateDecode", flate(data)));
   });
-
-  const sans = fontInfo("AuditSans");
-  const serif = fontInfo("AuditSerif");
-  const widths = (info: FontInfo) =>
-    `[${Array.from({ length: 224 }, (_, i) => {
-      const ch = String.fromCharCode(32 + i);
-      const g = info.glyphs[ch];
-      return g && 32 + i <= 0xff ? g.advance : 0;
-    }).join(" ")}]`;
-  const descriptor = (info: FontInfo, file: string, ref: number) =>
-    `<< /Type /FontDescriptor /FontName /${info.postscript} /Flags 32 /FontBBox [${info.bbox.join(" ")}] /ItalicAngle 0 ` +
-    `/Ascent ${info.ascent} /Descent ${info.descent} /CapHeight 700 /StemV 80 /${file} ${ref} 0 R >>`;
-  const ttf = fontFile("AuditSans.ttf");
-  set(F1, [`<< /Type /Font /Subtype /TrueType /BaseFont /${sans.postscript} /FirstChar 32 /LastChar 255 /Widths ${widths(sans)} /Encoding /WinAnsiEncoding /FontDescriptor ${F1D} 0 R >>`]);
-  set(F1D, [descriptor(sans, "FontFile2", F1F)]);
-  set(F1F, streamObject(`/Filter /FlateDecode /Length1 ${ttf.length}`, flate(ttf)));
-  const cff = fontFile("AuditSerif.cff");
-  set(F2, [`<< /Type /Font /Subtype /Type1 /BaseFont /${serif.postscript} /FirstChar 32 /LastChar 255 /Widths ${widths(serif)} /Encoding /WinAnsiEncoding /FontDescriptor ${F2D} 0 R >>`]);
-  set(F2D, [descriptor(serif, "FontFile3", F2F)]);
-  set(F2F, streamObject("/Subtype /Type1C /Filter /FlateDecode", flate(cff)));
-  const byGid = Object.entries(sans.glyphs).sort((a, b2) => a[1].gid - b2[1].gid);
-  const maxGid = byGid[byGid.length - 1]![1].gid;
-  const adv = new Map(byGid.map(([, g]) => [g.gid, g.advance]));
-  set(F3, [`<< /Type /Font /Subtype /Type0 /BaseFont /${sans.postscript} /Encoding /Identity-H /DescendantFonts [${F3C} 0 R] /ToUnicode ${F3U} 0 R >>`]);
-  set(F3C, [
-    `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${sans.postscript} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
-      `/FontDescriptor ${F3D} 0 R /DW 1000 /W [1 [${Array.from({ length: maxGid }, (_, i) => adv.get(i + 1) ?? 0).join(" ")}]] /CIDToGIDMap /Identity >>`,
-  ]);
-  set(F3D, [descriptor(sans, "FontFile2", F3F)]);
-  set(F3F, streamObject(`/Filter /FlateDecode /Length1 ${ttf.length}`, flate(ttf)));
-  const bf = byGid.map(([ch, g]) => `<${g.gid.toString(16).padStart(4, "0")}> <${ch.charCodeAt(0).toString(16).padStart(4, "0")}>`);
-  const blocks: string[] = [];
-  for (let i = 0; i < bf.length; i += 100) blocks.push(`${Math.min(100, bf.length - i)} beginbfchar\n${bf.slice(i, i + 100).join("\n")}\nendbfchar`);
-  const cmap =
-    "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n" +
-    "/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n" +
-    `${blocks.join("\n")}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n`;
-  set(F3U, streamObject("/Filter /FlateDecode", flate(b(cmap))));
 
   // 画像：40×30 の RGB（§8.9.5）
   const img = new Uint8Array(40 * 30 * 3);

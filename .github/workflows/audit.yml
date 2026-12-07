@@ -1,14 +1,28 @@
-# 監査テストを、pdf-editor の main に対して ubuntu-latest で実行する（run.sh がそこで動くことの確認も兼ねる）。
+# 監査テストを、pdf-editor の main に対して実行する（run.sh が GitHub Actions で動くことの確認も兼ねる）。
+# gate（pdf-editor の promote）と同じ ubuntu-24.04 と、ubuntu-latest の両方で回す。
 name: audit
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pending:
+        description: "既知の不一致（known.ts）だけを回す（AUDIT_PENDING=1）"
+        type: boolean
+        default: false
+      samples:
+        description: "条件4の時間を、合否にかかわらず n 回測る（予算との間合いを調べる。0 なら gate と同じ）"
+        type: number
+        default: 0
 permissions:
   contents: read
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: audit }
@@ -17,3 +31,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - run: bash audit/run.sh target
+        env:
+          AUDIT_PENDING: ${{ inputs.pending && '1' || '' }}
+          AUDIT_COMFORT_SAMPLES: ${{ inputs.samples || '' }}

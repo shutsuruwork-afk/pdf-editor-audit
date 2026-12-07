@@ -94,4 +94,9 @@ echo "監査対象: $TARGET ($(git -C "$TARGET" rev-parse --short HEAD 2>/dev/nu
 echo "Node $(node -v) / $(qpdf --version | head -1) / $(pdftotext -v 2>&1 | head -1)"
 echo "mutool $(mutool -v 2>&1 | sed -E 's/.*version //' | head -1) / Ghostscript $(gs --version) / pdf.js $(node -p 'require("pdfjs-dist/package.json").version') / $("$AUDIT_PYTHON" -c 'import pypdfium2.version as v; print("PDFium", v.PDFIUM_INFO)') / Playwright $(node -p 'require("playwright/package.json").version')"
 
-PDF_EDITOR="$TARGET" "$VITEST" run
+# 1. 時間を測らない検査（並列に回す）
+# 2. 条件4（tests/comfort：画面の待つ時間・固まる時間）は、ほかの検査が終わってから単独で回す（CPU の取り合いで遅く測らない）
+status=0
+PDF_EDITOR="$TARGET" "$VITEST" run --exclude "tests/comfort/**" || status=$?
+PDF_EDITOR="$TARGET" "$VITEST" run tests/comfort --no-file-parallelism || status=$?
+exit "$status"

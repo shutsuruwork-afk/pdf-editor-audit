@@ -57,13 +57,13 @@ export const DPI = 100;
 /** 比べない帯を、外へ広げる画素数（字の縁のにじみ） */
 const MARGIN = 2;
 
-let base: { doc: Doc; renders: Map<Renderer, Raster[]>; fonts: Set<string> } | null = null;
+let base: { doc: Doc; renders: Map<Renderer, Promise<Raster[]>>; fonts: Set<string> } | null = null;
 /** 元の文書と、その描画（描画系ごとに一度だけ） */
 export function original() {
   if (!base) base = { doc: auditDocument(), renders: new Map(), fonts: new Set() };
   return base;
 }
-export function originalRender(r: Renderer): Raster[] {
+export function originalRender(r: Renderer): Promise<Raster[]> {
   const o = original();
   let pages = o.renders.get(r);
   if (!pages) o.renders.set(r, (pages = renderBytes(r, o.doc.data, DPI)));
@@ -152,10 +152,10 @@ export async function perform(s: Scenario): Promise<Outcome> {
 }
 
 /** 1-3：直した行の帯（欄の幅 × 行の字の上下）の外が、描画系 r で元と同一 */
-export function checkUnchanged(o: Outcome, r: Renderer): void {
+export async function checkUnchanged(o: Outcome, r: Renderer): Promise<void> {
   const { doc: d } = original();
-  const before = originalRender(r);
-  const after = renderBytes(r, o.saved, DPI);
+  const before = await originalRender(r);
+  const after = await renderBytes(r, o.saved, DPI);
   expect(after.length, `${r.name}：ページの数`).toBe(before.length);
   const except: PixelBox[] = [];
   const lines = [...o.before, ...o.expected];

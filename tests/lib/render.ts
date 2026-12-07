@@ -2,10 +2,11 @@
 //   poppler（pdftoppm：Linux の多くのビューア）・MuPDF（mutool）・Ghostscript・pdf.js（Firefox）・PDFium（Chrome）。
 // どれも、ビューアと同じく CropBox の範囲を描き、注釈の見た目（外観ストリーム）も描く。
 // 描画系が使えなければ失敗させる（黙って飛ばすと監査が弱まる）。準備は run.sh が行う。
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 /** 描いたページ（RGB、1画素3バイト、上の行から） */
@@ -19,7 +20,7 @@ export interface Renderer {
   /** 表示名（どのビューアの描画か） */
   readonly name: string;
   /** 全ページを描く。password は開くためのパスワード */
-  render(file: string, dpi: number, password?: string): Raster[];
+  render(file: string, dpi: number, password?: string): Promise<Raster[]>;
   version(): string;
 }
 
@@ -31,6 +32,57 @@ function run(cmd: string, args: string[]): string {
   } catch (e) {
     const err = e as { status?: number; stderr?: string; stdout?: string; message: string };
     throw new Error(`${cmd} ${args.join(" ")} が失敗（${err.status ?? err.message}）: ${err.stderr ?? ""}${err.stdout ?? ""}`);
+  }
+}
+
+/** 外の道具を1回動かす（終わるまで待つ。ほかの描画と同時に動ける） */
+function runAsync(cmd: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    execFile(cmd, args, { encoding: "utf8", maxBuffer: 64 << 20 }, (e, stdout, stderr) => {
+      if (e) reject(new Error(`${cmd} ${args.join(" ")} が失敗（${(e as { code?: unknown }).code ?? e.message}）: ${stderr}${stdout}`));
+      else resolve();
+    });
+  });
+}
+
+/**
+ * 続けて描く描画系（pdf.js・PDFium）のプロセス。起動（数百 ms）を1回で済ませる。要求は1行の JSON で送り、1行の答え
+ * （「@@audit ok」か「@@audit error <理由>」）を順に受け取る。文書ごとに開いて閉じるので、描画は1回だけのときと同じ。
+ */
+class RenderServer {
+  private child: ChildProcessWithoutNullStreams | null = null;
+  private waiting: { resolve: () => void; reject: (e: Error) => void }[] = [];
+  private stderr = "";
+  constructor(
+    private readonly cmd: () => string,
+    private readonly args: string[],
+  ) {}
+  private start(): ChildProcessWithoutNullStreams {
+    const child = spawn(this.cmd(), this.args, { stdio: ["pipe", "pipe", "pipe"] });
+    child.stderr.on("data", (d: Buffer) => (this.stderr = (this.stderr + d.toString("utf8")).slice(-4000)));
+    // 答えの行は「@@audit 」で始まる（描画系がほかに何か書いても、取り違えない）
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      if (!line.startsWith("@@audit ")) return;
+      const w = this.waiting.shift();
+      if (!w) return;
+      if (line === "@@audit ok") w.resolve();
+      else w.reject(new Error(`${this.args.join(" ")}: ${line.slice(8)}`));
+    });
+    child.on("exit", (code) => {
+      this.child = null;
+      for (const w of this.waiting.splice(0)) w.reject(new Error(`${this.args.join(" ")} が止まった（${code}）: ${this.stderr}`));
+    });
+    child.unref();
+    process.once("exit", () => child.kill());
+    return child;
+  }
+  request(file: string, outdir: string, dpi: number, password?: string): Promise<void> {
+    this.child ??= this.start();
+    const child = this.child;
+    return new Promise((resolve, reject) => {
+      this.waiting.push({ resolve, reject });
+      child.stdin.write(`${JSON.stringify({ file, outdir, dpi, password: password ?? null })}\n`);
+    });
   }
 }
 
@@ -74,10 +126,10 @@ function readPages(dir: string): Raster[] {
   return files.map(({ f }) => readPpm(new Uint8Array(readFileSync(join(dir, f)))));
 }
 
-function withDir<T>(f: (dir: string) => T): T {
+async function withDir<T>(f: (dir: string) => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "audit-render-"));
   try {
-    return f(dir);
+    return await f(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -87,8 +139,8 @@ export const poppler: Renderer = {
   name: "poppler（pdftoppm）",
   version: () => run("pdftoppm", ["-v"]).split("\n")[0] || run("pdftoppm", ["-v"]),
   render: (file, dpi, password) =>
-    withDir((dir) => {
-      run("pdftoppm", ["-cropbox", "-r", String(dpi), ...(password !== undefined ? ["-upw", password] : []), file, join(dir, "page")]);
+    withDir(async (dir) => {
+      await runAsync("pdftoppm", ["-cropbox", "-r", String(dpi), ...(password !== undefined ? ["-upw", password] : []), file, join(dir, "page")]);
       return readPages(dir);
     }),
 };
@@ -97,8 +149,8 @@ export const mupdf: Renderer = {
   name: "MuPDF（mutool）",
   version: () => run("mutool", ["-v"]).trim(),
   render: (file, dpi, password) =>
-    withDir((dir) => {
-      run("mutool", ["draw", "-q", "-r", String(dpi), "-c", "rgb", ...(password !== undefined ? ["-p", password] : []), "-o", join(dir, "page-%d.pnm"), file]);
+    withDir(async (dir) => {
+      await runAsync("mutool", ["draw", "-q", "-r", String(dpi), "-c", "rgb", ...(password !== undefined ? ["-p", password] : []), "-o", join(dir, "page-%d.pnm"), file]);
       return readPages(dir);
     }),
 };
@@ -107,8 +159,8 @@ export const ghostscript: Renderer = {
   name: "Ghostscript",
   version: () => `Ghostscript ${run("gs", ["--version"]).trim()}`,
   render: (file, dpi, password) =>
-    withDir((dir) => {
-      run("gs", [
+    withDir(async (dir) => {
+      await runAsync("gs", [
         "-q",
         "-dSAFER",
         "-dBATCH",
@@ -134,11 +186,12 @@ export const pdfjs: Renderer = {
     return `pdf.js ${pkg.version}`;
   },
   render: (file, dpi, password) =>
-    withDir((dir) => {
-      run(process.execPath, [join(here, "pdfjs.mjs"), file, dir, String(dpi), ...(password !== undefined ? [password] : [])]);
+    withDir(async (dir) => {
+      await pdfjsServer.request(file, dir, dpi, password);
       return readPages(dir);
     }),
 };
+const pdfjsServer = new RenderServer(() => process.execPath, [join(here, "pdfjs.mjs"), "--serve"]);
 
 /** run.sh が用意した仮想環境の Python（pypdfium2 を固定の版で入れてある） */
 function python(): string {
@@ -151,20 +204,21 @@ export const pdfium: Renderer = {
   name: "PDFium（Chrome）",
   version: () => run(python(), ["-c", "import pypdfium2.version as v; print('PDFium', v.PDFIUM_INFO, '/ pypdfium2', v.PYPDFIUM_INFO)"]).trim(),
   render: (file, dpi, password) =>
-    withDir((dir) => {
-      run(python(), ["-I", join(here, "pdfium.py"), file, dir, String(dpi), ...(password !== undefined ? [password] : [])]);
+    withDir(async (dir) => {
+      await pdfiumServer.request(file, dir, dpi, password);
       return readPages(dir);
     }),
 };
+const pdfiumServer = new RenderServer(python, ["-I", join(here, "pdfium.py"), "--serve"]);
 
 export const RENDERERS: readonly Renderer[] = [poppler, mupdf, ghostscript, pdfjs, pdfium];
 
 /** バイト列をファイルにして描く */
-export function renderBytes(r: Renderer, data: Uint8Array, dpi: number, password?: string): Raster[] {
-  return withDir((dir) => {
+export function renderBytes(r: Renderer, data: Uint8Array, dpi: number, password?: string): Promise<Raster[]> {
+  return withDir(async (dir) => {
     const file = join(dir, "in.pdf");
     writeFileSync(file, data);
-    return r.render(file, dpi, password);
+    return await r.render(file, dpi, password);
   });
 }
 

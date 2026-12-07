@@ -17,16 +17,17 @@
 - 禁止：実装に合わせてテストを緩めること。結果が揺らぐテスト（乱数は固定の種を使う）。
 
 ## 構成（監査役のメモ）
-- `requirements.md` — 根拠2の補い：ユーザーが 2026-12-07 に監査の要件と認めた plan.md の第一原理（条件1〜3）の写しと、検査できる形にした読み方（1-1〜3-1）。元の plan.md が変わっても写しは変えず、違いはユーザーに確かめる。条件4（快適さ）はユーザーの判断待ち。
-- `run.sh` — 入口。qpdf・poppler（pdftotext・pdftoppm と poppler-data）・MuPDF（mutool）・Ghostscript・PDFium（`.tmp/venv` に `python-requirements.txt` の版とハッシュで）・Chromium（Playwright）・pnpm・このリポジトリと監査対象の依存を自分で用意し、`PDF_EDITOR=<対象>` で vitest を回す。`AUDIT_PENDING=1` を付けると、既知の不一致（`tests/requirements/known.ts`）だけを回す。
+- `requirements.md` — 根拠2の補い：ユーザーが 2026-12-07 に監査の要件と認めた plan.md の第一原理（条件1〜4）の写しと、検査できる形にした読み方（1-1〜4-4）。元の plan.md が変わっても写しは変えず、違いはユーザーに確かめる。
+- `run.sh` — 入口。qpdf・poppler（pdftotext・pdftoppm と poppler-data）・MuPDF（mutool）・Ghostscript・PDFium（`.tmp/venv` に `python-requirements.txt` の版とハッシュで）・Chromium（Playwright）・pnpm・このリポジトリと監査対象の依存を自分で用意し、`PDF_EDITOR=<対象>` で vitest を回す（条件4の `tests/comfort` は、ほかを回し終えてから1つだけで回す）。`AUDIT_PENDING=1` を付けると、既知の不一致（`tests/requirements/known.ts`）だけを回す。
 - `tests/requirements/` — 根拠2（requirements.md）。条件1：描画系5つ（poppler・MuPDF・Ghostscript・pdf.js・PDFium）で、元と書き出したものの全画素を比べる（許容差なし）。条件2：監査役の文書の1か所を画面と同じ入口（`PageEditor.edit`）で直し、「作者が初めからこう書いていたら」の組み（`docs.ts` のモデル）と、MuPDF の trace・pdftotext・pdf.js で読んだ字を比べる。モデルで結果が決まらない場面は使わない（`reflow` が確かめる）。条件3：画面を実装者の手順（vite build）で組み立て、Chromium のすべての通信を記録用のプロキシに通して、外への通信がないことを見る。
+- `tests/comfort/` — 根拠2（requirements.md の条件4）。画面を組み立て（vite build）、利用者と同じ手順で直し、Chromium の画面のコマ（screencast）とトレースの主スレッドの仕事から、待つ時間・固まる時間を外から測る（`tests/lib/comfort.ts`。測る道具の命令だけの仕事は数えない）。重い文書は `tests/lib/heavy.ts`。時間は最多3回の最小で判定。gate に入れるのは、GitHub の機械でどの機械でも最小が予算の6割以下の項目だけ。間合いは audit.yml を `samples=5` で dispatch して調べ（記録に CPU も出る）、既知の項目の確かめも GitHub で行う（`pending=true`・`samples=5`）。手元の機械は測る所ではない。
 - 既知の不一致 — 監査で見つけた要件との食い違いは pdf-editor に `audit` の issue で知らせ、`tests/requirements/known.ts` に載せて gate から外す（gate を止めないため。期待値は緩めない）。毎回 `AUDIT_PENDING=1` で回し、直ったものは known.ts から外して gate に戻し、issue に書く。
 - `tests/spec/` — 根拠1（ISO 32000-2）。節番号を describe に書く。
 - `tests/crosscheck/` — 根拠3（qpdf など）。入力は仕様の文法どおりのものを固定の種で生成する。
 - `tests/robustness/` — 壊れた・悪意ある入力で止まること（独立実装が止まることも同じテストで確かめる）。
-- `tests/lib/` — 共通部品。`docs.ts` は条件1・2の監査役の文書（自作フォントを丸ごと埋め込み、§9.4.4 どおりの字の位置・行の範囲・自然な組みのモデルを持つ）、`render.ts` は描画系5つ（`render/pdfjs.mjs`・`render/pdfium.py`）と画素の比較、`trace.ts` は描かれる字の読み取り（mutool trace・pdftotext・pdf.js）、`editing.ts` は画面と同じ入口で直す手順。`tests/fixtures/fonts/` は監査役の自作フォント（`tools/make-fonts.py` で fontTools 4.69.1 から作る。CC0）。`plain()` で名前・文字列をバイト列にして比べる。`pdfgen.ts` は見本のPDFとフィルタの符号化（§7.4 どおりに自作、Flate は Node の zlib）、`variants.ts` は見本を qpdf で書き換えた形（xref ストリーム・線形化・暗号 R2〜R6 など、`--static-id --static-aes-iv --preserve-unreferenced` で固定）。見本には、消えるべき値の目印（`MARKERS`：前の版の値・参照されないオブジェクト）を埋めてある。`values.ts` は値を乱数で作って仕様どおりに書く（期待値は作った値そのもの）。`pdfwrite.ts` は小さなPDFの書き出し。文字の取り出しの期待値は、監査役が §9.3・§9.4 どおりに書いたテキスト状態の計算（`tests/spec/text.test.ts` の Model）で求める。
+- `tests/lib/` — 共通部品。`docs.ts` は条件1・2の監査役の文書（自作フォントを丸ごと埋め込み、§9.4.4 どおりの字の位置・行の範囲・自然な組みのモデルを持つ）、`render.ts` は描画系5つ（pdf.js・PDFium は `render/pdfjs.mjs`・`render/pdfium.py` を `--serve` で常駐させる。描画は Promise で並べて待つ）と画素の比較、`trace.ts` は描かれる字の読み取り（mutool trace・pdftotext・pdf.js）、`editing.ts` は画面と同じ入口で直す手順。`tests/fixtures/fonts/` は監査役の自作フォント（`tools/make-fonts.py` で fontTools 4.69.1 から作る。CC0）。`plain()` で名前・文字列をバイト列にして比べる。`pdfgen.ts` は見本のPDFとフィルタの符号化（§7.4 どおりに自作、Flate は Node の zlib）、`variants.ts` は見本を qpdf で書き換えた形（xref ストリーム・線形化・暗号 R2〜R6 など、`--static-id --static-aes-iv --preserve-unreferenced` で固定）。見本には、消えるべき値の目印（`MARKERS`：前の版の値・参照されないオブジェクト）を埋めてある。`values.ts` は値を乱数で作って仕様どおりに書く（期待値は作った値そのもの）。`pdfwrite.ts` は小さなPDFの書き出し。文字の取り出しの期待値は、監査役が §9.3・§9.4 どおりに書いたテキスト状態の計算（`tests/spec/text.test.ts` の Model）で求める。
 - `reports/YYYY-MM-DD.md` — 毎回の結果。
-- `.github/workflows/audit.yml` — pdf-editor の main に対し ubuntu-latest で run.sh を回す。
+- `.github/workflows/audit.yml` — pdf-editor の main に対し ubuntu-24.04（gate と同じ）と ubuntu-latest で run.sh を回す。手動のときは `pending`（既知の不一致だけ）・`samples`（条件4を n 回測る）を選べる。
 
 ## 独立性（実装者・監査の担い手が替わっても守ること）
 - 監査対象から使うのは公開された入口（`@pdf-editor/core` の export）だけ。実装者のテスト・設定・node_modules は読まない・使わない。
