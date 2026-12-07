@@ -36,6 +36,7 @@ jobs:
     steps:
       - env:
           KEY: ${{ secrets.PDF_EDITOR_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ -n "$KEY" ] || { echo "PDF_EDITOR_DEPLOY_KEY がない" >&2; exit 1; }
@@ -44,7 +45,7 @@ jobs:
           k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
           case "$k" in "-----BEGIN"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$(printf '%s\n' "$k" | tr -s ' \t' '\n')") ;; esac
           printf '%s\n' "$k" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
-          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          gh api meta --jq '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
           # 鍵の中身・その一部は、ログ（公開）に決して出さない。読めたかどうかだけを出す
           ssh-keygen -y -f ~/.ssh/gate > /dev/null 2>&1 && echo "秘密の鍵として読めた" || { echo "秘密の鍵として読めない" >&2; exit 1; }
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
@@ -118,6 +119,7 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
         env:
           KEY: ${{ secrets.PDF_EDITOR_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.pick.outputs.sha }}
         working-directory: target
         run: |
@@ -130,7 +132,7 @@ jobs:
           k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
           case "$k" in "-----BEGIN"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$(printf '%s\n' "$k" | tr -s ' \t' '\n')") ;; esac
           printf '%s\n' "$k" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
-          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          gh api meta --jq '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
           GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
             git push git@github.com:shutsuruwork-afk/pdf-editor.git "$SHA:refs/heads/main"
           echo "main を ${SHA:0:7} に進めた" >> "$GITHUB_STEP_SUMMARY"
@@ -143,6 +145,7 @@ jobs:
       - name: promote ブランチを消す
         env:
           KEY: ${{ secrets.PDF_EDITOR_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ needs.pick.outputs.branch }}
           SHA: ${{ needs.pick.outputs.sha }}
         run: |
@@ -152,7 +155,7 @@ jobs:
           k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
           case "$k" in "-----BEGIN"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$(printf '%s\n' "$k" | tr -s ' \t' '\n')") ;; esac
           printf '%s\n' "$k" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
-          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          gh api meta --jq '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           url=git@github.com:shutsuruwork-afk/pdf-editor.git
           now=$(git ls-remote "$url" "refs/heads/$BRANCH" | cut -f1)
