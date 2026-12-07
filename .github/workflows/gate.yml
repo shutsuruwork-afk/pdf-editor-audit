@@ -1,0 +1,120 @@
+# 監査役が持つ gate（準備中：いまは手動の試し＝dry_run だけ。main を進めるには、ユーザーの設定が要る）。
+#
+# 根拠（2026-12-07 ユーザー）：「gate はこちらで管理する」「Gateを緩められるなら、それは意味がない」。
+# pdf-editor の promote.yml は実装者のリポジトリにあり、push したコミットの中の promote.yml がそのまま動くので、
+# 書き換えれば監査を飛ばせる。そこで gate の手順を、実装者が変えられないこのリポジトリに置く：
+#   1. pdf-editor の promote/** のコミット（または指定したコミット）を取り、
+#   2. 監査役の管理下の一覧（gate/managed.json）どおりかを先に確かめ（重い検査の前に止める）、
+#   3. 実装者の gate（管理下の `pnpm gate`。promote.yml と同じ道具をそろえて）と、監査テスト（run.sh）を回し、
+#   4. すべて通ったときだけ、監査の鍵（pdf-editor の deploy key、秘密は PDF_EDITOR_DEPLOY_KEY）で main を早送りする。
+# main を進められるのはこの鍵だけにする（pdf-editor の ruleset の「Restrict updates」、bypass は Deploy keys）。
+name: gate
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "確かめる pdf-editor のコミット（40桁）。空なら promote/** のうち、いちばん古いもの"
+        type: string
+        default: ""
+      dry_run:
+        description: "試し：main を進めず、promote ブランチも消さない"
+        type: boolean
+        default: true
+concurrency:
+  group: gate
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+      branch: ${{ steps.pick.outputs.branch }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "$WANT" ]; then
+            [[ "$WANT" =~ ^[0-9a-f]{40}$ ]] || { echo "sha は40桁の16進で" >&2; exit 1; }
+            echo "sha=$WANT" >> "$GITHUB_OUTPUT"; echo "branch=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          best=""; best_date=""
+          while read -r name sha; do
+            [[ "$name" =~ ^promote/[A-Za-z0-9._/-]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
+            d=$(gh api "repos/shutsuruwork-afk/pdf-editor/commits/$sha" --jq .commit.committer.date)
+            if [ -z "$best" ] || [[ "$d" < "$best_date" ]]; then best="$name $sha"; best_date="$d"; fi
+          done < <(gh api 'repos/shutsuruwork-afk/pdf-editor/branches?per_page=100' --jq '.[] | select(.name | startswith("promote/")) | "\(.name) \(.commit.sha)"')
+          if [ -z "$best" ]; then echo "promote/** はない"; echo "sha=" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "branch=${best% *}" >> "$GITHUB_OUTPUT"; echo "sha=${best#* }" >> "$GITHUB_OUTPUT"
+          echo "確かめる：${best}"
+
+  gate:
+    needs: pick
+    if: needs.pick.outputs.sha != ''
+    # 実装者の gate と同じ版の Ubuntu（コーパスの基準は道具の版に依存する）
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: audit }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: shutsuruwork-afk/pdf-editor, ref: "${{ needs.pick.outputs.sha }}", path: target, fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: 監査役の管理下の一覧どおりか（先に確かめる）
+        run: node audit/tools/gate-check.ts target
+      - name: 実装者の gate の道具をそろえる（promote.yml と同じ。版は管理下の requirements.txt）
+        working-directory: target
+        run: |
+          set -euo pipefail
+          npm install -g "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+          pnpm install --frozen-lockfile
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends qpdf poppler-utils poppler-data
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install --only-binary=:all: --require-hashes -r packages/core/test/tools/requirements.txt
+          echo "PDF_EDITOR_PYTHON=$RUNNER_TEMP/py/bin/python" >> "$GITHUB_ENV"
+          pnpm --filter @pdf-editor/web exec playwright install --with-deps chromium
+      - name: 実装者の gate（管理下の pnpm gate）
+        working-directory: target
+        run: pnpm gate
+      - name: 監査テスト
+        run: bash audit/run.sh target
+      - name: main を早送りする（監査の鍵で）
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+        env:
+          KEY: ${{ secrets.PDF_EDITOR_DEPLOY_KEY }}
+          SHA: ${{ needs.pick.outputs.sha }}
+        working-directory: target
+        run: |
+          set -euo pipefail
+          [ -n "$KEY" ] || { echo "PDF_EDITOR_DEPLOY_KEY がない" >&2; exit 1; }
+          git fetch -q origin main
+          git merge-base --is-ancestor origin/main "$SHA" || { echo "main から早送りできない（main が先に進んだ）。promote し直すこと。" >&2; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
+          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            git push git@github.com:shutsuruwork-afk/pdf-editor.git "$SHA:refs/heads/main"
+          echo "main を ${SHA:0:7} に進めた" >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    needs: [pick, gate]
+    if: ${{ always() && needs.pick.outputs.branch != '' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: promote ブランチを消す
+        env:
+          KEY: ${{ secrets.PDF_EDITOR_DEPLOY_KEY }}
+          BRANCH: ${{ needs.pick.outputs.branch }}
+          SHA: ${{ needs.pick.outputs.sha }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
+          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          # 確かめたコミットのままのときだけ消す（その間に push し直されたものは次に回す）
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            git push --force-with-lease="refs/heads/$BRANCH:$SHA" git@github.com:shutsuruwork-afk/pdf-editor.git ":refs/heads/$BRANCH"
