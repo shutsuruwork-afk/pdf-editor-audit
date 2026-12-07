@@ -20,13 +20,40 @@ on:
         description: "試し：main を進めず、promote ブランチも消さない"
         type: boolean
         default: true
+      key_check:
+        description: "鍵だけを確かめる：main の今のコミットを main に push し直す（何も変わらない）。書き込みの権限があるかを見る"
+        type: boolean
+        default: false
 concurrency:
   group: gate
   cancel-in-progress: false
 permissions:
   contents: read
 jobs:
+  key-check:
+    if: github.event_name == 'workflow_dispatch' && inputs.key_check
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.PDF_EDITOR_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEY" ] || { echo "PDF_EDITOR_DEPLOY_KEY がない" >&2; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
+          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          url=git@github.com:shutsuruwork-afk/pdf-editor.git
+          git init -q k && cd k
+          main=$(git ls-remote "$url" refs/heads/main | cut -f1)
+          echo "main は $main"
+          git fetch -q --depth 1 "$url" main
+          # 書き込みの権限がないと receive-pack が断られる。同じコミットなので main は変わらない
+          git push "$url" "$main:refs/heads/main" 2>&1 | tee push.log
+          grep -q "Everything up-to-date" push.log
+
   pick:
+    if: github.event_name != 'workflow_dispatch' || !inputs.key_check
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
