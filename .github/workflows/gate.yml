@@ -115,6 +115,9 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/gate && chmod 600 ~/.ssh/gate
           curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
-          # 確かめたコミットのままのときだけ消す（その間に push し直されたものは次に回す）
-          GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
-            git push --force-with-lease="refs/heads/$BRANCH:$SHA" git@github.com:shutsuruwork-afk/pdf-editor.git ":refs/heads/$BRANCH"
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/gate -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          url=git@github.com:shutsuruwork-afk/pdf-editor.git
+          now=$(git ls-remote "$url" "refs/heads/$BRANCH" | cut -f1)
+          # もう消えている・その間に push し直された（次の回で確かめる）ときは、消さない
+          if [ "$now" != "$SHA" ]; then echo "消さない：$BRANCH は ${now:-（ない）}"; exit 0; fi
+          git init -q . && git push --force-with-lease="refs/heads/$BRANCH:$SHA" "$url" ":refs/heads/$BRANCH"
