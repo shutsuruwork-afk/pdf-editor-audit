@@ -1,4 +1,5 @@
-// 実在のPDFのコーパスで、行の中の編集を監査する（手順と根拠は tests/lib/corpus.ts）。4つに分けて並べて回す。
+// 実在のPDFのコーパスで、行の中の編集（手順と根拠は tests/lib/corpus.ts）と段落の組み直し（tests/lib/paragraph.ts）を
+// 監査する。それぞれ4つに分けて並べて回す。
 // 合格の条件（ファイルごと）：
 //   満たす → 合格（既知の記録にあれば、記録を外せる：監査役が known.ts を直す）
 //   対象外 → 合格（監査役が直す語を選べない。実装者の答えによらない）
@@ -8,7 +9,8 @@
 import { appendFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { auditFile, corpusFiles, toolVersions, type Outcome } from "../lib/corpus";
-import { CORPUS_KNOWN, CORPUS_SKIP } from "./known";
+import { auditParagraph } from "../lib/paragraph";
+import { CORPUS_KNOWN, CORPUS_SKIP, PARAGRAPH_KNOWN } from "./known";
 
 /** ファイルの名前から決まる種（ファイルが足されても、ほかのファイルの選び方が変わらない） */
 export function seedOf(file: string): number {
@@ -25,11 +27,20 @@ export function judge(o: Outcome, record: Readonly<Record<string, string>>): str
   return known === `不一致:${o.reason}` ? null : `要件を満たさない（${o.reason}${known ? `。記録は ${known}` : ""}）`;
 }
 
-export function editShard(shard: number, shards: number): void {
-  describe(`実在のPDF（pdf.js のテスト用PDF）の行の中の編集 ${shard + 1}/${shards}（requirements.md 1-2・1-3・2-1・2-2）`, () => {
+interface Kind {
+  readonly title: string;
+  readonly audit: (file: string, seed: number) => Promise<Outcome>;
+  readonly known: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly minSatisfied: number;
+  /** 満たしたもののうち、数えて下限を見るもの（検査が空回りしていないこと） */
+  readonly counted?: { readonly label: string; readonly test: (o: Outcome) => boolean; readonly min: number };
+}
+
+function corpusShard(kind: Kind, shard: number, shards: number): void {
+  describe(`${kind.title} ${shard + 1}/${shards}`, () => {
     it("どのファイルも、要件を満たすか、既知の記録どおり", async () => {
       const tools = toolVersions();
-      const record = CORPUS_KNOWN[tools] ?? {};
+      const record = kind.known[tools] ?? {};
       const files = corpusFiles(shard, shards);
       const lines: string[] = [];
       expect(files.length, "コーパスのファイルの数").toBeGreaterThan(250);
@@ -37,21 +48,45 @@ export function editShard(shard: number, shards: number): void {
       const counts: Record<string, number> = {};
       for (const f of files) {
         const t0 = performance.now();
-        const o: Outcome = f in CORPUS_SKIP ? { file: f, status: "対象外", reason: "見ない", detail: CORPUS_SKIP[f]! } : await auditFile(f, seedOf(f));
+        const o: Outcome = f in CORPUS_SKIP ? { file: f, status: "対象外", reason: "見ない", detail: CORPUS_SKIP[f]! } : await kind.audit(f, seedOf(f));
         counts[o.status] = (counts[o.status] ?? 0) + 1;
+        if (kind.counted && o.status === "満たす" && kind.counted.test(o)) counts[kind.counted.label] = (counts[kind.counted.label] ?? 0) + 1;
         if (process.env.AUDIT_CORPUS_REPORT) appendFileSync(process.env.AUDIT_CORPUS_REPORT, `${JSON.stringify({ ...o, ms: Math.round(performance.now() - t0) })}\n`);
         if (o.status === "断った" || o.status === "不一致") lines.push(`  ${JSON.stringify(f)}: ${JSON.stringify(`${o.status}:${o.reason}`)}, // ${o.detail.replace(/\s+/gu, " ").slice(0, 400)}`);
         const why = judge(o, record);
         if (why) bad.push(`${f}：${why} ${o.detail.slice(0, 300)}`);
       }
       // 監査役が記録を作る・直すための出力（この版で、満たさなかったファイル）
-      console.log(`実在のPDFの記録（${shard + 1}/${shards}・${tools}）：${JSON.stringify(counts)}\n${lines.join("\n")}`);
-      expect(CORPUS_KNOWN[tools], `この版の独立した実装の記録がない（${tools}）。出力の記録から known.ts に足す`).toBeDefined();
+      console.log(`${kind.title}の記録（${shard + 1}/${shards}・${tools}）：${JSON.stringify(counts)}\n${lines.join("\n")}`);
+      expect(kind.known[tools], `この版の独立した実装の記録がない（${tools}）。出力の記録から known.ts に足す`).toBeDefined();
       // 検査が空回りしていないこと：満たすファイルが、少なくともこれだけある
-      expect(counts["満たす"] ?? 0, JSON.stringify(counts)).toBeGreaterThan(MIN_SATISFIED);
+      expect(counts["満たす"] ?? 0, JSON.stringify(counts)).toBeGreaterThan(kind.minSatisfied);
+      if (kind.counted) expect(counts[kind.counted.label] ?? 0, JSON.stringify(counts)).toBeGreaterThanOrEqual(kind.counted.min);
       expect(bad.join("\n"), JSON.stringify(counts)).toBe("");
     }, 3_600_000);
   });
+}
+
+export function editShard(shard: number, shards: number): void {
+  corpusShard({ title: "実在のPDF（pdf.js のテスト用PDF）の行の中の編集（requirements.md 1-2・1-3・2-1・2-2）", audit: auditFile, known: CORPUS_KNOWN, minSatisfied: MIN_SATISFIED }, shard, shards);
+}
+
+/**
+ * 段落の組み直し（tests/lib/paragraph.ts）。満たすものの下限は、2026-12-09 に記録を作ったとき shard ごとに 70〜96（うち
+ * 監査役が段落を見つけて組みまで判定したもの 6〜9）。その最少のおよそ半分
+ */
+export function paragraphShard(shard: number, shards: number): void {
+  corpusShard(
+    {
+      title: "実在のPDF（pdf.js のテスト用PDF）の段落の組み直し（requirements.md 1-2・1-3・2-1・2-2・2-5・2-6）",
+      audit: auditParagraph,
+      known: PARAGRAPH_KNOWN,
+      minSatisfied: 35,
+      counted: { label: "組みまで判定", test: (o) => !o.detail.startsWith("（広く）"), min: 3 },
+    },
+    shard,
+    shards,
+  );
 }
 
 /** shard ごとの「満たす」の下限（2026-12-08 に known.ts を作ったとき、shard ごとに 83〜105。その最少のおよそ半分） */

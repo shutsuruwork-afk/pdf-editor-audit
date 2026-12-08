@@ -155,11 +155,15 @@ export interface PdfjsItem {
   readonly size: number;
   readonly upright: boolean;
 }
-export async function pdfjsPages(file: string, pages: readonly number[], password?: string): Promise<Map<number, PdfjsItem[]>> {
+/** pdf.js が読むページ（表示の大きさと字のまとまり） */
+export async function pdfjsPageInfo(file: string, pages: readonly number[], password?: string): Promise<Map<number, { width: number; height: number; items: PdfjsItem[] }>> {
   const script = fileURLToPath(new URL("./render/pdfjs-page-text.mjs", import.meta.url));
   const json = await exec(process.execPath, [script, file, pages.join(","), ...(password !== undefined ? [password] : [])]);
-  const out = JSON.parse(json) as { pages: Record<string, { items: PdfjsItem[] }> };
-  return new Map(Object.entries(out.pages).map(([n, p]) => [Number(n), p.items]));
+  const out = JSON.parse(json) as { pages: Record<string, { width: number; height: number; items: PdfjsItem[] }> };
+  return new Map(Object.entries(out.pages).map(([n, p]) => [Number(n), p]));
+}
+export async function pdfjsPages(file: string, pages: readonly number[], password?: string): Promise<Map<number, PdfjsItem[]>> {
+  return new Map([...(await pdfjsPageInfo(file, pages, password))].map(([n, p]) => [n, p.items]));
 }
 export async function pdfjsItems(file: string, page: number, password?: string): Promise<PdfjsItem[]> {
   const items = (await pdfjsPages(file, [page], password)).get(page);
@@ -191,7 +195,7 @@ export async function qpdfCheck(file: string, password?: string): Promise<number
   );
 }
 /** qpdf の判定の悪さ（大きいほど悪い） */
-const badness = (code: number) => (code === 0 ? 0 : code === 3 ? 1 : 2);
+export const badness = (code: number) => (code === 0 ? 0 : code === 3 ? 1 : 2);
 
 /** pdffonts（poppler）で、ページの書体のうち、ファイルに埋め込まれたもの（emb が yes）の名前 */
 export async function embeddedFonts(file: string, page: number, password?: string): Promise<Set<string>> {
@@ -225,7 +229,7 @@ export interface TracedLine {
 }
 
 /** 同じ行の字か：ベースラインの差が字の大きさの 0.05 倍まで、大きさの差が 1% まで */
-const sameRow = (a: { y: number; size: number }, b: { y: number; size: number }) => Math.abs(a.y - b.y) < 0.05 * a.size && Math.abs(a.size - b.size) < 0.01 * a.size;
+export const sameRow = (a: { y: number; size: number }, b: { y: number; size: number }) => Math.abs(a.y - b.y) < 0.05 * a.size && Math.abs(a.size - b.size) < 0.01 * a.size;
 
 /** 正立した、見える字（fill・stroke）を行にまとめる。字の間が字の大きさの 1.5 倍を超えたら、別の行（段・欄） */
 export function tracedLines(glyphs: readonly DeviceGlyph[]): TracedLine[] {
@@ -265,7 +269,7 @@ export function band(l: { y: number; size: number }, x0: number, x1: number): [n
 }
 
 /** pdf.js が帯の中に読む字（空白を除く。左から） */
-function pdfjsIn(items: readonly PdfjsItem[], l: TracedLine): string {
+export function pdfjsIn(items: readonly PdfjsItem[], l: { y: number; size: number; x0: number; x1: number }): string {
   return items
     .filter((i) => i.upright && Math.abs(i.y - l.y) < 0.3 * l.size && i.x >= l.x0 - l.size && i.x < l.x1 + l.size)
     .sort((a, b) => a.x - b.x)
@@ -274,7 +278,7 @@ function pdfjsIn(items: readonly PdfjsItem[], l: TracedLine): string {
     .replace(/\s+/gu, "");
 }
 /** pdftotext が帯の中に読む語（空白を除く。左から） */
-function popplerIn(words: readonly PopplerWord[], l: TracedLine): string {
+export function popplerIn(words: readonly PopplerWord[], l: { y: number; size: number; x0: number; x1: number }): string {
   return words
     .filter((w) => Math.abs((w.y0 + w.y1) / 2 - (l.y - 0.3 * l.size)) < 0.5 * l.size && w.x0 >= l.x0 - l.size && w.x1 <= l.x1 + 2 * l.size)
     .sort((a, b) => a.x0 - b.x0)
@@ -284,13 +288,13 @@ function popplerIn(words: readonly PopplerWord[], l: TracedLine): string {
 }
 
 /** w が s に現れる数（重なって現れるものも数える） */
-const count = (s: string, w: string) => {
+export const count = (s: string, w: string) => {
   let n = 0;
   for (let i = s.indexOf(w); w !== "" && i >= 0; i = s.indexOf(w, i + 1)) n++;
   return n;
 };
 /** 直す語に使う字：1字が1文字で、組み合わせの記号（\p{M}）の付かない文字の書記体系だけ */
-const WORD = /(?<![\p{L}\p{M}])[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{4,20}(?![\p{L}\p{M}])/gu;
+export const WORD = /(?<![\p{L}\p{M}])[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{4,20}(?![\p{L}\p{M}])/gu;
 
 /** 直す語の候補：字（文字）4〜20個、字ごとに1文字の字形 */
 interface Candidate {
@@ -325,7 +329,7 @@ export interface Outcome {
 /** 監査の解像度（dpi）。全画素を比べる */
 export const CORPUS_DPI = 72;
 
-function withTmp<T>(f: (dir: string) => Promise<T>): Promise<T> {
+export function withTmp<T>(f: (dir: string) => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "audit-corpus-"));
   return f(dir).finally(() => rmSync(dir, { recursive: true, force: true }));
 }

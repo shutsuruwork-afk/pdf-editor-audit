@@ -111,6 +111,96 @@ export const CORPUS_KNOWN: Readonly<Record<string, Readonly<Record<string, strin
   "MuPDF 1.27.0・poppler 26.01.0・Ghostscript 10.06.0・qpdf 12.3.2": UBUNTU_LATEST,
 };
 
+// 段落の組み直し（tests/lib/paragraph.ts）の記録。行の中の編集と同じく、道具の版ごと。
+// ubuntu-24.04（gate の機械）。2026-12-09：pdf-editor f3b3145 で作った（満たす 348・対象外 693・断った 69・不一致 4）。
+const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
+  // 不一致（pdf-editor に audit の issue で知らせたもの）
+  // pdf-editor#17：段落に語を足すと、行が折り返されずに段の外へはみ出し、隣の段に重なる
+  "bug1873345.pdf": "不一致:2-6 段の幅",
+  "perf_text_cff.pdf": "不一致:2-6 段の幅",
+  "perf_text_standard14.pdf": "不一致:2-6 段の幅",
+  // pdf-editor#13：読み手が直して読むPDFに追記で保存すると、取り消しても元に戻らない
+  "bug1795263.pdf": "不一致:広く：1-2 poppler（pdftoppm）",
+  // 断った（実装者が直さなかったもの。直せるようになれば、そのまま合格する）
+  // 直さない：監査役が見つけた段落で、直したと答えない
+  "issue13447.pdf": "断った:直さない",
+  // 行がない：監査役が見つけた段落の行が、実装者の行の中にちょうど1つずつない
+  "bug1669099.pdf": "断った:行がない",
+  "issue918.pdf": "断った:行がない",
+  "perf_text_type3_bitmap.pdf": "断った:行がない",
+  "perf_text_type3_vector.pdf": "断った:行がない",
+  // 広く：直さない：監査役が段落を見つけられないファイルで、画面の行への段落の編集を、どれも直さない（行の中の編集の
+  // 断ったもの・書体のライセンス・字形のない字など）
+  "ArabicCIDTrueType.pdf": "断った:広く：直さない",
+  "annotation-freetext.pdf": "断った:広く：直さない",
+  "annotation-tx2.pdf": "断った:広く：直さない",
+  "annotation-tx3.pdf": "断った:広く：直さない",
+  "bug1157493.pdf": "断った:広く：直さない",
+  "bug1473809.pdf": "断った:広く：直さない",
+  "bug1782564.pdf": "断った:広く：直さない",
+  "bug1796741.pdf": "断った:広く：直さない",
+  "bug1811510.pdf": "断った:広く：直さない",
+  "bug1815476.pdf": "断った:広く：直さない",
+  "bug1844576.pdf": "断った:広く：直さない",
+  "bug1844583.pdf": "断った:広く：直さない",
+  "bug1851498.pdf": "断った:広く：直さない",
+  "bug1871353.1.pdf": "断った:広く：直さない",
+  "bug1922766.pdf": "断った:広く：直さない",
+  "bug1934157.pdf": "断った:広く：直さない",
+  "bug2026037.pdf": "断った:広く：直さない",
+  "bug894572.pdf": "断った:広く：直さない",
+  "bug900822.pdf": "断った:広く：直さない",
+  "file_pdfjs_form.pdf": "断った:広く：直さない",
+  "freetexts.pdf": "断った:広く：直さない",
+  "issue11144_reduced.pdf": "断った:広く：直さない",
+  "issue11656.pdf": "断った:広く：直さない",
+  "issue12705.pdf": "断った:広く：直さない",
+  "issue14046.pdf": "断った:広く：直さない",
+  "issue14415.pdf": "断った:広く：直さない",
+  "issue14627.pdf": "断った:広く：直さない",
+  "issue15818.pdf": "断った:広く：直さない",
+  "issue15893_reduced.pdf": "断った:広く：直さない",
+  "issue16473.pdf": "断った:広く：直さない",
+  "issue16880.pdf": "断った:広く：直さない",
+  "issue17069.pdf": "断った:広く：直さない",
+  "issue17215.pdf": "断った:広く：直さない",
+  "issue18032.pdf": "断った:広く：直さない",
+  "issue18036.pdf": "断った:広く：直さない",
+  "issue18099_reduced.pdf": "断った:広く：直さない",
+  "issue19083.pdf": "断った:広く：直さない",
+  "issue19800.pdf": "断った:広く：直さない",
+  "issue20504.pdf": "断った:広く：直さない",
+  "issue20504_skia.pdf": "断った:広く：直さない",
+  "issue21579.pdf": "断った:広く：直さない",
+  "issue2391-2.pdf": "断った:広く：直さない",
+  "issue269_2.pdf": "断った:広く：直さない",
+  "issue4402_reduced.pdf": "断った:広く：直さない",
+  "issue4684.pdf": "断った:広く：直さない",
+  "issue5747.pdf": "断った:広く：直さない",
+  "issue5804.pdf": "断った:広く：直さない",
+  "issue5874.pdf": "断った:広く：直さない",
+  "issue5946.pdf": "断った:広く：直さない",
+  "issue6410.pdf": "断った:広く：直さない",
+  "issue7598.pdf": "断った:広く：直さない",
+  "issue7901.pdf": "断った:広く：直さない",
+  "issue9972-1.pdf": "断った:広く：直さない",
+  "perf_images_scan_bilevel.pdf": "断った:広く：直さない",
+  "perf_images_scan_gray.pdf": "断った:広く：直さない",
+  "perf_structure_forms.pdf": "断った:広く：直さない",
+  "perf_transparency_group_stacks.pdf": "断った:広く：直さない",
+  "poppler-90-0-fuzzed.pdf": "断った:広く：直さない",
+  "pr6531_2.pdf": "断った:広く：直さない",
+  "prefilled_f1040.pdf": "断った:広く：直さない",
+  "recursiveCompositGlyf.pdf": "断った:広く：直さない",
+  "resetform.pdf": "断った:広く：直さない",
+  "secHandler.pdf": "断った:広く：直さない",
+  "zero_descent.pdf": "断った:広く：直さない",
+};
+
+export const PARAGRAPH_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "MuPDF 1.23.10・poppler 24.02.0・Ghostscript 10.02.1・qpdf 11.9.0": PARAGRAPH_UBUNTU_2404,
+};
+
 // 監査役が見ないファイル（ファイル → 理由）。独立した実装が、決まった時間の内に読めないもの。実装者の答えによらず、
 // 監査役が独立した実装の様子だけで決める（壊れた・悪意ある入力で止まることは tests/robustness で見る）。
 export const CORPUS_SKIP: Readonly<Record<string, string>> = {
