@@ -27,6 +27,12 @@ export function judge(o: Outcome, record: Readonly<Record<string, string>>): str
   return known === `不一致:${o.reason}` ? null : `要件を満たさない（${o.reason}${known ? `。記録は ${known}` : ""}）`;
 }
 
+/** 出力に載せる詳しさ：長ければ、初め（何が違うか）と終わり（［］の中の、どこをどう直したか）を残す */
+const brief = (detail: string, n: number) => {
+  const d = detail.replace(/\s+/gu, " ");
+  return d.length <= n ? d : `${d.slice(0, n - 300)} … ${d.slice(-300)}`;
+};
+
 interface Kind {
   readonly title: string;
   readonly audit: (file: string, seed: number) => Promise<Outcome>;
@@ -52,9 +58,9 @@ function corpusShard(kind: Kind, shard: number, shards: number): void {
         counts[o.status] = (counts[o.status] ?? 0) + 1;
         if (kind.counted?.test(o)) counts[kind.counted.label] = (counts[kind.counted.label] ?? 0) + 1;
         if (process.env.AUDIT_CORPUS_REPORT) appendFileSync(process.env.AUDIT_CORPUS_REPORT, `${JSON.stringify({ ...o, ms: Math.round(performance.now() - t0) })}\n`);
-        if (o.status === "断った" || o.status === "不一致") lines.push(`  ${JSON.stringify(f)}: ${JSON.stringify(`${o.status}:${o.reason}`)}, // ${o.detail.replace(/\s+/gu, " ").slice(0, 400)}`);
+        if (o.status === "断った" || o.status === "不一致") lines.push(`  ${JSON.stringify(f)}: ${JSON.stringify(`${o.status}:${o.reason}`)}, // ${brief(o.detail, 400)}`);
         const why = judge(o, record);
-        if (why) bad.push(`${f}：${why} ${o.detail.slice(0, 300)}`);
+        if (why) bad.push(`${f}：${why} ${brief(o.detail, 600)}`);
       }
       // 監査役が記録を作る・直すための出力（この版で、満たさなかったファイル）
       console.log(`${kind.title}の記録（${shard + 1}/${shards}・${tools}）：${JSON.stringify(counts)}\n${lines.join("\n")}`);
