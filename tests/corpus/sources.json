@@ -1,0 +1,7 @@
+{
+  "pdfjs": {
+    "repo": "https://github.com/mozilla/pdf.js",
+    "commit": "4234a4e84296aa3087cb011784bdc37db53c2a4a",
+    "note": "pdf.js のテスト用PDF（test/pdfs/*.pdf）とパスワードの載った test/test_manifest.json。run.sh が取る（このリポジトリには入れない）。実装者の gate と同じ版にしてある（同じ公開PDF群で判定するため）。版を上げるときは、監査役が known.ts を作り直す。"
+  }
+}

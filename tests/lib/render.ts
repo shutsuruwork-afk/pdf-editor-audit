@@ -21,6 +21,8 @@ export interface Renderer {
   readonly name: string;
   /** 全ページを描く。password は開くためのパスワード */
   render(file: string, dpi: number, password?: string): Promise<Raster[]>;
+  /** 1ページ（1 から）だけを描く（実在のPDFのコーパス：tests/corpus） */
+  renderPage(file: string, page: number, dpi: number, password?: string): Promise<Raster>;
   version(): string;
 }
 
@@ -68,20 +70,27 @@ class RenderServer {
       if (line === "@@audit ok") w.resolve();
       else w.reject(new Error(`${this.args.join(" ")}: ${line.slice(8)}`));
     });
-    child.on("exit", (code) => {
-      this.child = null;
-      for (const w of this.waiting.splice(0)) w.reject(new Error(`${this.args.join(" ")} が止まった（${code}）: ${this.stderr}`));
-    });
+    let stopped = false;
+    const stop = (why: string) => {
+      if (stopped) return;
+      stopped = true;
+      if (this.child === child) this.child = null;
+      for (const w of this.waiting.splice(0)) w.reject(new Error(`${this.args.join(" ")} が止まった（${why}）: ${this.stderr}`));
+    };
+    child.on("exit", (code, signal) => stop(String(code ?? signal)));
+    child.on("error", (e) => stop(e.message));
+    // 描画系が落ちた直後に頼みを書くと EPIPE になる。答えは exit・error の側で返す
+    child.stdin.on("error", () => {});
     child.unref();
     process.once("exit", () => child.kill());
     return child;
   }
-  request(file: string, outdir: string, dpi: number, password?: string): Promise<void> {
+  request(file: string, outdir: string, dpi: number, password?: string, page?: number): Promise<void> {
     this.child ??= this.start();
     const child = this.child;
     return new Promise((resolve, reject) => {
       this.waiting.push({ resolve, reject });
-      child.stdin.write(`${JSON.stringify({ file, outdir, dpi, password: password ?? null })}\n`);
+      child.stdin.write(`${JSON.stringify({ file, outdir, dpi, password: password ?? null, page: page ?? null })}\n`);
     });
   }
 }
@@ -126,6 +135,13 @@ function readPages(dir: string): Raster[] {
   return files.map(({ f }) => readPpm(new Uint8Array(readFileSync(join(dir, f)))));
 }
 
+/** dir に描いた1ページ（ちょうど1つでなければ失敗） */
+function onePage(dir: string, what: string): Raster {
+  const pages = readPages(dir);
+  if (pages.length !== 1) throw new Error(`${what}：1ページを描いたはずが ${pages.length} ページ`);
+  return pages[0]!;
+}
+
 async function withDir<T>(f: (dir: string) => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "audit-render-"));
   try {
@@ -143,6 +159,11 @@ export const poppler: Renderer = {
       await runAsync("pdftoppm", ["-cropbox", "-r", String(dpi), ...(password !== undefined ? ["-upw", password] : []), file, join(dir, "page")]);
       return readPages(dir);
     }),
+  renderPage: (file, page, dpi, password) =>
+    withDir(async (dir) => {
+      await runAsync("pdftoppm", ["-cropbox", "-r", String(dpi), "-f", String(page), "-l", String(page), ...(password !== undefined ? ["-upw", password] : []), file, join(dir, "page")]);
+      return onePage(dir, "poppler");
+    }),
 };
 
 export const mupdf: Renderer = {
@@ -153,31 +174,38 @@ export const mupdf: Renderer = {
       await runAsync("mutool", ["draw", "-q", "-r", String(dpi), "-c", "rgb", ...(password !== undefined ? ["-p", password] : []), "-o", join(dir, "page-%d.pnm"), file]);
       return readPages(dir);
     }),
+  renderPage: (file, page, dpi, password) =>
+    withDir(async (dir) => {
+      await runAsync("mutool", ["draw", "-q", "-r", String(dpi), "-c", "rgb", ...(password !== undefined ? ["-p", password] : []), "-o", join(dir, "page-%d.pnm"), file, String(page)]);
+      return onePage(dir, "MuPDF");
+    }),
 };
 
 export const ghostscript: Renderer = {
   name: "Ghostscript",
   version: () => `Ghostscript ${run("gs", ["--version"]).trim()}`,
-  render: (file, dpi, password) =>
-    withDir(async (dir) => {
-      await runAsync("gs", [
-        "-q",
-        "-dSAFER",
-        "-dBATCH",
-        "-dNOPAUSE",
-        "-sDEVICE=ppmraw",
-        `-r${dpi}`,
-        "-dUseCropBox",
-        "-dPrinted=false", // 画面に表示するときの注釈・画像の扱い（ビューアと同じ）
-        "-dTextAlphaBits=4",
-        "-dGraphicsAlphaBits=4",
-        ...(password !== undefined ? [`-sPDFPassword=${password}`] : []),
-        `-sOutputFile=${join(dir, "page-%d.ppm")}`,
-        file,
-      ]);
-      return readPages(dir);
-    }),
+  render: (file, dpi, password) => withDir(async (dir) => (await runAsync("gs", gsArgs(file, dir, dpi, password)), readPages(dir))),
+  renderPage: (file, page, dpi, password) =>
+    withDir(async (dir) => (await runAsync("gs", [`-dFirstPage=${page}`, `-dLastPage=${page}`, ...gsArgs(file, dir, dpi, password)]), onePage(dir, "Ghostscript"))),
 };
+
+function gsArgs(file: string, dir: string, dpi: number, password?: string): string[] {
+  return [
+    "-q",
+    "-dSAFER",
+    "-dBATCH",
+    "-dNOPAUSE",
+    "-sDEVICE=ppmraw",
+    `-r${dpi}`,
+    "-dUseCropBox",
+    "-dPrinted=false", // 画面に表示するときの注釈・画像の扱い（ビューアと同じ）
+    "-dTextAlphaBits=4",
+    "-dGraphicsAlphaBits=4",
+    ...(password !== undefined ? [`-sPDFPassword=${password}`] : []),
+    `-sOutputFile=${join(dir, "page-%d.ppm")}`,
+    file,
+  ];
+}
 
 export const pdfjs: Renderer = {
   name: "pdf.js（Firefox）",
@@ -189,6 +217,11 @@ export const pdfjs: Renderer = {
     withDir(async (dir) => {
       await pdfjsServer.request(file, dir, dpi, password);
       return readPages(dir);
+    }),
+  renderPage: (file, page, dpi, password) =>
+    withDir(async (dir) => {
+      await pdfjsServer.request(file, dir, dpi, password, page);
+      return onePage(dir, "pdf.js");
     }),
 };
 const pdfjsServer = new RenderServer(() => process.execPath, [join(here, "pdfjs.mjs"), "--serve"]);
@@ -207,6 +240,11 @@ export const pdfium: Renderer = {
     withDir(async (dir) => {
       await pdfiumServer.request(file, dir, dpi, password);
       return readPages(dir);
+    }),
+  renderPage: (file, page, dpi, password) =>
+    withDir(async (dir) => {
+      await pdfiumServer.request(file, dir, dpi, password, page);
+      return onePage(dir, "PDFium");
     }),
 };
 const pdfiumServer = new RenderServer(python, ["-I", join(here, "pdfium.py"), "--serve"]);

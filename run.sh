@@ -88,10 +88,30 @@ if [ -f "$TARGET/pnpm-lock.yaml" ]; then
   pnpm install --dir "$TARGET" --frozen-lockfile --silent
 fi
 
+# 実在のPDF（根拠4）：pdf.js のテスト用PDF。版は tests/corpus/sources.json で固定する（このリポジトリには入れない）
+CORPUS_DIR="$AUDIT_DIR/.tmp/corpus/pdfjs"
+CORPUS_REPO="$(node -p 'require("./tests/corpus/sources.json").pdfjs.repo')"
+CORPUS_COMMIT="$(node -p 'require("./tests/corpus/sources.json").pdfjs.commit')"
+if [ "$(git -C "$CORPUS_DIR" rev-parse HEAD 2>/dev/null)" != "$CORPUS_COMMIT" ]; then
+  rm -rf "$CORPUS_DIR"
+  mkdir -p "$CORPUS_DIR"
+  git -C "$CORPUS_DIR" init -q
+  git -C "$CORPUS_DIR" remote add origin "$CORPUS_REPO"
+  git -C "$CORPUS_DIR" sparse-checkout set --no-cone 'test/pdfs/*.pdf' 'test/test_manifest.json'
+  for i in 1 2 3 4; do
+    git -C "$CORPUS_DIR" fetch -q --depth 1 --filter=blob:none origin "$CORPUS_COMMIT" && break
+    [ "$i" -eq 4 ] && { echo "実在のPDF（$CORPUS_REPO $CORPUS_COMMIT）を取れない" >&2; exit 2; }
+    sleep $((i * 10))
+  done
+  git -C "$CORPUS_DIR" -c advice.detachedHead=false checkout -q FETCH_HEAD
+fi
+export AUDIT_CORPUS="$CORPUS_DIR"
+
 # --- 実行 ---------------------------------------------------------------------
 echo "監査役: $(git -C "$AUDIT_DIR" rev-parse --short HEAD 2>/dev/null || echo '?')"
 echo "監査対象: $TARGET ($(git -C "$TARGET" rev-parse --short HEAD 2>/dev/null || echo '?'))"
 echo "Node $(node -v) / $(qpdf --version | head -1) / $(pdftotext -v 2>&1 | head -1)"
+echo "実在のPDF: pdf.js $CORPUS_COMMIT（$(ls "$CORPUS_DIR/test/pdfs" | grep -c '\.pdf$') 本）"
 echo "mutool $(mutool -v 2>&1 | sed -E 's/.*version //' | head -1) / Ghostscript $(gs --version) / pdf.js $(node -p 'require("pdfjs-dist/package.json").version') / $("$AUDIT_PYTHON" -c 'import pypdfium2.version as v; print("PDFium", v.PDFIUM_INFO)') / Playwright $(node -p 'require("playwright/package.json").version')"
 
 # 1. 時間を測らない検査（並列に回す）
