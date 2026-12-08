@@ -15,6 +15,11 @@
       "commit": "50f589d73ee99c56135b6876aa975fb148ee0794",
       "date": "2026-12-09",
       "note": "pdf-editor 50f589d（#2 の直し）：reflow-1.tsv の1行（issue17730 の飾り 10/8→11/8、字と動いた飾りが1つ増えた）と documents-reflow-0.tsv の2行（右寄せの1行を終わりぞろえと読み、行の中の編集になった：組み直した数 7→6・fixed 3→2）。要件 2-4（寄せのまま）に沿う変更で、悪くなった行はない"
+    },
+    {
+      "commit": "bf870d00aa530a82153c0ae37a41ac4f6ce8b6ae",
+      "date": "2026-12-09",
+      "note": "pdf-editor#19（bf870d0）：対象の文書に arXiv の CC BY 4.0 の論文7つを足す（documents.json に7行、documents-edit-0・documents-pdfjs-0・documents-reflow-0.tsv に7行ずつ）。足しただけで、既存の行は変わらない（検査が広がる）。版を固定し sha256 で確かめて取る"
     }
   ],
   "files": {
@@ -82,17 +87,21 @@
       "4c17f8d35ad9d38b2c0e6f63ac6ac7390ded68a43bf079d9ec3de8478b9c0864"
     ],
     "packages/core/test/corpus/documents-edit-0.tsv": [
-      "37aa170dd8fe622b13660bc7b196d367b7befb0d374ab822588c3c9aea1f72ef"
+      "37aa170dd8fe622b13660bc7b196d367b7befb0d374ab822588c3c9aea1f72ef",
+      "6d0954ed134cc25a90d6552d1c15165c96e19b6321f39205126685b0347a3764"
     ],
     "packages/core/test/corpus/documents-pdfjs-0.tsv": [
-      "8de5c3145253a9b90d264fcaf1ef34d4dd82db2b49416e9312581ffe1fb89bb4"
+      "8de5c3145253a9b90d264fcaf1ef34d4dd82db2b49416e9312581ffe1fb89bb4",
+      "bdee3a91839159da3c62364e04381dfb9dbf55d25ef28c7fffe7e40c34a38ac5"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
       "e855b0581c5a9d516f7d761b1555dbfb9960ad8a5ebf96c0b770e7487eab9b8c",
-      "adb3d4ddef7ea9a70172f053047b833a3f091c03078d3af4f11a0b457979a3b4"
+      "adb3d4ddef7ea9a70172f053047b833a3f091c03078d3af4f11a0b457979a3b4",
+      "79acc454a61eb05acdf36ab7d7750ec042603efb28bf1592d84dc912fb615667"
     ],
     "packages/core/test/corpus/documents.json": [
-      "20de8182b61ee4c4f5726436a698d4503e5f3dea90bf16d8185b4bc3e63ae7e6"
+      "20de8182b61ee4c4f5726436a698d4503e5f3dea90bf16d8185b4bc3e63ae7e6",
+      "f889be2faf9a96b147ddf7c587c088caf10bea1311b6918a665e7cf91d772aab"
     ],
     "packages/core/test/corpus/layout-reading.tsv": [
       "6f8d84cd594d975baaaf589167d52214d1123ae9bc1cccd2bb14d5ddef1e7005"
