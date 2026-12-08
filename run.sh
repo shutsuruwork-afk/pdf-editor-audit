@@ -20,7 +20,8 @@ as_root() {
   if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
 }
 
-# 準備の段ごとに、時刻を出す（どこで止まったかが分かるように）。ネットワークを使う段は時間を限る（止まらずに失敗する）
+# 準備の段ごとに、時刻を出す（どこで止まったかが分かるように）。ネットワークを使う段は時間を限る（止まらずに失敗する）。
+# apt は GitHub の機械で20分かかったことがある（2026-12-09）ので、30分まで待つ
 step() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 # --- 外部ツールの準備 ---------------------------------------------------------
@@ -55,8 +56,8 @@ python3 -c "import ensurepip, venv" >/dev/null 2>&1 || missing+=(python3-venv)
 command -v prlimit >/dev/null 2>&1 || missing+=(util-linux)  # 描画系・読み手のメモリを限る（tests/lib/render.ts）
 if [ ${#missing[@]} -gt 0 ]; then
   step "apt：${missing[*]}"
-  as_root timeout 900 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 update -qq
-  as_root env DEBIAN_FRONTEND=noninteractive timeout 900 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
+  as_root timeout 1800 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 update -qq
+  as_root env DEBIAN_FRONTEND=noninteractive timeout 1800 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
 fi
 
 # qpdf の JSON v2 出力を使うので 11 以上。版による出力の違いは tests/lib/qpdf.ts で仕様に基づいて揃える。
