@@ -37,10 +37,16 @@ function run(cmd: string, args: string[]): string {
   }
 }
 
-/** 外の道具を1回動かす（終わるまで待つ。ほかの描画と同時に動ける） */
+/**
+ * 描画系1つが使ってよいメモリ（3 GiB）。実在のPDF（tests/corpus）には、描くのに十数 GB を使うものがあり、並べて回す
+ * 機械（GitHub の 16 GB）が止まる。超えたら、その描画は失敗にする（元を描けなければ、その描画系では比べない）。
+ */
+export const MEMORY_LIMIT = 3 * 2 ** 30;
+
+/** 外の道具を1回動かす（終わるまで待つ。ほかの描画と同時に動ける）。アドレス空間を MEMORY_LIMIT までにする */
 function runAsync(cmd: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { encoding: "utf8", maxBuffer: 64 << 20 }, (e, stdout, stderr) => {
+    execFile("prlimit", [`--as=${MEMORY_LIMIT}`, "--", cmd, ...args], { encoding: "utf8", maxBuffer: 64 << 20 }, (e, stdout, stderr) => {
       if (e) reject(new Error(`${cmd} ${args.join(" ")} が失敗（${(e as { code?: unknown }).code ?? e.message}）: ${stderr}${stdout}`));
       else resolve();
     });
@@ -88,10 +94,19 @@ class RenderServer {
   request(file: string, outdir: string, dpi: number, password?: string, page?: number): Promise<void> {
     this.child ??= this.start();
     const child = this.child;
-    return new Promise((resolve, reject) => {
+    // 描いているあいだ、プロセスのメモリ（VmRSS）が MEMORY_LIMIT を超えたら止める（答えは exit の側で、失敗として返る）
+    const watch = setInterval(() => {
+      try {
+        const kb = Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${child.pid}/status`, "utf8"))?.[1] ?? 0);
+        if (kb * 1024 > MEMORY_LIMIT) child.kill("SIGKILL");
+      } catch {
+        // 止まったプロセスは見ない
+      }
+    }, 100);
+    return new Promise<void>((resolve, reject) => {
       this.waiting.push({ resolve, reject });
       child.stdin.write(`${JSON.stringify({ file, outdir, dpi, password: password ?? null, page: page ?? null })}\n`);
-    });
+    }).finally(() => clearInterval(watch));
   }
 }
 

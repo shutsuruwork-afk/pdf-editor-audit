@@ -1,7 +1,10 @@
 // 実在のPDFのコーパスの監査（tests/corpus）で、要件を満たさないファイルの記録（ファイル → "断った:理由" か "不一致:理由"）。
-// 監査役が AUDIT_CORPUS_REPORT の出力から作る。満たすようになったものは、そのまま合格する（監査役が毎回ここから外す）。
-// 2026-12-08：pdf-editor 13f702a で作った（満たす 380・対象外 693・断った 37・不一致 5）。
-export const CORPUS_KNOWN: Readonly<Record<string, string>> = {
+// 独立した実装の版（toolVersions()：MuPDF・poppler・Ghostscript・qpdf）ごとに持つ（選ぶ語と読み方・描き方が版で変わる）。
+// 監査役が、テストの出力の「記録」（または AUDIT_CORPUS_REPORT）から作る。満たすようになったものは、そのまま合格する
+// （監査役が毎回ここから外す）。記録のない版では、テストは失敗し、その版の記録を出力に書く。
+
+// ubuntu-24.04（gate の機械）。2026-12-08：pdf-editor 13f702a で作った（満たす 380・対象外 693・断った 37・不一致 5）。
+const UBUNTU_2404: Readonly<Record<string, string>> = {
   // 不一致（pdf-editor に audit の issue で知らせたもの）
   // pdf-editor#12：2字を入れ替えるだけで、行が分かれ、ほかの行が送られる
   "issue12399_reduced.pdf": "不一致:1-3 字",
@@ -52,6 +55,10 @@ export const CORPUS_KNOWN: Readonly<Record<string, string>> = {
   "perf_text_type3_bitmap.pdf": "断った:行がない",
   "perf_text_type3_vector.pdf": "断った:行がない",
   "rotated.pdf": "断った:行がない",
+};
+
+export const CORPUS_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "MuPDF 1.23.10・poppler 24.02.0・Ghostscript 10.02.1・qpdf 11.9.0": UBUNTU_2404,
 };
 
 // 監査役が見ないファイル（ファイル → 理由）。独立した実装が、決まった時間の内に読めないもの。実装者の答えによらず、

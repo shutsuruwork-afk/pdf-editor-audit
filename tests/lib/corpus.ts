@@ -23,14 +23,14 @@
 //      qpdf --check の判定が元より悪くならない
 //      1-2 取り消せるだけ取り消して保存したものは、そのページの描画が、5つの描画系で元と1画素も違わない
 // 結果は「満たす」「対象外（監査役が直す語を選べない）」「断った（実装者が直さなかった）」「不一致（要件を満たさない）」。
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lineText, type DocumentEditor, type EditableLine } from "@pdf-editor/core";
 import { openForEdit, stopAt } from "./editing";
-import { difference, RENDERERS, type PixelBox, type Raster, type Renderer } from "./render";
+import { difference, MEMORY_LIMIT, RENDERERS, type PixelBox, type Raster, type Renderer } from "./render";
 import { fixedRandom, rng } from "./util";
 
 /** pdf.js のテスト用PDF（run.sh が tests/corpus/sources.json の版で取る） */
@@ -85,9 +85,14 @@ const unescape = (s: string) =>
     e[0] === "#" ? String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ({ lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" } as Record<string, string>)[e]!,
   );
 
+/**
+ * 独立した実装を1回動かす。メモリは描画系と同じく MEMORY_LIMIT まで（MuPDF の trace には、十数 GB を使うファイルがある）：
+ * node（pdf.js）は JS のヒープを、ほかはアドレス空間を限る。
+ */
 function exec(cmd: string, args: string[], timeout = 120_000): Promise<string> {
+  const [c, a] = cmd === process.execPath ? [cmd, [`--max-old-space-size=${MEMORY_LIMIT / 2 ** 20}`, ...args]] : ["prlimit", [`--as=${MEMORY_LIMIT}`, "--", cmd, ...args]];
   return new Promise((ok, fail) =>
-    execFile(cmd, args, { encoding: "utf8", maxBuffer: 256 << 20, timeout }, (e, out, err) => (e ? fail(new Error(`${cmd}: ${(e as { code?: unknown }).code ?? e.message} ${String(err).slice(0, 300)}`)) : ok(out))),
+    execFile(c, a, { encoding: "utf8", maxBuffer: 256 << 20, timeout }, (e, out, err) => (e ? fail(new Error(`${cmd}: ${(e as { code?: unknown }).code ?? e.message} ${String(err).slice(0, 300)}`)) : ok(out))),
   );
 }
 
@@ -435,7 +440,13 @@ export async function auditFile(file: string, seed: number): Promise<Outcome> {
     if (badness(q1) > badness(q0)) return bad("qpdf", `qpdf --check：元 ${q0}、直したもの ${q1}`);
 
     // 1-3 字・2-1・2-2：MuPDF の字
-    const traced1 = await traceGlyphs(after, page + 1, password);
+    // 元を読めた独立した実装が、直したものを読めなければ不一致
+    let traced1: DeviceGlyph[];
+    try {
+      traced1 = await traceGlyphs(after, page + 1, password);
+    } catch (e) {
+      return bad("2-1 MuPDF", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
+    }
     const sig = (g: DeviceGlyph) => `${g.kind}|${g.font}|${g.color}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}|${g.y.toFixed(2)}|${g.size.toFixed(3)}`;
     const before = new Map<string, number>();
     for (const g of chosen!.traced) before.set(sig(g), (before.get(sig(g)) ?? 0) + 1);
@@ -455,7 +466,18 @@ export async function auditFile(file: string, seed: number): Promise<Outcome> {
       return bad("1-3 字", `直した行の外で ${stray.length} 字が変わった（y=${ys}。初め：${JSON.stringify(stray[0])}）`);
     }
 
-    const [items1, words1] = await Promise.all([pdfjsItems(after, page + 1, password), popplerWords(after, page + 1, password)]);
+    let items1: PdfjsItem[];
+    let words1: PopplerWord[];
+    try {
+      items1 = await pdfjsItems(after, page + 1, password);
+    } catch (e) {
+      return bad("2-1 pdf.js", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
+    }
+    try {
+      words1 = await popplerWords(after, page + 1, password);
+    } catch (e) {
+      return bad("2-1 pdftotext", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
+    }
     for (const q of plans) {
       // 読む範囲：元の行の字の範囲（1字重ねる分と、字の縁を含めて広げる）。隣の段の字は入れない
       const range = { ...q.line, x0: q.line.x0 - 0.5 * q.line.size, x1: q.line.x1 + 1.5 * q.line.size };
@@ -510,4 +532,16 @@ export function corpusSource(): { repo: string; commit: string } {
   return JSON.parse(readFileSync(fileURLToPath(new URL("../corpus/sources.json", import.meta.url)), "utf8")).pdfjs;
 }
 
-export { execFileSync };
+/**
+ * 判定に使う独立した実装のうち、OS から入れるもの（MuPDF・poppler・Ghostscript・qpdf）の版。選ぶ語と読み方・描き方が
+ * 版で変わるので、既知の記録（tests/corpus/known.ts）は、この版ごとに持つ（pdf.js・PDFium は lockfile で固定）。
+ */
+export function toolVersions(): string {
+  // mutool -v・pdftotext -v は版を標準エラーに書く
+  const v = (cmd: string, arg: string, re: RegExp) => {
+    const r = spawnSync(cmd, [arg], { encoding: "utf8" });
+    return re.exec(`${r.stdout}${r.stderr}`)?.[1] ?? "?";
+  };
+  const n = /([0-9]+(?:\.[0-9]+)+)/;
+  return `MuPDF ${v("mutool", "-v", n)}・poppler ${v("pdftotext", "-v", n)}・Ghostscript ${v("gs", "--version", n)}・qpdf ${v("qpdf", "--version", n)}`;
+}
