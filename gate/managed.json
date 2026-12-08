@@ -5,6 +5,16 @@
       "commit": "f3b3145168f857c25308714741639fcf8529e940",
       "date": "2026-12-09",
       "note": "f3b3145：pdf.js のコーパスの編集の表のテスト3本（edit-corpus-1〜3）と表（edit-0〜2.tsv）を、監査の tests/corpus に置き換えて管理から外す"
+    },
+    {
+      "commit": "d7879c7f907336666ad13635440fa025d95e972f",
+      "date": "2026-12-09",
+      "note": "pdf-editor#16（d7879c7）：#12 の直しで reflow-0〜2.tsv の 25 行が変わる。送った数・送れなかった理由の数の増減と、組めた数・飾りの数が増えた行。悪くなった行はない。監査の段落の検査（tests/corpus の段落）を 50f589d で回し、main と同じ（不一致は増えず、bug1795263 が満たすに）"
+    },
+    {
+      "commit": "50f589d73ee99c56135b6876aa975fb148ee0794",
+      "date": "2026-12-09",
+      "note": "pdf-editor 50f589d（#2 の直し）：reflow-1.tsv の1行（issue17730 の飾り 10/8→11/8、字と動いた飾りが1つ増えた）と documents-reflow-0.tsv の2行（右寄せの1行を終わりぞろえと読み、行の中の編集になった：組み直した数 7→6・fixed 3→2）。要件 2-4（寄せのまま）に沿う変更で、悪くなった行はない"
     }
   ],
   "files": {
@@ -78,7 +88,8 @@
       "8de5c3145253a9b90d264fcaf1ef34d4dd82db2b49416e9312581ffe1fb89bb4"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "e855b0581c5a9d516f7d761b1555dbfb9960ad8a5ebf96c0b770e7487eab9b8c"
+      "e855b0581c5a9d516f7d761b1555dbfb9960ad8a5ebf96c0b770e7487eab9b8c",
+      "adb3d4ddef7ea9a70172f053047b833a3f091c03078d3af4f11a0b457979a3b4"
     ],
     "packages/core/test/corpus/documents.json": [
       "20de8182b61ee4c4f5726436a698d4503e5f3dea90bf16d8185b4bc3e63ae7e6"
@@ -174,13 +185,17 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "461e37a0e8e269ff809236632be7e4e396500cc1ba82c3f7e00d2a0a75d45bb5"
+      "461e37a0e8e269ff809236632be7e4e396500cc1ba82c3f7e00d2a0a75d45bb5",
+      "68f3bfad57640172d6937541f108fc0b5b79c88676e8d16584c9ccfbab1c7f32"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "86dd38ba6277fea03c9dbb8774a6d2e9b3b0c1ec1e8ce21beb81a23f8c737a2f"
+      "86dd38ba6277fea03c9dbb8774a6d2e9b3b0c1ec1e8ce21beb81a23f8c737a2f",
+      "818abf08bd32f3da5bc2c90f26f641a82aa26f6f890465a380b8847fb769f77f",
+      "5ef755a3a1175a88ee52c058699ae8944761210efd131b672dcf5e98f0174ff4"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "6adc55f3a7b774de58386d9c133ebc46b66d0a154f6c5fd657dafc1f48c1d541"
+      "6adc55f3a7b774de58386d9c133ebc46b66d0a154f6c5fd657dafc1f48c1d541",
+      "ac11447a8c73fcfa738cf9849bb9e609960cff74e874f0fcbd33700919672caa"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"
