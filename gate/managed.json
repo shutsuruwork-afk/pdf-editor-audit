@@ -4,7 +4,7 @@
     {
       "commit": "f3b3145168f857c25308714741639fcf8529e940",
       "date": "2026-12-09",
-      "note": "f3b3145：#7〜#11 が main に入った。足された gate のテスト6本を管理に入れる（PDFium の突き合わせ・官公庁の文書の読み取りと直し・和文の似た書体・同梱の書体の部分集合）"
+      "note": "f3b3145：pdf.js のコーパスの編集の表のテスト3本（edit-corpus-1〜3）と表（edit-0〜2.tsv）を、監査の tests/corpus に置き換えて管理から外す"
     }
   ],
   "files": {
@@ -82,15 +82,6 @@
     ],
     "packages/core/test/corpus/documents.json": [
       "20de8182b61ee4c4f5726436a698d4503e5f3dea90bf16d8185b4bc3e63ae7e6"
-    ],
-    "packages/core/test/corpus/edit-0.tsv": [
-      "9caf3d3fdd97fe08ffadb0a7170414f658d7268e62e016fc76a9f0d30a0ba256"
-    ],
-    "packages/core/test/corpus/edit-1.tsv": [
-      "2556c75483da2cc526324a25a0a28186b34832cbf64859f38d318c137c662663"
-    ],
-    "packages/core/test/corpus/edit-2.tsv": [
-      "480ec13efc93ddae8cbf7c5b96a996a28f9b5a3acbfb0dcda82ef9b7585180ec"
     ],
     "packages/core/test/corpus/layout-reading.tsv": [
       "6f8d84cd594d975baaaf589167d52214d1123ae9bc1cccd2bb14d5ddef1e7005"
@@ -235,15 +226,6 @@
     ],
     "packages/core/test/documents.external.gate.test.ts": [
       "72f7b18ae3d617a8bd0ddbf7a5fba717c00cb0e871799ec063acdaf76f967865"
-    ],
-    "packages/core/test/edit-corpus-1.external.gate.test.ts": [
-      "ce246a1abdcf81bf0d30dba79b462f807989aba07266caa1dd69674fea7bac4e"
-    ],
-    "packages/core/test/edit-corpus-2.external.gate.test.ts": [
-      "9a88109e1c7a7ecdd16305e552bd8811242f136695f06f770b2b663ce86e88b3"
-    ],
-    "packages/core/test/edit-corpus-3.external.gate.test.ts": [
-      "1ab273dc7727f2b4dcda9413249ae529bf23bb812814ea9a010170fe62245f40"
     ],
     "packages/core/test/fixtures/aes-128-annotate-only.pdf": [
       "09daf2987514ef1bc872cbf177f709ade88be31093c8eb1405c5d168af4313d4"
@@ -475,6 +457,14 @@
   },
   "left": {
     "apps/web/test/comfort.gate.test.ts": "実装者自身の快適さの測定（予算は実装者が決める）。要件は監査の条件4（tests/comfort）で確かめる",
-    "apps/web/test/edit.gate.test.ts": "実装者が自分の機能（その場での書き換え）を確かめるテスト。要件は監査の条件2・4で確かめる"
+    "apps/web/test/edit.gate.test.ts": "実装者が自分の機能（その場での書き換え）を確かめるテスト。要件は監査の条件2・4で確かめる",
+    "packages/core/test/edit-corpus-1.external.gate.test.ts": "実在のPDF（pdf.js のコーパス）の行の中の編集は、監査の tests/corpus が要件（1-2・1-3・2-1・2-2）と独立した実装で判定する（2026-12-09、表 edit-N.tsv の置き換え。#6 の C）",
+    "packages/core/test/edit-corpus-2.external.gate.test.ts": "実在のPDF（pdf.js のコーパス）の行の中の編集は、監査の tests/corpus が要件（1-2・1-3・2-1・2-2）と独立した実装で判定する（2026-12-09、表 edit-N.tsv の置き換え。#6 の C）",
+    "packages/core/test/edit-corpus-3.external.gate.test.ts": "実在のPDF（pdf.js のコーパス）の行の中の編集は、監査の tests/corpus が要件（1-2・1-3・2-1・2-2）と独立した実装で判定する（2026-12-09、表 edit-N.tsv の置き換え。#6 の C）"
+  },
+  "released": {
+    "packages/core/test/corpus/edit-0.tsv": "pdf.js のコーパスの編集の表。読むのは edit-corpus-1〜3（left）だけ（helpers/edit-corpus.ts の set.baseline(\"edit\", n)。対象の文書の表は documents-edit-0.tsv）。監査の tests/corpus が置き換える",
+    "packages/core/test/corpus/edit-1.tsv": "pdf.js のコーパスの編集の表。読むのは edit-corpus-1〜3（left）だけ（helpers/edit-corpus.ts の set.baseline(\"edit\", n)。対象の文書の表は documents-edit-0.tsv）。監査の tests/corpus が置き換える",
+    "packages/core/test/corpus/edit-2.tsv": "pdf.js のコーパスの編集の表。読むのは edit-corpus-1〜3（left）だけ（helpers/edit-corpus.ts の set.baseline(\"edit\", n)。対象の文書の表は documents-edit-0.tsv）。監査の tests/corpus が置き換える"
   }
 }

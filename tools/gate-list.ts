@@ -2,9 +2,9 @@
 //
 //   node tools/gate-list.ts <pdf-editor>
 //       一覧と今の状態の違い（承認どおりでないもの・規則で新たに入るもの・足された gate のテスト）を出す。何も書かない。
-//   node tools/gate-list.ts <pdf-editor> --write "<メモ>" [--manage <テスト>]... [--leave <テスト> "<理由>"]...
+//   node tools/gate-list.ts <pdf-editor> --write "<メモ>" [--manage <テスト>]... [--leave <テスト> "<理由>"]... [--release <ファイル> "<理由>"]...
 //       その版の状態を、そのまま承認した一覧にする（前の指紋は残さない）。--manage で gate のテストを管理に入れ、
-//       --leave で管理しないと決める。
+//       --leave で管理しないと決める。--release で、共通の補助の型が拾うが left のテストだけが読むファイルを外す。
 //   node tools/gate-list.ts <pdf-editor> --add "<メモ>"
 //       その版（main に入る前のブランチなど）の、管理下のファイルの指紋を、今の一覧に足して承認する（新しいファイルは
 //       管理に入れない）。main に入ったら --write で整理する。
@@ -21,15 +21,18 @@ let mode: "--write" | "--add" | undefined;
 let note = "";
 const manage: string[] = [];
 const leave: Record<string, string> = {};
+const release: Record<string, string> = {};
 while (args.length) {
   const a = args.shift()!;
   if (a === "--write" || a === "--add") [mode, note] = [a, args.shift() ?? ""];
   else if (a === "--manage") manage.push(args.shift()!);
   else if (a === "--leave") leave[args.shift()!] = args.shift()!;
+  else if (a === "--release") release[args.shift()!] = args.shift()!;
   else throw new Error(`知らない引数：${a}`);
 }
-if (!targetArg || (mode && !note) || (!mode && (manage.length || Object.keys(leave).length)) || (mode === "--add" && (manage.length || Object.keys(leave).length))) {
-  console.error('使い方: node tools/gate-list.ts <pdf-editor> [--write "<メモ>" [--manage <テスト>]... [--leave <テスト> "<理由>"]... | --add "<メモ>"]');
+const decided = manage.length + Object.keys(leave).length + Object.keys(release).length;
+if (!targetArg || (mode && !note) || (mode !== "--write" && decided)) {
+  console.error('使い方: node tools/gate-list.ts <pdf-editor> [--write "<メモ>" [--manage <テスト>]... [--leave <テスト> "<理由>"]... [--release <ファイル> "<理由>"]... | --add "<メモ>"]');
   process.exit(2);
 }
 const target = resolve(targetArg);
@@ -38,7 +41,8 @@ const manifest = readManifest();
 const left: Record<string, string> = { ...manifest.left, ...leave };
 for (const t of manage) delete left[t];
 const tests = [...new Set([...managedTests(manifest), ...manage])].filter((t) => !(t in leave));
-const c = candidates(target, tests, Object.keys(left));
+const released: Record<string, string> = { ...(manifest.released ?? {}), ...release };
+const c = candidates(target, tests, Object.keys(left), Object.keys(released));
 
 const managed = new Set(Object.keys(manifest.files));
 const fresh = [...c.files, ...c.absent].filter((f) => !managed.has(f));
@@ -77,6 +81,7 @@ if (mode) {
     files: sort(files),
     scripts: sort(scripts),
     left: sort(left),
+    released: sort(released),
   };
   writeFileSync(MANIFEST, `${JSON.stringify(out, null, 2)}\n`);
   console.log(`\n${MANIFEST} を更新した（${mode}：${Object.keys(out.files).length} ファイル・scripts ${Object.keys(out.scripts).length} 個・管理しない ${Object.keys(out.left).length} 本）`);

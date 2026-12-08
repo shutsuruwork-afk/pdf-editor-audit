@@ -41,6 +41,10 @@ export interface Manifest {
   scripts: Record<string, string[]>;
   // 管理しないと決めた gate のテスト → 理由
   left: Record<string, string>;
+  // 規則（"dir/${…}" の dir の中身）では候補に入るが、管理しないと決めたファイル → 理由。共通の補助の型（例：
+  // `../corpus/${kind}-${shard}.tsv`）が拾う基準表のうち、left のテストだけが読むもの。管理するテストの中身は
+  // 承認なしに変えられないので、それが新たにこれを読むことはない（読むように変えるには承認が要る）
+  released?: Record<string, string>;
 }
 
 export const readManifest = (): Manifest => JSON.parse(readFileSync(MANIFEST, "utf8")) as Manifest;
@@ -134,17 +138,18 @@ export interface Candidates {
  *   テストと、そこから相対パスでたどれるファイル（import・new URL(…, import.meta.url)・"dir/${…}" の dir の中身。
  *   src/ の下＝製品のコード、検査される側は入れない）、gate の仕組み、package.json の scripts。
  */
-export function candidates(target: string, tests: string[], left: string[]): Candidates {
+export function candidates(target: string, tests: string[], left: string[], released: string[] = []): Candidates {
   const all = tracked(target);
   const files = new Set(all);
   const picked = new Set<string>(tests.filter((t) => files.has(t)));
   const queue = [...picked];
+  const freed = new Set(released);
   while (queue.length) {
     const f = queue.shift()!;
     if (!CODE.test(f)) continue;
     const text = readFileSync(join(target, f), "utf8");
     const take = (hit: string | undefined) => {
-      if (!hit || isProduct(hit) || picked.has(hit) || hit.endsWith(".md")) return;
+      if (!hit || isProduct(hit) || picked.has(hit) || freed.has(hit) || hit.endsWith(".md")) return;
       picked.add(hit);
       queue.push(hit);
     };
