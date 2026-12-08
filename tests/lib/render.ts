@@ -42,11 +42,13 @@ function run(cmd: string, args: string[]): string {
  * 機械（GitHub の 16 GB）が止まる。超えたら、その描画は失敗にする（元を描けなければ、その描画系では比べない）。
  */
 export const MEMORY_LIMIT = 3 * 2 ** 30;
+/** 描画系1つが1回の描画に使ってよい時間。超えたら止めて、その描画は失敗にする（終わらない描画で監査が止まらないように） */
+export const RENDER_TIMEOUT = 180_000;
 
 /** 外の道具を1回動かす（終わるまで待つ。ほかの描画と同時に動ける）。アドレス空間を MEMORY_LIMIT までにする */
 function runAsync(cmd: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    execFile("prlimit", [`--as=${MEMORY_LIMIT}`, "--", cmd, ...args], { encoding: "utf8", maxBuffer: 64 << 20 }, (e, stdout, stderr) => {
+    execFile("prlimit", [`--as=${MEMORY_LIMIT}`, "--", cmd, ...args], { encoding: "utf8", maxBuffer: 64 << 20, timeout: RENDER_TIMEOUT, killSignal: "SIGKILL" }, (e, stdout, stderr) => {
       if (e) reject(new Error(`${cmd} ${args.join(" ")} が失敗（${(e as { code?: unknown }).code ?? e.message}）: ${stderr}${stdout}`));
       else resolve();
     });
@@ -95,10 +97,12 @@ class RenderServer {
     this.child ??= this.start();
     const child = this.child;
     // 描いているあいだ、プロセスのメモリ（VmRSS）が MEMORY_LIMIT を超えたら止める（答えは exit の側で、失敗として返る）
+    // RENDER_TIMEOUT を過ぎても答えがなければ止める
+    const since = Date.now();
     const watch = setInterval(() => {
       try {
         const kb = Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${child.pid}/status`, "utf8"))?.[1] ?? 0);
-        if (kb * 1024 > MEMORY_LIMIT) child.kill("SIGKILL");
+        if (kb * 1024 > MEMORY_LIMIT || Date.now() - since > RENDER_TIMEOUT) child.kill("SIGKILL");
       } catch {
         // 止まったプロセスは見ない
       }

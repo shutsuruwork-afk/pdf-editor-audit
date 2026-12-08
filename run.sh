@@ -20,6 +20,9 @@ as_root() {
   if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
 }
 
+# 準備の段ごとに、時刻を出す（どこで止まったかが分かるように）。ネットワークを使う段は時間を限る（止まらずに失敗する）
+step() { echo "== $(date -u +%H:%M:%S) $*"; }
+
 # --- 外部ツールの準備 ---------------------------------------------------------
 # Node.js（22 以上）
 if ! command -v node >/dev/null 2>&1; then
@@ -33,7 +36,8 @@ fi
 
 # pnpm（監査役のリポジトリの packageManager に合わせる）
 if ! command -v pnpm >/dev/null 2>&1; then
-  npm install -g "pnpm@10.28.0" >/dev/null
+  step "pnpm を入れる"
+  timeout 600 npm install -g "pnpm@10.28.0" >/dev/null
 fi
 
 # 独立した実装との突き合わせに使う道具（ない場合は入れる。入らなければ不合格）
@@ -50,8 +54,9 @@ command -v gs >/dev/null 2>&1 || missing+=(ghostscript)
 python3 -c "import ensurepip, venv" >/dev/null 2>&1 || missing+=(python3-venv)
 command -v prlimit >/dev/null 2>&1 || missing+=(util-linux)  # 描画系・読み手のメモリを限る（tests/lib/render.ts）
 if [ ${#missing[@]} -gt 0 ]; then
-  as_root apt-get update -qq
-  as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
+  step "apt：${missing[*]}"
+  as_root timeout 900 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 update -qq
+  as_root env DEBIAN_FRONTEND=noninteractive timeout 900 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
 fi
 
 # qpdf の JSON v2 出力を使うので 11 以上。版による出力の違いは tests/lib/qpdf.ts で仕様に基づいて揃える。
@@ -62,7 +67,8 @@ fi
 
 # 監査テスト自身の依存（実装者の node_modules は使わない）。
 # 監査役が pdf-editor の中に置かれても、その workspace に取り込まれないよう --ignore-workspace を付ける。
-pnpm install --dir "$AUDIT_DIR" --ignore-workspace --frozen-lockfile --silent
+step "監査役の依存"
+timeout 900 pnpm install --dir "$AUDIT_DIR" --ignore-workspace --frozen-lockfile --silent
 VITEST="$AUDIT_DIR/node_modules/.bin/vitest"
 if [ ! -x "$VITEST" ]; then
   echo "監査役の vitest が入っていない: $VITEST" >&2
@@ -74,19 +80,22 @@ VENV="$AUDIT_DIR/.tmp/venv"
 if [ ! -x "$VENV/bin/python" ]; then
   python3 -m venv "$VENV"
 fi
-"$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --require-hashes -r "$AUDIT_DIR/python-requirements.txt"
+step "PDFium"
+timeout 600 "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --require-hashes -r "$AUDIT_DIR/python-requirements.txt"
 export AUDIT_PYTHON="$VENV/bin/python"
 
 # 画面（apps/web）を開くブラウザ：監査役の lockfile の Playwright に合う Chromium（なければ入れる）
 cd "$AUDIT_DIR"
 if ! node -e 'const p=require("playwright").chromium.executablePath(); process.exit(require("fs").existsSync(p)?0:1)' 2>/dev/null; then
-  "$AUDIT_DIR/node_modules/.bin/playwright" install chromium
-  as_root env "PATH=$PATH" "$AUDIT_DIR/node_modules/.bin/playwright" install-deps chromium
+  step "Chromium"
+  timeout 900 "$AUDIT_DIR/node_modules/.bin/playwright" install chromium
+  as_root env "PATH=$PATH" timeout 900 "$AUDIT_DIR/node_modules/.bin/playwright" install-deps chromium
 fi
 
 # 監査対象の依存（画面を組み立てるのに要る。lockfile どおり）
 if [ -f "$TARGET/pnpm-lock.yaml" ]; then
-  pnpm install --dir "$TARGET" --frozen-lockfile --silent
+  step "監査対象の依存"
+  timeout 900 pnpm install --dir "$TARGET" --frozen-lockfile --silent
 fi
 
 # 実在のPDF（根拠4）：pdf.js のテスト用PDF。版は tests/corpus/sources.json で固定する（このリポジトリには入れない）
@@ -100,11 +109,12 @@ if [ "$(git -C "$CORPUS_DIR" rev-parse HEAD 2>/dev/null)" != "$CORPUS_COMMIT" ];
   git -C "$CORPUS_DIR" remote add origin "$CORPUS_REPO"
   git -C "$CORPUS_DIR" sparse-checkout set --no-cone 'test/pdfs/*.pdf' 'test/test_manifest.json'
   for i in 1 2 3 4; do
-    git -C "$CORPUS_DIR" fetch -q --depth 1 --filter=blob:none origin "$CORPUS_COMMIT" && break
+    step "実在のPDFを取る（$i 回目）"
+    timeout 600 git -C "$CORPUS_DIR" fetch -q --depth 1 --filter=blob:none origin "$CORPUS_COMMIT" && break
     [ "$i" -eq 4 ] && { echo "実在のPDF（$CORPUS_REPO $CORPUS_COMMIT）を取れない" >&2; exit 2; }
     sleep $((i * 10))
   done
-  git -C "$CORPUS_DIR" -c advice.detachedHead=false checkout -q FETCH_HEAD
+  timeout 900 git -C "$CORPUS_DIR" -c advice.detachedHead=false checkout -q FETCH_HEAD
 fi
 export AUDIT_CORPUS="$CORPUS_DIR"
 

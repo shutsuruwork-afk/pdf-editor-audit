@@ -116,6 +116,8 @@ jobs:
     if: needs.pick.outputs.sha != ''
     # 実装者の gate と同じ版の Ubuntu（コーパスの基準は道具の版に依存する）
     runs-on: ubuntu-24.04
+    # ふだんは 30〜40 分。終わらない検査で main への入口が何時間も止まらないように
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: audit }
