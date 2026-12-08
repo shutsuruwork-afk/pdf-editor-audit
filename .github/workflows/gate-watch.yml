@@ -1,16 +1,26 @@
-# gate を起こす見張り。
+# gate を起こし、監査役を起こす見張り。
 #
-# なぜ要るか：gate.yml の5分おきの起動（schedule）が、このリポジトリでは GitHub から一度も来なかった
-# （2026-12-08 の 22:15〜00:02 UTC。workflow の無効→有効、cron の書き換えでも来ない）。GitHub の schedule は
-# 遅れる・落ちることがあると GitHub 自身が書いている。main への唯一の入口が来るかどうか分からない起動に頼ると、
-# 実装者の変更が止まる。そこで、この見張りが1分おきに pdf-editor の promote/** を見て、gate.yml が動いて
-# いなければ dispatch する（dry_run=false。何を確かめ、main を進めるかは、すべて gate.yml が決める）。
+# 1. gate を起こす：gate.yml の5分おきの起動（schedule）が、このリポジトリでは来ないことがある（2026-12-08 の
+#    22:15〜08:37 UTC に一度も来なかった。GitHub の schedule は遅れる・落ちることがあると GitHub 自身が書いている）。
+#    main への唯一の入口が来るかどうか分からない起動に頼ると、実装者の変更が止まる。そこで1分おきに pdf-editor の
+#    promote/** を見て、gate.yml が動いていなければ dispatch する（dry_run=false。何を確かめ、main を進めるかは、
+#    すべて gate.yml が決める）。
+# 2. 監査役を起こす（2026-12-08 ユーザー：承認待ちで実装者を止めない。監査役が数十分以内に判断する）：pdf-editor の
+#    `audit` の issue・コメント（監査役自身の書き込み `<!-- 監査役 -->` は除く）と、gate が監査役の持ち分（管理下の
+#    一覧の確かめ・監査テスト）で落ちたことを、受付の PR（INBOX）にコメントする。監査役のセッションはその PR を
+#    見ていて、コメントで起きる。
 #
 # 1つの実行は6時間までなので、5時間40分で自分を dispatch し直して見張りを続ける（concurrency で常に1つ）。
+# 引き継ぎの間に来た書き込みも落とさないよう、「どこまで知らせたか」は受付の PR の最後の見張りのコメントの時刻から読む。
 # 鎖が切れたときは、6時間おきの schedule（来れば）と、監査役の毎日の監査で立て直す。
 name: gate-watch
 on:
   workflow_dispatch:
+    inputs:
+      since:
+        description: "知らせた所（例 2026-12-08T13:00:00Z）。空なら、受付の PR の見張りの最後のコメントの時刻"
+        type: string
+        default: ""
   schedule:
     - cron: "23 */6 * * *"
 concurrency:
@@ -19,6 +29,11 @@ concurrency:
 permissions:
   actions: write
   contents: read
+  issues: write
+  pull-requests: write
+env:
+  TARGET: shutsuruwork-afk/pdf-editor
+  INBOX: "1"
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -27,18 +42,26 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          SINCE: ${{ inputs.since }}
         run: |
           set -uo pipefail
           end=$(( $(date +%s) + 340 * 60 ))
           last=0
+          # どこまで知らせたか：受付の PR の、見張りの最後のコメントの時刻（なければ今）
+          since=$(gh api "repos/$REPO/issues/$INBOX/comments?per_page=100" \
+                    --jq '[.[] | select(.user.login == "github-actions[bot]") | .created_at] | max // empty' 2>/dev/null) || since=""
+          [ -n "$since" ] || since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          if [[ "${SINCE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then since=$SINCE; fi
+          echo "知らせた所：$since"
           while [ "$(date +%s)" -lt "$end" ]; do
-            # promote/** があるか（pdf-editor は公開。名前の検査は gate.yml の pick がする）
-            n=$(gh api 'repos/shutsuruwork-afk/pdf-editor/branches?per_page=100' \
+            # ---- 1. gate を起こす ----
+            n=$(gh api "repos/$TARGET/branches?per_page=100" \
                   --jq '[.[] | select(.name | startswith("promote/"))] | length' 2>/dev/null) || n=""
             # gate.yml が動いている・待っているか（3時間より前から始まらないままのものは数えない）
-            since=$(date -u -d '-3 hours' +%Y-%m-%dT%H:%M:%SZ)
+            old=$(date -u -d '-3 hours' +%Y-%m-%dT%H:%M:%SZ)
             busy=$(gh api "repos/$REPO/actions/workflows/gate.yml/runs?per_page=20" \
-                  --jq "[.workflow_runs[] | select(.status != \"completed\" and .created_at > \"$since\")] | length" 2>/dev/null) || busy=""
+                  --jq "[.workflow_runs[] | select(.status != \"completed\" and .created_at > \"$old\")] | length" 2>/dev/null) || busy=""
             now=$(date +%s)
             # 落ちてもブランチが残る（鍵が通らない等）ときに回し続けないよう、dispatch は10分に1回まで
             if [ "${n:-0}" -gt 0 ] && [ "$busy" = "0" ] && [ $(( now - last )) -ge 600 ]; then
@@ -49,6 +72,43 @@ jobs:
               else
                 echo "$(date -u +%H:%M:%S) gate を起こせなかった（次の回にもう一度）" >&2
               fi
+            fi
+
+            # ---- 2. 監査役を起こす ----
+            stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            lines=""; ok=1
+            # audit の issue（番号の一覧）と、新しく立ったもの
+            audit=$(gh api "repos/$TARGET/issues?labels=audit&state=all&per_page=100" \
+                      --jq '[.[] | select(.pull_request == null)]' 2>/dev/null) || { audit=""; ok=0; }
+            if [ -n "$audit" ]; then
+              new=$(jq -r --arg s "$since" '.[] | select(.created_at > $s and ((.body // "") | contains("<!-- 監査役 -->") | not))
+                      | "- 新しい issue：[#\(.number) \(.title)](\(.html_url))"' <<<"$audit")
+              nums=$(jq -c '[.[].number]' <<<"$audit")
+              # audit の issue へのコメント（監査役自身のものは除く）
+              com=$(set -o pipefail; gh api "repos/$TARGET/issues/comments?since=$since&per_page=100" 2>/dev/null \
+                    | jq -r --arg s "$since" --argjson nums "$nums" '.[]
+                      | select(.created_at > $s and (.body | contains("<!-- 監査役 -->") | not))
+                      | select((.issue_url | split("/") | last | tonumber) as $n | $nums | index($n))
+                      | "- コメント：[#\(.issue_url | split("/") | last)](\(.html_url))"') || { com=""; ok=0; }
+              lines=$(printf '%s\n%s\n' "$new" "$com" | sed '/^$/d')
+            fi
+            # gate が監査役の持ち分で落ちた（管理下の一覧の確かめ・監査テスト）
+            failed=$(gh api "repos/$REPO/actions/workflows/gate.yml/runs?status=completed&per_page=10" \
+                          --jq ".workflow_runs[] | select(.conclusion == \"failure\" and .updated_at > \"$since\") | .id" 2>/dev/null) || { failed=""; ok=0; }
+            for id in $failed; do
+              step=$(gh api "repos/$REPO/actions/runs/$id/jobs" \
+                       --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name] | join("・")' 2>/dev/null) || step=""
+              case "$step" in *管理下*|*監査テスト*) lines=$(printf '%s\n- gate が「%s」で落ちた：%s/%s/actions/runs/%s\n' "$lines" "$step" "$SERVER" "$REPO" "$id" | sed '/^$/d') ;; esac
+            done
+            # 読めなかった回は、知らせた所を進めない（次の回に、同じ所からもう一度読む）
+            if [ "$ok" = 1 ] && [ -n "$lines" ]; then
+              body=$(printf '監査役へ：新しい書き込みがあります（%s まで）。\n\n%s\n' "$stamp" "$lines")
+              if gh api -X POST "repos/$REPO/issues/$INBOX/comments" -f body="$body" >/dev/null; then
+                echo "$(date -u +%H:%M:%S) 監査役に知らせた"; echo "$lines"
+                since=$stamp
+              fi
+            elif [ "$ok" = 1 ]; then
+              since=$stamp
             fi
             sleep 60
           done
