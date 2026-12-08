@@ -57,8 +57,58 @@ const UBUNTU_2404: Readonly<Record<string, string>> = {
   "rotated.pdf": "断った:行がない",
 };
 
+// ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
+const UBUNTU_LATEST: Readonly<Record<string, string>> = {
+  // 不一致
+  "bug1795263.pdf": "不一致:1-2 poppler（pdftoppm）", // pdf-editor#13
+  "issue11740_reduced.pdf": "不一致:2-1 pdftotext", // poppler 26.01 でだけ起きる。監査役が調べている（2026-12-09）
+  "issue12399_reduced.pdf": "不一致:1-3 字", // pdf-editor#12
+  "issue18823.pdf": "不一致:2-1 MuPDF", // pdf-editor#13
+  "openoffice.pdf": "不一致:1-3 字", // pdf-editor#12
+  "perf_text_labels.pdf": "不一致:2-1 pdftotext", // poppler 26.01 でだけ起きる。監査役が調べている（2026-12-09）
+  "tracemonkey_annotation_on_page_8.pdf": "不一致:1-3 字", // pdf-editor#12
+  // 断った
+  "PDFJS-9279-reduced.pdf": "断った:例外 EditError",
+  "bug1815476.pdf": "断った:例外 EditError",
+  "bug2013793.pdf": "断った:行がない",
+  "bug864847.pdf": "断った:例外 EditError",
+  "cidfont_cmap_overflow.pdf": "断った:例外 EditError",
+  "issue10519_reduced.pdf": "断った:直さない",
+  "issue11697_reduced.pdf": "断った:例外 EditError",
+  "issue13147.pdf": "断った:例外 EditError",
+  "issue14627.pdf": "断った:例外 EditError",
+  "issue15893_reduced.pdf": "断った:例外 EditError",
+  "issue17215.pdf": "断った:例外 EditError",
+  "issue17671.pdf": "断った:直さない",
+  "issue18032.pdf": "断った:例外 EditError",
+  "issue18099_reduced.pdf": "断った:行がない",
+  "issue21579.pdf": "断った:例外 EditError",
+  "issue2391-2.pdf": "断った:行がない",
+  "issue2948.pdf": "断った:行がない",
+  "issue4304.pdf": "断った:例外 EditError",
+  "issue5010.pdf": "断った:例外 EditError",
+  "issue5501.pdf": "断った:行がない",
+  "issue5701.pdf": "断った:直さない",
+  "issue5801.pdf": "断った:行がない",
+  "issue6410.pdf": "断った:例外 EditError",
+  "issue7439.pdf": "断った:例外 EditError",
+  "issue7598.pdf": "断った:例外 EditError",
+  "issue7901.pdf": "断った:例外 EditError",
+  "issue8570.pdf": "断った:直さない",
+  "issue918.pdf": "断った:行がない",
+  "issue9949.pdf": "断った:行がない",
+  "issue9972-1.pdf": "断った:例外 EditError",
+  "nonembedded_type1_tounicode.pdf": "断った:例外 EditError",
+  "perf_text_type3_bitmap.pdf": "断った:行がない",
+  "perf_text_type3_vector.pdf": "断った:行がない",
+  "prefilled_f1040.pdf": "断った:例外 EditError",
+  "rotated.pdf": "断った:行がない",
+  "zero_descent.pdf": "断った:例外 EditError",
+};
+
 export const CORPUS_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "MuPDF 1.23.10・poppler 24.02.0・Ghostscript 10.02.1・qpdf 11.9.0": UBUNTU_2404,
+  "MuPDF 1.27.0・poppler 26.01.0・Ghostscript 10.06.0・qpdf 12.3.2": UBUNTU_LATEST,
 };
 
 // 監査役が見ないファイル（ファイル → 理由）。独立した実装が、決まった時間の内に読めないもの。実装者の答えによらず、
