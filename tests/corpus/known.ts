@@ -112,13 +112,38 @@ export const CORPUS_KNOWN: Readonly<Record<string, Readonly<Record<string, strin
 };
 
 // 段落の組み直し（tests/lib/paragraph.ts）の記録。行の中の編集と同じく、道具の版ごと。
-// ubuntu-24.04（gate の機械）。2026-12-09：pdf-editor f3b3145 で作った（満たす 348・対象外 693・断った 69・不一致 4）。
+// ubuntu-24.04（gate の機械）。2026-12-09：pdf-editor f3b3145 で作った（満たす 328・対象外 689・断った 69・不一致 28）。
 const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   // 不一致（pdf-editor に audit の issue で知らせたもの）
   // pdf-editor#17：段落に語を足すと、行が折り返されずに段の外へはみ出し、隣の段に重なる
   "bug1873345.pdf": "不一致:2-6 段の幅",
   "perf_text_cff.pdf": "不一致:2-6 段の幅",
   "perf_text_standard14.pdf": "不一致:2-6 段の幅",
+  // pdf-editor#18：打った語を消して元の文字列に戻しても、段落が元の組みに戻らない
+  "bug1868759.pdf": "不一致:2-6 消して戻る",
+  "bug1885505.pdf": "不一致:2-6 消して戻る",
+  "canvas.pdf": "不一致:2-6 消して戻る",
+  "comments.pdf": "不一致:2-6 消して戻る",
+  "file_pdfjs_test.pdf": "不一致:2-6 消して戻る",
+  "highlights.pdf": "不一致:2-6 消して戻る",
+  "issue12337.pdf": "不一致:2-6 消して戻る",
+  "issue13201.pdf": "不一致:2-6 消して戻る",
+  "issue15012.pdf": "不一致:2-6 消して戻る",
+  "issue17730.pdf": "不一致:2-6 消して戻る",
+  "issue18911.pdf": "不一致:2-6 消して戻る",
+  "issue1905.pdf": "不一致:2-6 消して戻る",
+  "issue6132.pdf": "不一致:2-6 消して戻る",
+  "issue7014.pdf": "不一致:2-6 消して戻る",
+  "pdkids.pdf": "不一致:2-6 消して戻る",
+  "perf_text_cid_truetype.pdf": "不一致:2-6 消して戻る",
+  "perf_text_type1.pdf": "不一致:2-6 消して戻る",
+  "pr12564.pdf": "不一致:2-6 消して戻る",
+  "tracemonkey.pdf": "不一致:2-6 消して戻る",
+  "tracemonkey_a11y.pdf": "不一致:2-6 消して戻る",
+  "tracemonkey_annotation_on_page_8.pdf": "不一致:2-6 消して戻る",
+  "tracemonkey_freetext.pdf": "不一致:2-6 消して戻る",
+  "tracemonkey_with_annotations.pdf": "不一致:2-6 消して戻る",
+  "tracemonkey_with_editable_annotations.pdf": "不一致:2-6 消して戻る",
   // pdf-editor#13：読み手が直して読むPDFに追記で保存すると、取り消しても元に戻らない
   "bug1795263.pdf": "不一致:広く：1-2 poppler（pdftoppm）",
   // 断った（実装者が直さなかったもの。直せるようになれば、そのまま合格する）

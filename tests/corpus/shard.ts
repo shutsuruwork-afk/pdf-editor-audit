@@ -32,7 +32,7 @@ interface Kind {
   readonly audit: (file: string, seed: number) => Promise<Outcome>;
   readonly known: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly minSatisfied: number;
-  /** 満たしたもののうち、数えて下限を見るもの（検査が空回りしていないこと） */
+  /** 判定の深さ：数えて下限を見るもの（検査が空回りしていないこと。満たす・満たさないによらない） */
   readonly counted?: { readonly label: string; readonly test: (o: Outcome) => boolean; readonly min: number };
 }
 
@@ -50,7 +50,7 @@ function corpusShard(kind: Kind, shard: number, shards: number): void {
         const t0 = performance.now();
         const o: Outcome = f in CORPUS_SKIP ? { file: f, status: "対象外", reason: "見ない", detail: CORPUS_SKIP[f]! } : await kind.audit(f, seedOf(f));
         counts[o.status] = (counts[o.status] ?? 0) + 1;
-        if (kind.counted && o.status === "満たす" && kind.counted.test(o)) counts[kind.counted.label] = (counts[kind.counted.label] ?? 0) + 1;
+        if (kind.counted?.test(o)) counts[kind.counted.label] = (counts[kind.counted.label] ?? 0) + 1;
         if (process.env.AUDIT_CORPUS_REPORT) appendFileSync(process.env.AUDIT_CORPUS_REPORT, `${JSON.stringify({ ...o, ms: Math.round(performance.now() - t0) })}\n`);
         if (o.status === "断った" || o.status === "不一致") lines.push(`  ${JSON.stringify(f)}: ${JSON.stringify(`${o.status}:${o.reason}`)}, // ${o.detail.replace(/\s+/gu, " ").slice(0, 400)}`);
         const why = judge(o, record);
@@ -72,8 +72,8 @@ export function editShard(shard: number, shards: number): void {
 }
 
 /**
- * 段落の組み直し（tests/lib/paragraph.ts）。満たすものの下限は、2026-12-09 に記録を作ったとき shard ごとに 70〜96（うち
- * 監査役が段落を見つけて組みまで判定したもの 6〜9）。その最少のおよそ半分
+ * 段落の組み直し（tests/lib/paragraph.ts）。2026-12-09 に記録を作ったとき、shard ごとに、満たすものが 67〜93、監査役が
+ * 段落を見つけて組みまで判定したもの（満たす・不一致・送り）が 9〜13。下限は、その最少のおよそ半分
  */
 export function paragraphShard(shard: number, shards: number): void {
   corpusShard(
@@ -82,7 +82,11 @@ export function paragraphShard(shard: number, shards: number): void {
       audit: auditParagraph,
       known: PARAGRAPH_KNOWN,
       minSatisfied: 35,
-      counted: { label: "組みまで判定", test: (o) => !o.detail.startsWith("（広く）"), min: 3 },
+      counted: {
+        label: "組みまで判定",
+        test: (o) => (o.status === "満たす" && !o.detail.startsWith("（広く）")) || (o.status === "不一致" && !o.reason.startsWith("広く")) || o.reason === "送り",
+        min: 4,
+      },
     },
     shard,
     shards,

@@ -26,11 +26,13 @@
 //     1-3 字：MuPDF の字のうち、段落の帯の外のものは、何も変わらない
 //     1-3 画素：5つの描画系で、段落の帯の外が、元と1画素も違わない
 //   行の数が変わるとき（後ろを送る・上げる）：段落より上の字・画素が変わらないことだけ見て、ほかは「対象外（送り）」
+//   2-6 組みは直したあとの文字列で決まる：足す語を1字ずつ（返るキャレットの位置に）打っても、ページの見える字の組みは
+//       まとめて入れたときと同じ。足す語だけを打って、打った所を選んで消すと、ページの見える字の組みは元と同じ
 //   qpdf --check の判定が元より悪くならない
 //   1-2 取り消せるだけ取り消して保存したものは、そのページの描画が、5つの描画系で元と1画素も違わない
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lineText, type DocumentEditor } from "@pdf-editor/core";
+import { lineText, type DocumentEditor, type EditResult } from "@pdf-editor/core";
 import {
   badness,
   CORPUS,
@@ -435,14 +437,44 @@ function plan(p: Paragraph, random: () => number): Plan | null {
   return { paragraph: p, k, a, typed, expected };
 }
 
+/** 打ち方：まとめて入れる（batch）か、1字ずつ、前の編集の返すキャレットの位置に打つ（keys：画面で字を打つのと同じ） */
+type Typing = "batch" | "keys";
+const typedText = (q: Plan) => q.typed.map((w) => ` ${w}`).join("");
+/** 編集の答えが「直した」でなければ理由 */
+const notDone = (r: EditResult): string | null =>
+  !r.changed || r.rejected.length > 0 || r.refused ? `直さない ${JSON.stringify({ changed: r.changed, rejected: r.rejected, refused: r.refused }).slice(0, 300)}` : null;
+
+/** 語を足す所（1行目の a 番目の語の後ろ）。1. の行をまたいで消す編集では、1行目は変わらない（次の行の初めの語は残る） */
+function typingPlace(editor: DocumentEditor, page: number, q: Plan): Place | string {
+  const t = context(q.paragraph.words.flat(), q.a);
+  return locate(editor, page, t.before, t.after);
+}
+
+/** 打つ。直せなければ理由、直せば打ち終えたキャレットの位置 */
+function type(editor: DocumentEditor, page: number, at: Place, text: string, how: Typing): Place | string {
+  if (how === "batch") {
+    const r = editor.page(page).edit(at, at, text);
+    return notDone(r) ?? r.position ?? "キャレットの位置がない";
+  }
+  // 文書に書けない空白（空白の字のない書体の、語の後ろの空白など）は、文書を変えずに覚えられる（changed が false で、
+  // 断った字も理由もない）：キャレットは、同じ行の返った境目（index）
+  let pos = at;
+  for (const ch of text) {
+    const r = editor.page(page).edit(pos, pos, ch);
+    const held = !r.changed && r.rejected.length === 0 && !r.refused;
+    const no = held ? null : notDone(r);
+    if (no) return `1字ずつ打つと「${ch}」で${no}`;
+    const next = r.position ?? (held ? { line: pos.line, index: r.index } : null);
+    if (!next) return `1字ずつ打つと「${ch}」のあとキャレットの位置がない`;
+    pos = next;
+  }
+  return pos;
+}
+
 /** 段落を画面と同じ入口で直す。直せなければ理由（断った） */
-function perform(editor: DocumentEditor, page: number, q: Plan): string | null {
+function perform(editor: DocumentEditor, page: number, q: Plan, how: Typing = "batch"): string | null {
   const flat = q.paragraph.words.flat();
   const c = q.paragraph.words.slice(0, q.k + 1).reduce((m, ws) => m + ws.length, 0) - 1; // k 行目の終わりの語
-  const edit = (from: Place, to: Place, text: string): string | null => {
-    const r = editor.page(page).edit(from, to, text);
-    return !r.changed || r.rejected.length > 0 || r.refused ? `直さない ${JSON.stringify({ changed: r.changed, rejected: r.rejected, refused: r.refused }).slice(0, 300)}` : null;
-  };
   // 1. 行をまたいで消す
   const s = context(flat, c);
   const e = context(flat, c + 1);
@@ -450,13 +482,41 @@ function perform(editor: DocumentEditor, page: number, q: Plan): string | null {
   const to = locate(editor, page, e.before, e.after);
   if (typeof from === "string") return from;
   if (typeof to === "string") return to;
-  const r1 = edit(from, to, "");
+  const r1 = notDone(editor.page(page).edit(from, to, ""));
   if (r1) return r1;
-  // 2. 語を足す（1行目は、1. で変わらない：次の行の初めの語は残る）
-  const t = context(flat, q.a);
-  const at = locate(editor, page, t.before, t.after);
+  // 2. 語を足す
+  const at = typingPlace(editor, page, q);
   if (typeof at === "string") return at;
-  return edit(at, at, q.typed.map((w) => ` ${w}`).join(""));
+  const r2 = type(editor, page, at, typedText(q), how);
+  return typeof r2 === "string" ? r2 : null;
+}
+
+/**
+ * ページの見える字（空白でない字）の組みが同じか：字ごとに、書体・字・大きさが同じで、位置が 0.05pt の内のものが
+ * 1つずつ対になる。違えば、対にならなかった初めの字。0.05pt は、書き戻すときの数の丸めと、trace の桁（0.01pt）を
+ * 見込んだもの（72 dpi で 1/20 画素。行の切れ目・語の位置・語の間の違いは、これより大きい）
+ */
+function sameGlyphs(a: readonly DeviceGlyph[], b: readonly DeviceGlyph[]): string | null {
+  const key = (g: DeviceGlyph) => `${style(g)}|${g.glyph}|${g.unicode}`;
+  const seen = (gs: readonly DeviceGlyph[]) => {
+    const m = new Map<string, DeviceGlyph[]>();
+    for (const g of gs) if (g.unicode.trim() !== "") m.set(key(g), [...(m.get(key(g)) ?? []), g]);
+    return m;
+  };
+  const [ma, mb] = [seen(a), seen(b)];
+  const show = (g: DeviceGlyph, side: string) => `${side}の ${JSON.stringify(g.unicode)}（${g.x.toFixed(2)}, ${g.y.toFixed(2)}）`;
+  for (const [k, xs] of ma) {
+    const ys = [...(mb.get(k) ?? [])];
+    for (const g of xs) {
+      const i = ys.findIndex((h) => Math.abs(h.x - g.x) < 0.05 && Math.abs(h.y - g.y) < 0.05);
+      if (i < 0) return show(g, "前");
+      ys.splice(i, 1);
+    }
+    if (ys.length > 0) return show(ys[0]!, "後");
+    mb.delete(k);
+  }
+  for (const ys of mb.values()) if (ys.length > 0) return show(ys[0]!, "後");
+  return null;
 }
 
 /** 直す前の文脈が、ページでちょうど1か所（段落の中に1つ、ほかの行にない）か */
@@ -753,6 +813,42 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
       const u = difference(a, c);
       if (u.pixels > 0) return bad(`1-2 ${r.name}`, `取り消したもので ${u.pixels} 画素が違う（${u.box?.join(",")}）`);
     }
+
+    // 2-6 組みは、直したあとの文字列で決まる（作者が初めからこう書いていたら、の組みは、打ち方によらない）：
+    //   打ち方：同じ編集で、足す語を1字ずつ（前の編集が返すキャレットの位置に）打っても、ページの見える字の組みは同じ
+    //   消して戻る：足す語だけを打ち、打った所を選んで消すと（文字列は元のまま）、ページの見える字の組みは元と同じ
+    const again = async (name: string, act: (editor: DocumentEditor) => string | null): Promise<DeviceGlyph[] | string> => {
+      const o2 = await openForEdit(data, password);
+      let why: string | null;
+      try {
+        why = act(o2.editor);
+      } catch (e) {
+        why = `例外 ${(e as Error).name}：${String((e as Error).message).slice(0, 200)}`;
+      }
+      if (why) return why;
+      const f = join(dir, `${name}.pdf`);
+      const bytes = o2.doc.save({ randomBytes: fixedRandom(41) });
+      writeFileSync(f, bytes);
+      if (keep) writeFileSync(join(keep, `${file}.${name}.pdf`), bytes);
+      return traceGlyphs(f, page + 1, password).catch((e: Error) => `MuPDF が読めない（${String(e.message).slice(0, 200)}）`);
+    };
+    const keys = await again("para-keys", (ed) => perform(ed, page, q, "keys"));
+    if (typeof keys === "string") return bad("2-6 打ち方", `1字ずつ打つと、まとめて入れたときと違う：${keys}`);
+    const k = sameGlyphs(traced1, keys);
+    if (k) return bad("2-6 打ち方", `1字ずつ打つと、まとめて入れたときと組みが違う（${k}）`);
+    const erased = await again("para-erased", (ed) => {
+      const at = typingPlace(ed, page, q);
+      if (typeof at === "string") return at;
+      const end = type(ed, page, at, typedText(q), "batch");
+      if (typeof end === "string") return end;
+      const t = context(p.words.flat(), q.a);
+      const from = locate(ed, page, t.before, squash(typedText(q)));
+      if (typeof from === "string") return from;
+      return notDone(ed.page(page).edit(from, end, ""));
+    });
+    if (typeof erased === "string") return bad("2-6 消して戻る", `打った語を消せない：${erased}`);
+    const e = sameGlyphs(chosen!.traced, erased);
+    if (e) return bad("2-6 消して戻る", `打った語を消すと、元の組みに戻らない（${e}）`);
     return moved ? out("対象外", "送り", `行の数が ${p.lines.length} から ${rows} に変わった（後ろを送る場面の読み方を決めてから見る）［${what}］`) : out("満たす", "", what);
   });
 }
