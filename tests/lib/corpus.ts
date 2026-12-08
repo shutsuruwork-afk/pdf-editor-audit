@@ -193,6 +193,25 @@ export async function qpdfCheck(file: string, password?: string): Promise<number
 /** qpdf の判定の悪さ（大きいほど悪い） */
 const badness = (code: number) => (code === 0 ? 0 : code === 3 ? 1 : 2);
 
+/** pdffonts（poppler）で、ページの書体のうち、ファイルに埋め込まれたもの（emb が yes）の名前 */
+export async function embeddedFonts(file: string, page: number, password?: string): Promise<Set<string>> {
+  const out = await exec("pdffonts", ["-f", String(page), "-l", String(page), ...(password !== undefined ? ["-upw", password] : []), file]);
+  const lines = out.split("\n");
+  const dashes = lines.findIndex((l) => /^-+( -+)+\s*$/.test(l));
+  if (dashes < 1) return new Set();
+  // 欄の範囲は、見出しの下の「---」の並びで決まる（名前に空白があっても切れない）
+  const cols: [number, number][] = [];
+  for (const m of lines[dashes]!.matchAll(/-+/g)) cols.push([m.index, m.index + m[0].length]);
+  const emb = lines[dashes - 1]!.indexOf("emb");
+  const ei = cols.findIndex(([a, b]) => emb >= a && emb < b);
+  const names = new Set<string>();
+  for (const l of lines.slice(dashes + 1)) {
+    if (l.trim() === "" || ei < 0) continue;
+    if (l.slice(cols[ei]![0], cols[ei]![1]).trim() === "yes") names.add(l.slice(cols[0]![0], cols[0]![1]).trim());
+  }
+  return names;
+}
+
 // ---- 行と語 ---------------------------------------------------------------------------------------------------
 
 /** MuPDF が描く字を、ベースライン・大きさ・字の間でまとめた行 */
@@ -501,9 +520,13 @@ export async function auditFile(file: string, seed: number): Promise<Outcome> {
 
     // 1-3 画素：直した行の帯の外は、5つの描画系で元と1画素も違わない。1-2：取り消したものは、ページ全体が元と同じ
     const s = CORPUS_DPI / 72;
+    // 埋め込まれていない書体の字は、描画系がその機械にある代わりの書体で描く（字の幅・位置が MuPDF と違い、機械でも
+    // 変わる）。そういう字のある行は、行の帯をページの幅いっぱいにとる（行の外＝上下の行は、同じく1画素も違わない）
+    const embedded = await embeddedFonts(path, page + 1, password).catch(() => new Set<string>());
     const except: PixelBox[] = plans.map((q) => {
       const xs = changed.filter((g) => near(g, q)).flatMap((g) => [g.x, g.x + g.adv]);
-      const [x0, y0, x1, y1] = band(q.line, Math.min(q.line.x0, ...xs), Math.max(q.line.x1, ...xs));
+      const wide = q.line.glyphs.some((g) => !embedded.has(g.font));
+      const [x0, y0, x1, y1] = band(q.line, wide ? -1e6 : Math.min(q.line.x0, ...xs), wide ? 1e6 : Math.max(q.line.x1, ...xs));
       return [Math.floor(x0 * s) - 2, Math.floor(y0 * s) - 2, Math.ceil(x1 * s) + 2, Math.ceil(y1 * s) + 2];
     });
     const renders = await Promise.all(
