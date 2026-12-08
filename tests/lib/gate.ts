@@ -155,7 +155,8 @@ export function candidates(target: string, tests: string[], left: string[]): Can
     // `fixtures/${name}`・`../corpus/edit-${shard}.tsv`：その dir の直下で、名前が前の部分で始まるファイルすべて
     for (const m of text.matchAll(/["'`]((?:\.{1,2}\/)*[\w.-]+(?:\/[\w.-]*)*)\$\{/g)) {
       if (!m[1]!.includes("/")) continue;
-      const prefix = normalize(join(dirname(f), m[1]!)) + (m[1]!.endsWith("/") ? "/" : "");
+      // join は終わりの "/" を残すので、いったん外してから付け直す（`../corpus/${kind}-…` が "corpus//" にならないように）
+      const prefix = normalize(join(dirname(f), m[1]!)).replace(/\/$/, "") + (m[1]!.endsWith("/") ? "/" : "");
       if (prefix.startsWith("..")) continue;
       const dir = prefix.slice(0, prefix.lastIndexOf("/") + 1);
       for (const g of all) if (g.startsWith(prefix) && !g.slice(dir.length).includes("/")) take(g);

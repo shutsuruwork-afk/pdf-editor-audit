@@ -6,7 +6,8 @@
 //       その版の状態を、そのまま承認した一覧にする（前の指紋は残さない）。--manage で gate のテストを管理に入れ、
 //       --leave で管理しないと決める。
 //   node tools/gate-list.ts <pdf-editor> --add "<メモ>"
-//       その版（main に入る前のブランチなど）の指紋を、今の一覧に足して承認する。main に入ったら --write で整理する。
+//       その版（main に入る前のブランチなど）の、管理下のファイルの指紋を、今の一覧に足して承認する（新しいファイルは
+//       管理に入れない）。main に入ったら --write で整理する。
 //
 // 更新する前に、違いの中身（git diff）を読んで、gate を弱めていないかを確かめること。
 import { execFileSync } from "node:child_process";
@@ -64,9 +65,11 @@ if (mode) {
     for (const [k, v] of Object.entries(manifest.files)) files[k] = [...v];
     for (const [k, v] of Object.entries(manifest.scripts)) scripts[k] = [...v];
   }
-  for (const f of c.files) files[f] = [...new Set([...(files[f] ?? []), sha256(join(target, f))])];
-  for (const f of c.absent) files[f] = [...new Set([...(files[f] ?? []), ABSENT])];
-  for (const [k, v] of Object.entries(c.scripts)) scripts[k] = [...new Set([...(scripts[k] ?? []), v])];
+  // --add は承認：管理下のファイルに、承認した版を足すだけ（新しいファイルを管理に入れるのは --write。main に入ったあとの版で）
+  const take = (f: string) => mode === "--write" || f in manifest.files;
+  for (const f of c.files) if (take(f)) files[f] = [...new Set([...(files[f] ?? []), sha256(join(target, f))])];
+  for (const f of c.absent) if (take(f)) files[f] = [...new Set([...(files[f] ?? []), ABSENT])];
+  for (const [k, v] of Object.entries(c.scripts)) if (mode === "--write" || k in manifest.scripts) scripts[k] = [...new Set([...(scripts[k] ?? []), v])];
   const sort = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
   const out: Manifest = {
     about: manifest.about,

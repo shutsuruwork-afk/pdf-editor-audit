@@ -5,6 +5,36 @@
       "commit": "73034c4b1d59c7b70cf67805cd0bd00279ef4dbb",
       "date": "2026-12-08",
       "note": "promote.yml を外す：main への入口が監査リポジトリの gate.yml に移った（2026-12-08）"
+    },
+    {
+      "commit": "511859c88e61b3d4aa9810c63a1a2a5c76b2317c",
+      "date": "2026-12-08",
+      "note": "pdf-editor#7：requirements.txt に pypdfium2（監査と同じ版とハッシュ）"
+    },
+    {
+      "commit": "aa140103f7fcba682b698c5f7cca912ac8f74c36",
+      "date": "2026-12-08",
+      "note": "pdf-editor#8：CMU の同梱（fonts.mts）・similar-corpus に書体名・similar.tsv 88 行と supplement-similar.tsv 16 行はすべて良くなった"
+    },
+    {
+      "commit": "95842a4aee718e22ae914d3c225a714260efbdf6",
+      "date": "2026-12-08",
+      "note": "pdf-editor#9：ライセンスで禁じた書体の行だけをロック。edit・reflow・supplement-similar の行は、前は丸ごとロックしていた3文書の検査が増えたもの"
+    },
+    {
+      "commit": "9035f3cb5f01870c7882d9edefe5b68eaf6502d2",
+      "date": "2026-12-08",
+      "note": "pdf-editor#10：対象の文書の集まり（CorpusSet）。pdf.js のコーパスへの検査・下限・基準表は変わらない。corpus.sh に documents.mts"
+    },
+    {
+      "commit": "91cc0d87ff6bd1bc57ae0a7dda208502557db5d7",
+      "date": "2026-12-08",
+      "note": "pdf-editor#11：和文の書体の同梱（fonts.mts。#8・#10 の上）"
+    },
+    {
+      "commit": "b49ef7d82e93763f354f2191f7ba4543bddac9ee",
+      "date": "2026-12-08",
+      "note": "pdf-editor#7〜#11 を重ねた形（supplement-similar.tsv は #8 と #9 の行を合わせたもの）"
     }
   ],
   "files": {
@@ -72,13 +102,15 @@
       "4c17f8d35ad9d38b2c0e6f63ac6ac7390ded68a43bf079d9ec3de8478b9c0864"
     ],
     "packages/core/test/corpus/edit-0.tsv": [
-      "70e16ed169ff904a409791055c9433d5398f0dde496645a7b9a36b31055e579c"
+      "70e16ed169ff904a409791055c9433d5398f0dde496645a7b9a36b31055e579c",
+      "9caf3d3fdd97fe08ffadb0a7170414f658d7268e62e016fc76a9f0d30a0ba256"
     ],
     "packages/core/test/corpus/edit-1.tsv": [
       "2556c75483da2cc526324a25a0a28186b34832cbf64859f38d318c137c662663"
     ],
     "packages/core/test/corpus/edit-2.tsv": [
-      "1196a292aded91d361cde6deab94dbcfb200fe63559ca1300ffc5dc653f0eada"
+      "1196a292aded91d361cde6deab94dbcfb200fe63559ca1300ffc5dc653f0eada",
+      "480ec13efc93ddae8cbf7c5b96a996a28f9b5a3acbfb0dcda82ef9b7585180ec"
     ],
     "packages/core/test/corpus/layout-reading.tsv": [
       "6f8d84cd594d975baaaf589167d52214d1123ae9bc1cccd2bb14d5ddef1e7005"
@@ -171,22 +203,28 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "9a67f38bd6a83ca98178e971691babdd9ee2efc2c6522188d08c1dadd1830257"
+      "9a67f38bd6a83ca98178e971691babdd9ee2efc2c6522188d08c1dadd1830257",
+      "461e37a0e8e269ff809236632be7e4e396500cc1ba82c3f7e00d2a0a75d45bb5"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
       "86dd38ba6277fea03c9dbb8774a6d2e9b3b0c1ec1e8ce21beb81a23f8c737a2f"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "a530c9948fef3b544cb853ee0b037b50553578b8653aaa05f793402f00ff68c5"
+      "a530c9948fef3b544cb853ee0b037b50553578b8653aaa05f793402f00ff68c5",
+      "6adc55f3a7b774de58386d9c133ebc46b66d0a154f6c5fd657dafc1f48c1d541"
     ],
     "packages/core/test/corpus/similar.tsv": [
-      "883fd98cc9e468e0a8acc56951bc9de8cc5d996c599dbfa8d0a56eb49e4f440e"
+      "883fd98cc9e468e0a8acc56951bc9de8cc5d996c599dbfa8d0a56eb49e4f440e",
+      "facbc94f3cbe79e51cce36c75103c946ca191419b6c95e52cf2eda2723c8ae0b"
     ],
     "packages/core/test/corpus/sources.json": [
       "adfaf69424894bac384c2571da35f87964f0cb4747707ba05fa7d2c4784c50dd"
     ],
     "packages/core/test/corpus/supplement-similar.tsv": [
-      "c8392e12894f72be7156931045d33d11ef31440fec850ec0ef97eef81b81caeb"
+      "c8392e12894f72be7156931045d33d11ef31440fec850ec0ef97eef81b81caeb",
+      "f21c1ce10260cb67ff1e8a1beed960180b024084a3cd2a96bcd9229affe6b944",
+      "d85600ac75d37b38fa6eb5dcbe52f47f6506ef817f73716b2a9891a1342f70c5",
+      "1b24a831945ee7463af74087dd28e64551fd46d3a7097a33a72566b702b63e2c"
     ],
     "packages/core/test/corpus/supplement.tsv": [
       "fa73dc120e8a150fb82006857d3c508a6908cf78001f60f383575853b2d203df"
@@ -231,13 +269,15 @@
       "59637870c160de7d4326acfa64d286c28fcc0106a6c26e7129a244406ddbdfa0"
     ],
     "packages/core/test/helpers/corpus.ts": [
-      "0e6f6bcfad6de098fce97fd1ede80d1214d2fc39b06bc9e33411f8f6d963fa9a"
+      "0e6f6bcfad6de098fce97fd1ede80d1214d2fc39b06bc9e33411f8f6d963fa9a",
+      "65a6ad4657f0751b53d0a3ad2f1cdf550a15a8a180234edd90db5037ea479f69"
     ],
     "packages/core/test/helpers/decor-corpus.ts": [
       "762f60bcdb24c99a9d2ae11bacb4043d0ebef52b33348fcaca0083a0f76863bc"
     ],
     "packages/core/test/helpers/edit-corpus.ts": [
-      "05199f1cc47a2b3c99e9b9e1ca5b51e2481451d2fd08cb1eb46f81bdb6331637"
+      "05199f1cc47a2b3c99e9b9e1ca5b51e2481451d2fd08cb1eb46f81bdb6331637",
+      "8892c1b464ecc792b5dadb1753ec3e2eec35fa23f9f836ee08232f0dc5c2f440"
     ],
     "packages/core/test/helpers/font-compare.ts": [
       "b251e2dc348e31a47853e27eefd07e67a39622b2fde92ba1ecd48a587e3a36dc"
@@ -261,7 +301,8 @@
       "7d80c012d111bb9ebf5085d5f1d0c6d075cfee158ff92f983f3b9e47ceb77109"
     ],
     "packages/core/test/helpers/reflow-corpus.ts": [
-      "1a17e33618674bc9decfb0fb75640c19e8394303d7c67b82c3b68552fb6d501e"
+      "1a17e33618674bc9decfb0fb75640c19e8394303d7c67b82c3b68552fb6d501e",
+      "f1ef9beece547b46a3262deeb88c103d5e375b3c7dfa2a97f21250777818edf3"
     ],
     "packages/core/test/helpers/structure.ts": [
       "3d7dec8dbe813e4871b10224f0c140228d3949d9a4737a16bc87a03e0660ac9e"
@@ -297,7 +338,8 @@
       "4bd9a8d13a1d6f858e64c883a556892cef317593c247c0785191ba0a5df29b4b"
     ],
     "packages/core/test/similar-corpus.external.gate.test.ts": [
-      "5474d840f4a198f3a78390469982f5ca719d7c922014130dcc47dcde9fd92c2b"
+      "5474d840f4a198f3a78390469982f5ca719d7c922014130dcc47dcde9fd92c2b",
+      "b4c0a0fb66accb58ed7272d63d8c26294448682414473b2fd8a25556e689162e"
     ],
     "packages/core/test/supplement-corpus.external.gate.test.ts": [
       "cb72b6883040f47739980d8d6d941b3294c55b9cb11af332cb158053f8261d9f"
@@ -315,7 +357,8 @@
       "6801c6b28d33faa654a3f58e6a84890e1dd439c55130fef8b01e1a4e656c45ff"
     ],
     "packages/core/test/tools/requirements.txt": [
-      "645ba90550c1df17bd094206bba649f385d0330df098d01e893ae23603ffe36d"
+      "645ba90550c1df17bd094206bba649f385d0330df098d01e893ae23603ffe36d",
+      "da15c73e93a54472ac9edd9bfeb28b8fbbc2aebf78b020f11a983752ab04a1e2"
     ],
     "packages/core/test/truetype-outlines.external.gate.test.ts": [
       "8779314d5fa38510e2a5c98f7f0da7ff6f3889e0513a413ca6a37cbae83010a9"
@@ -342,10 +385,13 @@
       "253208fa7c1b64372c219b9e19cef15ed70ca93b66a4d5c4c4d2297a5aff8880"
     ],
     "scripts/corpus.sh": [
-      "8dfe8524defa033a9ff6a9e33b783a94672438669b8900fbfb474e47e34e762d"
+      "8dfe8524defa033a9ff6a9e33b783a94672438669b8900fbfb474e47e34e762d",
+      "b91f3df31a51a68733161916b10dac9894f8ff49281e309b5bbfb68280a81535"
     ],
     "scripts/fonts.mts": [
-      "1facda2d947fabc519745a237997820ce55ce2d8ce2f6fa1dd34f43f37950957"
+      "1facda2d947fabc519745a237997820ce55ce2d8ce2f6fa1dd34f43f37950957",
+      "8d55d1574bbf3fd45adbdff446d202a8435cfcf37e1d82c5bf29c2126a42d742",
+      "d961c9ca8b57c6767936bd44215cb4421f9c950aa5e9a1cf3bfc7027084b23ec"
     ],
     "tsconfig.base.json": [
       "007b2572dc82df21d6be81ac3545b320e405c33b9d2282a8cf28bf3529763384"
