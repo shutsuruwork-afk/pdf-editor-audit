@@ -6,12 +6,8 @@
 // ubuntu-24.04（gate の機械）。2026-12-08：pdf-editor 13f702a で作った（満たす 380・対象外 693・断った 37・不一致 5）。
 const UBUNTU_2404: Readonly<Record<string, string>> = {
   // 不一致（pdf-editor に audit の issue で知らせたもの）
-  // pdf-editor#12：2字を入れ替えるだけで、行が分かれ、ほかの行が送られる
-  "issue12399_reduced.pdf": "不一致:1-3 字",
-  "openoffice.pdf": "不一致:1-3 字",
-  "tracemonkey_annotation_on_page_8.pdf": "不一致:1-3 字",
-  // pdf-editor#13：読み手が直して読むPDFに追記で保存すると、MuPDF で直す前の字が見え、取り消しても元に戻らない
-  "bug1795263.pdf": "不一致:1-2 poppler（pdftoppm）",
+  // pdf-editor#20：2字を入れ替えると、字が数字の間と同じ広さで並び、行の終わりの字がページの外へ出る
+  //（#12・#13 の分は 50f589d で直り、2026-12-09 に外した）
   "issue18823.pdf": "不一致:2-1 MuPDF",
   // 断った（実装者が直さなかったもの。直せるようになれば、そのまま合格する）
   // 例外 EditError：実装者が直さないと答えた行（書体のライセンス・暗号の権限・字の幅がない・見えない字）
@@ -60,13 +56,9 @@ const UBUNTU_2404: Readonly<Record<string, string>> = {
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
 const UBUNTU_LATEST: Readonly<Record<string, string>> = {
   // 不一致
-  "bug1795263.pdf": "不一致:1-2 poppler（pdftoppm）", // pdf-editor#13
   "issue11740_reduced.pdf": "不一致:2-1 pdftotext", // poppler 26.01 でだけ起きる。監査役が調べている（2026-12-09）
-  "issue12399_reduced.pdf": "不一致:1-3 字", // pdf-editor#12
-  "issue18823.pdf": "不一致:2-1 MuPDF", // pdf-editor#13
-  "openoffice.pdf": "不一致:1-3 字", // pdf-editor#12
+  "issue18823.pdf": "不一致:2-1 MuPDF", // pdf-editor#20（#13 の分は 50f589d で直った）
   "perf_text_labels.pdf": "不一致:2-1 pdftotext", // poppler 26.01 でだけ起きる。監査役が調べている（2026-12-09）
-  "tracemonkey_annotation_on_page_8.pdf": "不一致:1-3 字", // pdf-editor#12
   // 断った
   "PDFJS-9279-reduced.pdf": "断った:例外 EditError",
   "bug1815476.pdf": "断った:例外 EditError",
@@ -144,8 +136,6 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "tracemonkey_freetext.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_with_annotations.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_with_editable_annotations.pdf": "不一致:2-6 消して戻る",
-  // pdf-editor#13：読み手が直して読むPDFに追記で保存すると、取り消しても元に戻らない
-  "bug1795263.pdf": "不一致:広く：1-2 poppler（pdftoppm）",
   // 断った（実装者が直さなかったもの。直せるようになれば、そのまま合格する）
   // 直さない：監査役が見つけた段落で、直したと答えない
   "issue13447.pdf": "断った:直さない",
@@ -256,8 +246,6 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "tracemonkey_freetext.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_with_annotations.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_with_editable_annotations.pdf": "不一致:2-6 消して戻る",
-  // pdf-editor#13：読み手が直して読むPDFに追記で保存すると、取り消しても元に戻らない
-  "bug1795263.pdf": "不一致:広く：1-2 poppler（pdftoppm）",
   // pdf-editor#17 と同じ形：両端揃えの段落に語を足すと、足した語と次の語の間がなくなる（「constantprogram」と同じ）。
   // MuPDF 1.27 でだけ、この段落が見つかる（1行目の「gcaY」の後ろに「kY Xc」を打つと「XcUXX]h]cbU‘」と読める）
   "issue10175.pdf": "不一致:2-1 MuPDF",
