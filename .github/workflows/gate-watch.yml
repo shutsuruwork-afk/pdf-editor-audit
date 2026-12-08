@@ -1,0 +1,57 @@
+# gate を起こす見張り。
+#
+# なぜ要るか：gate.yml の5分おきの起動（schedule）が、このリポジトリでは GitHub から一度も来なかった
+# （2026-12-08 の 22:15〜00:02 UTC。workflow の無効→有効、cron の書き換えでも来ない）。GitHub の schedule は
+# 遅れる・落ちることがあると GitHub 自身が書いている。main への唯一の入口が来るかどうか分からない起動に頼ると、
+# 実装者の変更が止まる。そこで、この見張りが1分おきに pdf-editor の promote/** を見て、gate.yml が動いて
+# いなければ dispatch する（dry_run=false。何を確かめ、main を進めるかは、すべて gate.yml が決める）。
+#
+# 1つの実行は6時間までなので、5時間40分で自分を dispatch し直して見張りを続ける（concurrency で常に1つ）。
+# 鎖が切れたときは、6時間おきの schedule（来れば）と、監査役の毎日の監査で立て直す。
+name: gate-watch
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */6 * * *"
+concurrency:
+  group: gate-watch
+  cancel-in-progress: false
+permissions:
+  actions: write
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          end=$(( $(date +%s) + 340 * 60 ))
+          last=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            # promote/** があるか（pdf-editor は公開。名前の検査は gate.yml の pick がする）
+            n=$(gh api 'repos/shutsuruwork-afk/pdf-editor/branches?per_page=100' \
+                  --jq '[.[] | select(.name | startswith("promote/"))] | length' 2>/dev/null) || n=""
+            # gate.yml が動いている・待っているか（3時間より前から始まらないままのものは数えない）
+            since=$(date -u -d '-3 hours' +%Y-%m-%dT%H:%M:%SZ)
+            busy=$(gh api "repos/$REPO/actions/workflows/gate.yml/runs?per_page=20" \
+                  --jq "[.workflow_runs[] | select(.status != \"completed\" and .created_at > \"$since\")] | length" 2>/dev/null) || busy=""
+            now=$(date +%s)
+            # 落ちてもブランチが残る（鍵が通らない等）ときに回し続けないよう、dispatch は10分に1回まで
+            if [ "${n:-0}" -gt 0 ] && [ "$busy" = "0" ] && [ $(( now - last )) -ge 600 ]; then
+              if gh api -X POST "repos/$REPO/actions/workflows/gate.yml/dispatches" \
+                   -f ref=main -f 'inputs[dry_run]=false' >/dev/null; then
+                echo "$(date -u +%H:%M:%S) promote/** が ${n} 本。gate を起こした"
+                last=$now
+              else
+                echo "$(date -u +%H:%M:%S) gate を起こせなかった（次の回にもう一度）" >&2
+              fi
+            fi
+            sleep 60
+          done
+          # 見張りを続ける：自分を起こし直す（concurrency で、この実行が終わってから始まる）
+          gh api -X POST "repos/$REPO/actions/workflows/gate-watch.yml/dispatches" -f ref=main
+          echo "見張りを引き継いだ"

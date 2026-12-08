@@ -1,4 +1,5 @@
-# 監査役が持つ gate。pdf-editor の main への唯一の入口（2026-12-08 から。5分おきに promote/** を見る）。
+# 監査役が持つ gate。pdf-editor の main への唯一の入口（2026-12-08 から）。起こすのは gate-watch.yml の見張り
+# （1分おきに promote/** を見る）。下の schedule は、GitHub から来れば同じことをする（来ないことがある）。
 #
 # 根拠（2026-12-07 ユーザー）：「gate はこちらで管理する」「Gateを緩められるなら、それは意味がない」。
 # pdf-editor の promote.yml は実装者のリポジトリにあり、push したコミットの中の promote.yml がそのまま動くので、
