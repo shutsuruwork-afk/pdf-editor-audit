@@ -247,16 +247,19 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "issue6132.pdf": "不一致:2-6 消して戻る",
   "issue7014.pdf": "不一致:2-6 消して戻る",
   "pdkids.pdf": "不一致:2-6 消して戻る",
+  "perf_text_cid_truetype.pdf": "不一致:2-6 消して戻る",
   "perf_text_type1.pdf": "不一致:2-6 消して戻る",
+  "pr12564.pdf": "不一致:2-6 消して戻る",
   "tracemonkey.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_a11y.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_annotation_on_page_8.pdf": "不一致:2-6 消して戻る",
+  "tracemonkey_freetext.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_with_annotations.pdf": "不一致:2-6 消して戻る",
   "tracemonkey_with_editable_annotations.pdf": "不一致:2-6 消して戻る",
   // pdf-editor#13：読み手が直して読むPDFに追記で保存すると、取り消しても元に戻らない
   "bug1795263.pdf": "不一致:広く：1-2 poppler（pdftoppm）",
-  // MuPDF 1.27 でだけ見つかる段落：行をまたいで消したあと、語の間がなくなって読める（#17 の「constantprogram」と同じ形か、
-  // 監査役が調べている。2026-12-09）
+  // pdf-editor#17 と同じ形：両端揃えの段落に語を足すと、足した語と次の語の間がなくなる（「constantprogram」と同じ）。
+  // MuPDF 1.27 でだけ、この段落が見つかる（1行目の「gcaY」の後ろに「kY Xc」を打つと「XcUXX]h]cbU‘」と読める）
   "issue10175.pdf": "不一致:2-1 MuPDF",
   // 断った
   "bug1669099.pdf": "断った:行がない",
@@ -319,13 +322,16 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "issue7901.pdf": "断った:広く：直さない",
   "issue9972-1.pdf": "断った:広く：直さない",
   "perf_images_scan_bilevel.pdf": "断った:広く：直さない",
+  "perf_images_scan_gray.pdf": "断った:広く：直さない",
   "perf_structure_forms.pdf": "断った:広く：直さない",
   "perf_transparency_group_stacks.pdf": "断った:広く：直さない",
   "poppler-90-0-fuzzed.pdf": "断った:広く：直さない",
   "pr6531_2.pdf": "断った:広く：直さない",
+  "prefilled_f1040.pdf": "断った:広く：直さない",
   "recursiveCompositGlyf.pdf": "断った:広く：直さない",
   "resetform.pdf": "断った:広く：直さない",
   "secHandler.pdf": "断った:広く：直さない",
+  "zero_descent.pdf": "断った:広く：直さない",
 };
 
 export const PARAGRAPH_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
