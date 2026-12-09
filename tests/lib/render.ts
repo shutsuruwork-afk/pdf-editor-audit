@@ -316,6 +316,142 @@ export function difference(a: Raster, b: Raster, except: readonly PixelBox[] = [
   return { pixels, box: pixels > 0 ? [x0, y0, x1, y1] : null };
 }
 
+/**
+ * 後ろを送った描画の違い（requirements.md 1-3 の、行の数が変わるときの読み方：送られた行・図形・画像が、画素の形を保った
+ * まま行送りの向きに同じ長さだけ動き、ほかは1画素も変わらない。2026-12-09 ユーザーの決定「形を保って動くならよい」）。
+ * a は元、b は直したもの、aBand・bBand はそれぞれの段落の帯（比べない）、n は送る画素の数（下へ正）。
+ *   物：a の、帯の外の、地（a でいちばん多い色）でない画素の、8方向につながったかたまり。
+ *   動いた物：上の端が from（段落の下の端）より下にあり、その画素がどれも、b で n 画素下に同じ色である物（行き先は、
+ *     ページの中で、bBand にかからない）のうち、元の所が b で a のままでないか、先に動いた物が重なるもの。ほかは動かない物。
+ *   期待する描画：a から、aBand と動いた物を地にして、動いた物を n 画素下に描く。動いた物の行き先の矩形に、動かない物の
+ *     画素があれば（重なる）、その画素は違うと数える。
+ * b の、bBand の外が、期待する描画と1画素も違わないかを数える。
+ */
+export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: PixelBox, from: number, n: number): Difference {
+  if (a.width !== b.width || a.height !== b.height) return { pixels: Math.max(a.width * a.height, b.width * b.height), box: [0, 0, Math.max(a.width, b.width), Math.max(a.height, b.height)] };
+  const { width: w, height: h } = a;
+  const color = (r: Raster, i: number) => (r.data[i * 3]! << 16) | (r.data[i * 3 + 1]! << 8) | r.data[i * 3 + 2]!;
+  const inside = ([x0, y0, x1, y1]: PixelBox, x: number, y: number) => x >= x0 && x < x1 && y >= y0 && y < y1;
+  const counts = new Map<number, number>();
+  for (let i = 0; i < w * h; i++) counts.set(color(a, i), (counts.get(color(a, i)) ?? 0) + 1);
+  let ground = 0xffffff;
+  let most = -1;
+  for (const [c, k] of counts) if (k > most) (most = k, (ground = c));
+
+  // 物を見つける（8方向につながった、地でない画素）
+  const label = new Int32Array(w * h).fill(-1);
+  const boxes: [number, number, number, number][] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (label[i] !== -1 || color(a, i) === ground || inside(aBand, i % w, Math.floor(i / w))) continue;
+    const id = boxes.length;
+    const bb: [number, number, number, number] = [w, h, 0, 0];
+    label[i] = id;
+    stack.push(i);
+    while (stack.length > 0) {
+      const j = stack.pop()!;
+      const x = j % w;
+      const y = (j - x) / w;
+      bb[0] = Math.min(bb[0], x);
+      bb[1] = Math.min(bb[1], y);
+      bb[2] = Math.max(bb[2], x + 1);
+      bb[3] = Math.max(bb[3], y + 1);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const u = x + dx;
+          const v = y + dy;
+          if (u < 0 || v < 0 || u >= w || v >= h) continue;
+          const k = v * w + u;
+          if (label[k] !== -1 || color(a, k) === ground || inside(aBand, u, v)) continue;
+          label[k] = id;
+          stack.push(k);
+        }
+      }
+    }
+    boxes.push(bb);
+  }
+
+  // 動いた物：動いた先が a の形と同じで、元の所が b で a のままでない（または、先に動くと決めた物が上に来た）もの。
+  // 行送りが n 画素ちょうどの段では、同じ語が n 画素おきに並ぶ（両端揃えの行の終わり）ので、元の所が a のままの物は、
+  // 動かない物とみなす。ただし、送る向きの手前から動いて来た物がその画素に重なるなら、それも動いた物（同じ形が続く段）
+  const moved = boxes.map(() => false);
+  const landed = new Uint8Array(w * h);
+  const order = boxes.map((_, id) => id);
+  if (n < 0) order.reverse();
+  for (const id of order) {
+    const [x0, y0, x1, y1] = boxes[id]!;
+    if (n === 0 || y0 < from || y0 + n < 0 || y1 + n > h) continue;
+    if (x0 < bBand[2] && x1 > bBand[0] && y0 + n < bBand[3] && y1 + n > bBand[1]) continue;
+    let fits = true;
+    let stays = !(x0 < bBand[2] && x1 > bBand[0] && y0 < bBand[3] && y1 > bBand[1]);
+    let under = false;
+    for (let y = y0; y < y1 && fits; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = y * w + x;
+        if (label[i] !== id) continue;
+        if (color(b, i + n * w) !== color(a, i)) (fits = false);
+        if (color(b, i) !== color(a, i)) stays = false;
+        if (landed[i]) under = true;
+      }
+    }
+    if (!fits || (stays && !under)) continue;
+    moved[id] = true;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (label[y * w + x] === id) landed[(y + n) * w + x] = 1;
+  }
+
+  // 期待する描画
+  const want = new Int32Array(w * h);
+  for (let i = 0; i < w * h; i++) want[i] = inside(aBand, i % w, Math.floor(i / w)) || (label[i] !== -1 && moved[label[i]!]) ? ground : color(a, i);
+  const overlap = new Uint8Array(w * h);
+  boxes.forEach(([x0, y0, x1, y1], id) => {
+    if (!moved[id]) return;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (want[(y + n) * w + x] !== ground && label[(y + n) * w + x] !== -1 && !moved[label[(y + n) * w + x]!]) overlap[(y + n) * w + x] = 1;
+  });
+  boxes.forEach(([x0, y0, x1, y1], id) => {
+    if (!moved[id]) return;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (label[y * w + x] === id) want[(y + n) * w + x] = color(a, y * w + x);
+  });
+
+  let pixels = 0;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (inside(bBand, x, y)) continue;
+      if (color(b, i) === want[i] && !overlap[i]) continue;
+      pixels++;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + 1);
+      y1 = Math.max(y1, y + 1);
+    }
+  }
+  return { pixels, box: pixels > 0 ? [x0, y0, x1, y1] : null };
+}
+
+/** from の行から下で、ページの地（描画でいちばん多い色）の画素の割合 */
+export function groundShare(r: Raster, from: number): number {
+  const counts = new Map<number, number>();
+  for (let i = 0; i < r.width * r.height; i++) {
+    const c = (r.data[i * 3]! << 16) | (r.data[i * 3 + 1]! << 8) | r.data[i * 3 + 2]!;
+    counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+  const ground = [...counts].reduce((m, e) => (e[1] > m[1] ? e : m), [0xffffff, -1])[0];
+  let n = 0;
+  let all = 0;
+  for (let y = Math.max(0, from); y < r.height; y++) {
+    for (let x = 0; x < r.width; x++) {
+      const i = y * r.width + x;
+      all++;
+      if (((r.data[i * 3]! << 16) | (r.data[i * 3 + 1]! << 8) | r.data[i * 3 + 2]!) === ground) n++;
+    }
+  }
+  return all === 0 ? 1 : n / all;
+}
+
 /** 白でない画素の数（描画が空でないことを確かめる） */
 export function inked(r: Raster, box?: PixelBox): number {
   const [x0, y0, x1, y1] = box ?? [0, 0, r.width, r.height];

@@ -25,7 +25,13 @@
 //   行の数が変わらないとき：
 //     1-3 字：MuPDF の字のうち、段落の帯の外のものは、何も変わらない
 //     1-3 画素：5つの描画系で、段落の帯の外が、元と1画素も違わない
-//   行の数が変わるとき（後ろを送る・上げる）：段落より上の字・画素が変わらないことだけ見て、ほかは「対象外（送り）」
+//   行の数が変わるとき（後ろを送る・上げる。requirements.md 1-3、2026-12-09 ユーザーの決定「形を保って動くならよい」）：
+//     1-3 字：MuPDF の字のうち、段落の帯の外のものは、元のままか、段落より下のものが、増えた・減った行の数 × 行送り
+//       だけ縦に動いたもの（どれも同じ長さ）。字の数は変わらない。送った字が、動かない字に重ならない
+//     1-3 画素：5つの描画系で、送った長さがちょうど整数の画素になる解像度で描き、段落の帯の外の物（地でない画素の
+//       かたまり）が、元のままか、段落より下のものが形を保ってその画素だけ動いたもので、ほかは1画素も違わない
+//       （render.ts の sentDifference。描画系の丸めのため、送る画素の数を3つまで増やした解像度でも見る）。送った部分の
+//       地が一様でない（背景の画像の上の字）ページは、画素は段落より上だけ見て「対象外（送り（地））」
 //   2-6 組みは直したあとの文字列で決まる：足す語を1字ずつ（返るキャレットの位置に）打っても、ページの見える字の組みは
 //       まとめて入れたときと同じ。足す語だけを打って、打った所を選んで消すと、ページの見える字の組みは元と同じ
 //   qpdf --check の判定が元より悪くならない
@@ -56,7 +62,7 @@ import {
   type TracedLine,
 } from "./corpus";
 import { openForEdit, stopAt } from "./editing";
-import { difference, RENDERERS, type PixelBox, type Raster, type Renderer } from "./render";
+import { difference, groundShare, RENDERERS, sentDifference, type PixelBox, type Raster, type Renderer } from "./render";
 import { fixedRandom, rng } from "./util";
 
 const PDFS = join(CORPUS, "test", "pdfs");
@@ -530,6 +536,72 @@ function unique(p: Paragraph, others: readonly TracedLine[], flat: readonly Word
   return ok;
 }
 
+/**
+ * 1-3（行の数が変わったとき。requirements.md）：段落の外の字（before は元、after は直したもの）は、元のままか、段落より下の字
+ * （below）が縦に同じ長さだけ動いたか。動いた長さは、増えた・減った行の数（lines）× 行送り（want）。字の同じは、描き方・
+ * 書体・色・字形・文字・横の位置・大きさが同じ（MuPDF の trace）。動いた長さ（動いた字がなければ want）か、理由を返す。
+ */
+export function sentGlyphs(before: readonly DeviceGlyph[], after: readonly DeviceGlyph[], below: (g: DeviceGlyph) => boolean, want: number, lines: number): number | string {
+  const key = (g: DeviceGlyph) => `${g.kind}|${g.font}|${g.color}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}|${g.size.toFixed(3)}`;
+  const group = (gs: readonly DeviceGlyph[]) => {
+    const m = new Map<string, DeviceGlyph[]>();
+    for (const g of gs) m.get(key(g))?.push(g) ?? m.set(key(g), [g]);
+    return m;
+  };
+  const o = group(before);
+  const e = group(after);
+  // 動いた長さ：段落より下の字と、同じ字で、縦に行の数 × 行送りの近く（字の大きさの 0.1 倍）にあるものとの差のうち、いちばん多いもの
+  const dys: number[] = [];
+  for (const [k, es] of e) for (const g of es) for (const f of o.get(k) ?? []) if (below(f) && Math.abs(g.y - f.y - want) < 0.1 * Math.abs(want / lines)) dys.push(g.y - f.y);
+  let dy = want;
+  if (dys.length > 0) {
+    const bins = new Map<string, number>();
+    for (const d of dys) bins.set(d.toFixed(3), (bins.get(d.toFixed(3)) ?? 0) + 1);
+    const mode = Number([...bins].sort((x, y) => y[1] - x[1])[0]![0]);
+    const near = dys.filter((d) => Math.abs(d - mode) <= 0.002);
+    dy = near.reduce((n, d) => n + d, 0) / near.length;
+  }
+  if (Math.abs(dy - want) > 0.01 * Math.abs(lines)) return `字が ${dy.toFixed(4)} 動いた（行の数 × 行送りは ${want.toFixed(4)}）`;
+  // 元の字と直したものの字を1つずつ組にする（同じ字の、元の所か、段落より下から dy 動いた所。組み方は増やせる道を辿って
+  // 探す：同じ形が行送りおきに並ぶ段でも、動いた・動かないを取り違えない）
+  const stays = (f: DeviceGlyph, g: DeviceGlyph) => Math.abs(g.y - f.y) < 0.01;
+  const goes = (f: DeviceGlyph, g: DeviceGlyph) => below(f) && Math.abs(g.y - f.y - dy) < 0.01;
+  const sent = new Set<DeviceGlyph>();
+  const fixed = new Set<DeviceGlyph>();
+  for (const [k, gs] of e) if (!o.has(k)) return `元にない字 ${JSON.stringify(gs[0]!.unicode)}（${gs[0]!.x.toFixed(2)},${gs[0]!.y.toFixed(2)}）がある`;
+  for (const [k, fs] of o) {
+    const gs = e.get(k) ?? [];
+    const edges = gs.map((g) => fs.flatMap((f, j) => (stays(f, g) ? [j] : [])).concat(fs.flatMap((f, j) => (goes(f, g) ? [j] : []))));
+    const owner = new Int32Array(fs.length).fill(-1);
+    const augment = (i: number, seen: Uint8Array): boolean => {
+      for (const j of edges[i]!) {
+        if (seen[j]) continue;
+        seen[j] = 1;
+        if (owner[j] === -1 || augment(owner[j]!, seen)) return ((owner[j] = i), true);
+      }
+      return false;
+    };
+    for (let i = 0; i < gs.length; i++) if (!augment(i, new Uint8Array(fs.length))) return `字 ${JSON.stringify(gs[i]!.unicode)}（${gs[i]!.x.toFixed(2)},${gs[i]!.y.toFixed(2)}）が、元の字が元の所か ${dy.toFixed(4)} 動いた所にあるものでない`;
+    const lost = fs.findIndex((_, j) => owner[j] === -1);
+    if (lost >= 0) return `字 ${JSON.stringify(fs[lost]!.unicode)}（${fs[lost]!.x.toFixed(2)},${fs[lost]!.y.toFixed(2)}）が、元の所にも、${dy.toFixed(4)} 動いた所にもない`;
+    fs.forEach((f, j) => (stays(f, gs[owner[j]!]!) ? fixed : sent).add(gs[owner[j]!]!));
+  }
+  // 送った字が、動かない字に重ならない（同じベースラインの近くで、左右が重なる）。送る前は重なっていなかった（送る長さは
+  // 行送りなので、送る前に同じベースラインの近くにあることはない）
+  const visible = (g: DeviceGlyph) => !/^\s*$/u.test(g.unicode) && g.adv > 0;
+  const stay = after.filter((g) => visible(g) && fixed.has(g)).sort((a, b) => a.y - b.y);
+  for (const g of after) {
+    if (!visible(g) || !sent.has(g)) continue;
+    let i = stay.findIndex((h) => h.y > g.y - 0.3 * g.size);
+    for (; i >= 0 && i < stay.length && stay[i]!.y < g.y + 0.3 * g.size; i++) {
+      const h = stay[i]!;
+      if (Math.abs(g.y - h.y) < 0.3 * Math.min(g.size, h.size) && Math.min(g.x + g.adv, h.x + h.adv) - Math.max(g.x, h.x) > 0.1 * Math.min(g.size, h.size))
+        return `送った字 ${JSON.stringify(g.unicode)}（${g.x.toFixed(2)},${g.y.toFixed(2)}）が、動かない字 ${JSON.stringify(h.unicode)}（${h.x.toFixed(2)},${h.y.toFixed(2)}）に重なる`;
+    }
+  }
+  return dy;
+}
+
 // ---- 直したあとを読む -----------------------------------------------------------------------------------------
 
 /** i 行目のベースライン：元の段落の行はその行の、その先は終わりの行から行送りごと */
@@ -765,50 +837,77 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
     if (norm(o.pdfjs) !== want) return bad("2-1 pdf.js", `「${want}」のはずが「${norm(o.pdfjs)}」`);
     if (norm(o.poppler) !== want) return bad("2-1 pdftotext", `「${want}」のはずが「${norm(o.poppler)}」`);
 
-    // 1-3：行の数が変わらなければ、段落の帯の外の字と画素は変わらない。変われば（後ろを送る・上げる）、段落より上だけ
+    // 1-3：行の数が変わらなければ、段落の帯の外の字と画素は変わらない。変われば（後ろを送る・上げる）、段落の外の物は、
+    // 元のままか、段落より下の物が、増えた・減った行の数 × 行送りだけ、形を保って縦に動く（requirements.md 1-3）
     const rows = got.rows.length;
     const moved = rows !== p.lines.length;
-    const [bx0, by0, bx1, by1] = box(p, Math.max(rows, p.lines.length));
-    // 段落の字：ベースラインが段落の行（直す前と後の多いほう）の間（上下に字の大きさの 0.6 倍まで）で、左右が帯の中
+    // 段落の字：ベースラインが段落の行の間（上下に字の大きさの 0.6 倍まで）で、左右が帯の中
+    const [bx0, by0, bx1] = box(p, Math.max(rows, p.lines.length));
     const top = p.lines[0]!.y - 0.6 * p.size;
-    const bottom = baseline(p, Math.max(rows, p.lines.length) - 1) + 0.6 * p.size;
-    // 行の数が変わったら、見るのは段落の段（左右が帯の中）の、段落より上だけ（ほかの段・下は、送る場面の読み方を決めてから）
+    const oldBottom = baseline(p, p.lines.length - 1) + 0.6 * p.size;
+    const newBottom = baseline(p, rows - 1) + 0.6 * p.size;
     const across = (g: DeviceGlyph) => g.x < bx1 && g.x + Math.max(g.adv, 0) > bx0;
-    const outside = (g: DeviceGlyph) => (moved ? across(g) && g.y <= top : !(across(g) && g.y > top && g.y < bottom));
-    const sig = (g: DeviceGlyph) => `${g.kind}|${g.font}|${g.color}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}|${g.y.toFixed(2)}|${g.size.toFixed(3)}`;
-    const left = new Map<string, number>();
-    for (const g of chosen!.traced.filter(outside)) left.set(sig(g), (left.get(sig(g)) ?? 0) + 1);
-    const stray: DeviceGlyph[] = [];
-    for (const g of traced1.filter(outside)) {
-      const n = left.get(sig(g)) ?? 0;
-      if (n > 0) left.set(sig(g), n - 1);
-      else stray.push(g);
-    }
-    for (const g of chosen!.traced.filter(outside)) if ((left.get(sig(g)) ?? 0) > 0) (left.set(sig(g), left.get(sig(g))! - 1), stray.push(g));
-    if (stray.length > 0 && process.env.AUDIT_PARA_DEBUG) for (const g of stray.slice(0, 12)) console.log(`  変わった字 ${traced1.includes(g) ? "後" : "前"} ${JSON.stringify(g.unicode)} ${g.x.toFixed(2)},${g.y.toFixed(2)} ${g.font} ${g.size}`);
-    if (stray.length > 0) return bad("1-3 字", `段落の${moved ? "上" : "帯の外"}で ${stray.length} 字が変わった（初め：${JSON.stringify(stray[0])}）`);
+    const sent = (rows - p.lines.length) * p.pitch;
+    const glyphs = sentGlyphs(
+      chosen!.traced.filter((g) => !(across(g) && g.y > top && g.y < oldBottom)),
+      traced1.filter((g) => !(across(g) && g.y > top && g.y < newBottom)),
+      (g) => g.y >= oldBottom,
+      sent,
+      rows - p.lines.length,
+    );
+    if (typeof glyphs === "string") return bad("1-3 字", `段落の外で${glyphs}`);
 
-    const s = CORPUS_DPI / 72;
+    // 画素：行の数が変われば、送った長さ（字の動いた長さ）がちょうど整数の画素になる解像度で描く（形を保って動いたかを、
+    // 1画素も違わないかで見るため）
     const embedded = await embeddedFonts(path, page + 1, password).catch(() => new Set<string>());
     // 埋め込まれていない書体の字は、描画系が機械の書体で描く（幅・高さが MuPDF と違う）：帯をページの幅いっぱい・上下に広く
     const wide = p.lines.some((l) => l.glyphs.some((g) => !embedded.has(g.font)));
-    // 行の数が変わったら、段落の段の、段落より上だけを比べる（帯の外の3つの四角を除く）
-    const except: PixelBox[] = moved
-      ? [[-1e6, -1e6, wide ? -1e6 : Math.ceil(bx0 * s) + 2, 1e6], [wide ? 1e6 : Math.floor(bx1 * s) - 2, -1e6, 1e6, 1e6], [-1e6, Math.floor((by0 - (wide ? 0.4 : 0.2) * p.size) * s) - 2, 1e6, 1e6]]
-      : [[wide ? -1e6 : Math.floor(bx0 * s) - 2, Math.floor((by0 - (wide ? 0.4 : 0.2) * p.size) * s) - 2, wide ? 1e6 : Math.ceil(bx1 * s) + 2, Math.ceil((by1 + (wide ? 0.45 : 0.2) * p.size) * s) + 2]];
+    const first = moved ? Math.round((glyphs * CORPUS_DPI) / 72) || Math.sign(glyphs) : 0;
+    const at = (shift: number) => {
+      const dpi = moved ? (72 * shift) / glyphs : CORPUS_DPI;
+      const s = dpi / 72;
+      const band = (r: number): PixelBox => [
+        wide ? -1e6 : Math.floor(bx0 * s) - 2,
+        Math.floor((by0 - (wide ? 0.4 : 0.2) * p.size) * s) - 2,
+        wide ? 1e6 : Math.ceil(bx1 * s) + 2,
+        Math.ceil((box(p, r)[3] + (wide ? 0.45 : 0.2) * p.size) * s) + 2,
+      ];
+      const aBand = band(p.lines.length);
+      return { shift, dpi, aBand, bBand: (moved ? [aBand[0], aBand[1], aBand[2], aBand[3] + shift] : band(rows)) as PixelBox };
+    };
+    const one = at(first);
     const renders = await Promise.all(
       RENDERERS.map(async (r): Promise<[Renderer, Raster | null, Raster | null, Raster | null]> => {
-        const a = await r.renderPage(path, page + 1, CORPUS_DPI, password).catch(() => null);
+        const a = await r.renderPage(path, page + 1, one.dpi, password).catch(() => null);
         if (!a) return [r, null, null, null];
-        const [b, c] = await Promise.all([r.renderPage(after, page + 1, CORPUS_DPI, password).catch(() => null), r.renderPage(back, page + 1, CORPUS_DPI, password).catch(() => null)]);
+        const [b, c] = await Promise.all([r.renderPage(after, page + 1, one.dpi, password).catch(() => null), r.renderPage(back, page + 1, one.dpi, password).catch(() => null)]);
         return [r, a, b, c];
       }),
     );
+    // 送った部分の地が一様でない（背景の画像・色の濃淡の上の字）と、送った物の画素を地から分けられない：画素は段落より上だけ見る
+    const ground = moved && renders.some(([, a]) => a !== null && groundShare(a, one.aBand[3]) < 0.5);
     for (const [r, a, b, c] of renders) {
       if (!a) continue;
       if (!b) return bad(`1-3 ${r.name}`, "直したものを描けない");
-      const d = difference(a, b, except);
-      if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の${moved ? "上" : "帯の外"}で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
+      if (ground) {
+        const d = difference(a, b, [[-1e6, one.aBand[1], 1e6, 1e6]]);
+        if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落より上で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
+      } else if (moved) {
+        // 描画系は字の位置を画素や画素の何分の1かに丸める（PDFium は字の縦の位置を画素に、pdf.js は縁の明るさを細かい段に）
+        // ので、送った長さがちょうど整数の画素でも、丸めの境に近い行は、送った先で1画素ずれたり縁の明るさが変わったりする
+        // （動いていない所では起きない）。送る画素の数を1ずつ増やした解像度で4つまで描き、どれかで1画素も違わなければよい
+        let d = sentDifference(a, b, one.aBand, one.bBand, one.aBand[3], one.shift);
+        for (let k = 1; k < 4 && d.pixels > 0; k++) {
+          const t = at(first + k * Math.sign(first));
+          const [a2, b2] = await Promise.all([r.renderPage(path, page + 1, t.dpi, password), r.renderPage(after, page + 1, t.dpi, password)]);
+          const d2 = sentDifference(a2, b2, t.aBand, t.bBand, t.aBand[3], t.shift);
+          if (d2.pixels === 0) d = d2;
+        }
+        if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の帯の外で ${d.pixels} 画素が、後ろを ${one.shift} 画素送った形と違う（${one.dpi.toFixed(3)} dpi。${d.box?.join(",")}。送る画素の数を3つ増やしても同じく違う）`);
+      } else {
+        const d = difference(a, b, [one.bBand]);
+        if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の帯の外で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
+      }
       if (!c) return bad(`1-2 ${r.name}`, "取り消したものを描けない");
       const u = difference(a, c);
       if (u.pixels > 0) return bad(`1-2 ${r.name}`, `取り消したもので ${u.pixels} 画素が違う（${u.box?.join(",")}）`);
@@ -849,7 +948,8 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
     if (typeof erased === "string") return bad("2-6 消して戻る", `打った語を消せない：${erased}`);
     const e = sameGlyphs(chosen!.traced, erased);
     if (e) return bad("2-6 消して戻る", `打った語を消すと、元の組みに戻らない（${e}）`);
-    return moved ? out("対象外", "送り", `行の数が ${p.lines.length} から ${rows} に変わった（後ろを送る場面の読み方を決めてから見る）［${what}］`) : out("満たす", "", what);
+    if (ground) return out("対象外", "送り（地）", `行の数が ${p.lines.length} から ${rows} に変わり、後ろを ${glyphs.toFixed(4)} 送った。送った部分の地が一様でなく、送った物の画素の形を確かめられない（字と段落より上の画素は満たす）［${what}］`);
+    return out("満たす", "", moved ? `${what}。行の数が ${p.lines.length} から ${rows} に変わり、後ろを ${glyphs.toFixed(4)} 送った` : what);
   });
 }
 

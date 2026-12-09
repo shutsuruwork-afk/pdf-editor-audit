@@ -110,7 +110,13 @@ export const CORPUS_KNOWN: Readonly<Record<string, Readonly<Record<string, strin
 // 段落の組み直し（tests/lib/paragraph.ts）の記録。行の中の編集と同じく、道具の版ごと。
 // ubuntu-24.04（gate の機械）。2026-12-09：pdf-editor f3b3145 で作った（満たす 328・対象外 689・断った 69・不一致 28）。
 const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
-  // 不一致：なし（#17・#18 は d0331c0 で直り、2026-12-09 に外した）
+  // 不一致（#17・#18 は d0331c0 で直り、2026-12-09 に外した）
+  // pdf-editor#26：段落が伸びて後ろの行を送ると、送った行が下の行に重なる・送った行の語の位置が変わる・段の終わりの
+  // 行が隣の段の頭へ移る（1-3。行の数が変わる場面は 2026-12-09 から判定する）
+  "perf_structure_annotations.pdf": "不一致:1-3 字",
+  "perf_text_cff.pdf": "不一致:1-3 字",
+  "perf_text_cid_truetype.pdf": "不一致:1-3 字",
+  "perf_text_type1.pdf": "不一致:1-3 字",
   // 断った（実装者が直さなかったもの。直せるようになれば、そのまま合格する）
   // 直さない：監査役が見つけた段落で、直したと答えない
   "issue13447.pdf": "断った:直さない",
@@ -189,10 +195,15 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
 
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
 const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
-  // 不一致（#17・#18 の記録は d0331c0 で直って外した。次の3つは、MuPDF 1.27 でだけ見つかる段落で、d0331c0 でも残る）
-  // pdf-editor#23：両端揃えの段落に語を足すと、足した語の前後が大きく空き、後ろの語とくっつく
-  "issue10175.pdf": "不一致:2-1 MuPDF",
-  // （pdf-editor#17 の perf_text_cff_embedded_variants・#18 の issue11913 は、11c9cbb で直り、2026-12-09 に外した）
+  // 不一致（#17・#18 の記録は d0331c0 で直って外した）
+  // pdf-editor#26：段落が伸びて後ろの行を送ると、送った行が下の行に重なる・送った行の語の位置が変わる・段の終わりの
+  // 行が隣の段の頭へ移る（1-3。行の数が変わる場面は 2026-12-09 から判定する）
+  "perf_structure_annotations.pdf": "不一致:1-3 字",
+  "perf_text_cff.pdf": "不一致:1-3 字",
+  "perf_text_cid_truetype.pdf": "不一致:1-3 字",
+  "perf_text_type1.pdf": "不一致:1-3 字",
+  // （MuPDF 1.27 でだけ見つかる段落の、pdf-editor#17 の perf_text_cff_embedded_variants・#18 の issue11913 は 11c9cbb で、
+  // #23 の issue10175 は 98b7d3b で直り、2026-12-09・10 に外した）
   // 断った
   "bug1669099.pdf": "断った:行がない",
   "issue13447.pdf": "断った:直さない",
