@@ -186,8 +186,9 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
 const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   // 不一致（#17・#18 の記録は d0331c0 で直って外した。次の3つは、MuPDF 1.27 でだけ見つかる段落で、d0331c0 でも残る）
-  // pdf-editor#17：両端揃えの段落に語を足すと、足した語と次の語がくっつく・行が段の外へはみ出す
+  // pdf-editor#23：両端揃えの段落に語を足すと、足した語の前後が大きく空き、後ろの語とくっつく
   "issue10175.pdf": "不一致:2-1 MuPDF",
+  // pdf-editor#17：段落に語を足すと、行が段の外へはみ出し、隣の段に重なる
   "perf_text_cff_embedded_variants.pdf": "不一致:2-6 段の幅",
   // pdf-editor#18：打った語を消しても、段落が元の組みに戻らない
   "issue11913.pdf": "不一致:2-6 消して戻る",
