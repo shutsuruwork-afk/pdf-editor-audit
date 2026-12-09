@@ -35,6 +35,11 @@
       "commit": "11c9cbbba8b89d5830e458e009efe55f07ad578c",
       "date": "2026-12-09",
       "note": "pdf-editor#24（11c9cbb）：論文3つを対象の文書に足す（documents.json・documents-edit-0・documents-pdfjs-0・documents-reflow-0 に行を足す）と、#17・#18 の残りの直し（issue11913 differs→back・perf_text_cid_truetype held）。ほかの行は、字の大きさの違う段落（見出し・柱と本文）をつながないことで断る編集が増えた分（size）。監査の tests/corpus（8つ）は 11c9cbb で記録どおり。つながないことはプロダクトの判断としてユーザーに確かめている（2026-12-09）"
+    },
+    {
+      "commit": "0ca2285b7bdc02b8b4b5a8527c05b9197cc32f4b",
+      "date": "2026-12-09",
+      "note": "pdf-editor#25（0ca2285、#15 の直し：左揃えの段落の行の幅の限り）：reflow-0〜2・documents-reflow-0 の変わった行は、送る・送れずに止める編集が減った行と、issue11913 の組める編集が増えた行（切り抜きの縁）だけで、悪くなった行はない。監査の tests/corpus（8つ）は 0ca2285 で記録どおり（2026-12-09）"
     }
   ],
   "files": {
@@ -117,7 +122,8 @@
       "79acc454a61eb05acdf36ab7d7750ec042603efb28bf1592d84dc912fb615667",
       "c174c11b0dfd02c16273f3efcbfc69a073cb2015ba96fbe71ea91cea7ac1cf04",
       "b0f78ea45c661d745dff73e097b5d5e5807e0f3cd4410298c093f8fc1b1a8d9c",
-      "ddbe966614974afe5a6b986524b6638f3af76e6738dbe6dd611a789f487865df"
+      "ddbe966614974afe5a6b986524b6638f3af76e6738dbe6dd611a789f487865df",
+      "b7a7b0718cabd88aa610788026439ddc7d5d6fd96846933776c80423e4ff29ac"
     ],
     "packages/core/test/corpus/documents.json": [
       "20de8182b61ee4c4f5726436a698d4503e5f3dea90bf16d8185b4bc3e63ae7e6",
@@ -221,7 +227,8 @@
       "68f3bfad57640172d6937541f108fc0b5b79c88676e8d16584c9ccfbab1c7f32",
       "4c3ea81b8be2d2431f6832a83db7d8d891e2b23c099a2c58c14d51a5e6c3a3f1",
       "b3634230b9d1b6b4378051cc5a92fe447a0fd2371770a226f94f29c528151ad4",
-      "7df4babaa20c133ec87a35c5b541f6aa8d7bde34143e2f5d87c156335ec08831"
+      "7df4babaa20c133ec87a35c5b541f6aa8d7bde34143e2f5d87c156335ec08831",
+      "bae0a08bb2a677e9559850f8d435cb0c9a33a8a94964b38a538611abc2b32d74"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
       "86dd38ba6277fea03c9dbb8774a6d2e9b3b0c1ec1e8ce21beb81a23f8c737a2f",
@@ -229,14 +236,16 @@
       "5ef755a3a1175a88ee52c058699ae8944761210efd131b672dcf5e98f0174ff4",
       "dad19f95a954ce83868bbce4c70afe5cc40e826e9d822b1d4a38758182bb4fd1",
       "98c82b280e762ea18f47ad65a55721d32e3fa4e0b5026ca22d78d2ac4265ad43",
-      "67eacf9d542457d723617ec91accd750ddd522deb04e06c551a7302664b0f53e"
+      "67eacf9d542457d723617ec91accd750ddd522deb04e06c551a7302664b0f53e",
+      "cd30919158e996fb70cdb7772c8dfdf3721af4b9df915ec4554673f6e78f80a0"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
       "6adc55f3a7b774de58386d9c133ebc46b66d0a154f6c5fd657dafc1f48c1d541",
       "ac11447a8c73fcfa738cf9849bb9e609960cff74e874f0fcbd33700919672caa",
       "e2e6028ad82758b0b048d8ff4d61dc6c499f503fe8aa9528216ec961b665cdb1",
       "82403a71a4a53e9d71abacf3722fa1b364eadbcbf1adbef540f15811d221eec1",
-      "ceae34e2b144918c74d002c51ae0dd9cd376f6aa9808bf99ab2a14b5218c5fac"
+      "ceae34e2b144918c74d002c51ae0dd9cd376f6aa9808bf99ab2a14b5218c5fac",
+      "fd0c5569c3842b789eab23898fa7f40c850eb9b5e73b40eb017a42c58e9ff9fc"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"
