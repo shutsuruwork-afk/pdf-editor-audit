@@ -192,10 +192,7 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   // 不一致（#17・#18 の記録は d0331c0 で直って外した。次の3つは、MuPDF 1.27 でだけ見つかる段落で、d0331c0 でも残る）
   // pdf-editor#23：両端揃えの段落に語を足すと、足した語の前後が大きく空き、後ろの語とくっつく
   "issue10175.pdf": "不一致:2-1 MuPDF",
-  // pdf-editor#17：段落に語を足すと、行が段の外へはみ出し、隣の段に重なる
-  "perf_text_cff_embedded_variants.pdf": "不一致:2-6 段の幅",
-  // pdf-editor#18：打った語を消しても、段落が元の組みに戻らない
-  "issue11913.pdf": "不一致:2-6 消して戻る",
+  // （pdf-editor#17 の perf_text_cff_embedded_variants・#18 の issue11913 は、11c9cbb で直り、2026-12-09 に外した）
   // 断った
   "bug1669099.pdf": "断った:行がない",
   "issue13447.pdf": "断った:直さない",
