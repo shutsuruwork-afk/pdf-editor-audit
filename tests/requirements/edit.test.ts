@@ -7,6 +7,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { checkFontPrograms, checkGlyphs, checkText, checkUnchanged, perform, RENDERERS, SCENARIOS, type Outcome } from "./edit-scenarios";
 import { runs } from "./known";
 
+// 回す場面がないとき（AUDIT_PENDING=1 で、この検査の既知の不一致がない）も、空のファイルとして落とさない
+if (!SCENARIOS.some((s) => runs(s.name))) it.skip("回す場面がない（既知の不一致がない）", () => {});
+
 describe.each(SCENARIOS.filter((s) => runs(s.name)).map((s) => [s.name, s] as const))("%s", (_name, s) => {
   let o: Outcome;
   beforeAll(async () => {
