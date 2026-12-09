@@ -6,8 +6,7 @@ export const KNOWN: ReadonlyMap<string, string> = new Map([
   // pdf-editor#2（右寄せの行を長くすると行が分かれる）の3場面は、50f589d で直り、2026-12-09 に gate に戻した
   // 2段組みの左の段の終わりを直すと、右の段（別の書体の別の文章）の字が流れ込み、右の段が組み直される
   ["2段組みの左の段の終わりの語を消す（右の段は別の書体の別の文章）", "pdf-editor#3"],
-  // 段落の行に字を打って消すと、行の命令が分かれて書き直され、pdf.js（Firefox）の描画で 9 画素変わる
-  ["打って消す:which words were typed later. Spacing, weight and colour:pdf.js（Firefox）", "pdf-editor#4"],
+  // pdf-editor#4（打って消すと pdf.js で 9 画素変わる）は、d0331c0（#18 の直し）で直り、2026-12-09 に gate に戻した
   // 条件4（tests/comfort）。GitHub の機械のどれかで予算を超えたもの（要件の不一致。issue で知らせる）。
   // 2026-12-08：pdf-editor#5 の3項目（4-1 打つ：手紙・細かい字・図形）は、13f702a で、GitHub の機械2種類（各5回）の
   // どれでも予算の6割以下（最大 50ms）になったので gate に戻した。
