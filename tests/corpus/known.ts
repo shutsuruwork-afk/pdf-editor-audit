@@ -5,10 +5,7 @@
 
 // ubuntu-24.04（gate の機械）。2026-12-08：pdf-editor 13f702a で作った（満たす 380・対象外 693・断った 37・不一致 5）。
 const UBUNTU_2404: Readonly<Record<string, string>> = {
-  // 不一致（pdf-editor に audit の issue で知らせたもの）
-  // pdf-editor#20：2字を入れ替えると、字が数字の間と同じ広さで並び、行の終わりの字がページの外へ出る
-  //（#12・#13 の分は 50f589d で直り、2026-12-09 に外した）
-  "issue18823.pdf": "不一致:2-1 MuPDF",
+  // 不一致：なし（#12・#13 の分は 50f589d で、#20 の分は 29ff67f で直り、2026-12-09 に外した）
   // 断った（実装者が直さなかったもの。直せるようになれば、そのまま合格する）
   // 例外 EditError：実装者が直さないと答えた行（書体のライセンス・暗号の権限・字の幅がない・見えない字）
   "PDFJS-9279-reduced.pdf": "断った:例外 EditError",
@@ -55,10 +52,17 @@ const UBUNTU_2404: Readonly<Record<string, string>> = {
 
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
 const UBUNTU_LATEST: Readonly<Record<string, string>> = {
-  // 不一致
-  "issue11740_reduced.pdf": "不一致:2-1 pdftotext", // poppler 26.01 でだけ起きる。監査役が調べている（2026-12-09）
-  "issue18823.pdf": "不一致:2-1 MuPDF", // pdf-editor#20（#13 の分は 50f589d で直った）
-  "perf_text_labels.pdf": "不一致:2-1 pdftotext", // poppler 26.01 でだけ起きる。監査役が調べている（2026-12-09）
+  // 不一致（pdf-editor#13 の分は 50f589d で、#20 の分は 29ff67f で直り、2026-12-09 に外した）
+  // 次は、監査の読み方の誤り（実装の不具合ではない）。2026-12-09 に手元で poppler 26.01・MuPDF 1.27 に替えて再現して調べた。
+  // 監査の検査を直すまで記録に置く（直したら外す）。
+  // （issue11740_reduced の「2-1 pdftotext」も読み方の誤りだった：poppler が書体の幅を読めず字をみな幅0で同じ所に置き、
+  //  入れ替えで同じ所に来た2つの「ë」の1つを捨てた。字の幅を測れない行は pdftotext で判定しないようにして外した）
+  // 直した語「meneviit」の後ろに 1.3pt 空けて続く、ベースラインが 2pt 下の別の大きさの語「alalsinsin」は、1-3 の読み方
+  // （ベースラインの差が字の大きさの 0.6 倍までは同じ行）で同じ行。1字消すと実装者はそれも 3.85pt 左へ送る（同じ行の
+  // 後ろの字として正しい）。pdftotext の読む範囲が元の行の右の端で決まっているので、送られた語が範囲に入って
+  // 「meeviitalalsinsin」と読まれた。読む範囲を右の端の動きに合わせるだけでは、動かない別の語（「kada」）が範囲から
+  // 外れて読み違える。読む範囲の決め方を見直す（次回以降）
+  "perf_text_labels.pdf": "不一致:2-1 pdftotext",
   // 断った
   "PDFJS-9279-reduced.pdf": "断った:例外 EditError",
   "bug1815476.pdf": "断った:例外 EditError",

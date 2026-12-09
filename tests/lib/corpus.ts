@@ -18,7 +18,8 @@
 //   3. 保存したものを、次で確かめる：
 //      1-3 字：MuPDF が描く字のうち、変わったもの（位置・字形・フォント・色・大きさ）は、直した行のベースラインの上だけ
 //      1-3 画素：5つの描画系で、直した行の帯（変わった字を囲む範囲を字の大きさで広げたもの）の外が、元と1画素も違わない
-//      2-1 MuPDF・pdf.js・pdftotext のどれで読んでも、元の行の範囲の字は、元の字を同じように直した文字列（空白は比べない）
+//      2-1 MuPDF・pdf.js・pdftotext のどれで読んでも、元の行の範囲の字は、元の字を同じように直した文字列（空白は比べない。
+//          pdftotext が元の行の字の幅を測れない（語の幅が0）ときは、pdftotext では判定しない）
 //      2-2 直した行の字は、元の行の字のどれかと同じフォント・大きさ・色・描き方
 //      qpdf --check の判定が元より悪くならない
 //      1-2 取り消せるだけ取り消して保存したものは、そのページの描画が、5つの描画系で元と1画素も違わない
@@ -287,6 +288,17 @@ export function popplerIn(words: readonly PopplerWord[], l: { y: number; size: n
     .replace(/\s+/gu, "");
 }
 
+/**
+ * pdftotext が帯の中の字の幅を測れているか：帯の中の語に、幅が0のものがない。poppler が書体の幅を読めないと、字をみな
+ * 幅0で同じ所に置き、同じ所に重ねて描いた字として捨てる（issue11740_reduced、poppler 26.01）。字の位置を読めない読み手の
+ * 読みは 2-1 の判定に使えないので、その行の 2-1 は MuPDF・pdf.js で判定する（ほかの確かめはそのまま）
+ */
+export function popplerMeasured(words: readonly PopplerWord[], l: { y: number; size: number; x0: number; x1: number }): boolean {
+  return words
+    .filter((w) => Math.abs((w.y0 + w.y1) / 2 - (l.y - 0.3 * l.size)) < 0.5 * l.size && w.x0 >= l.x0 - l.size && w.x1 <= l.x1 + 2 * l.size)
+    .every((w) => w.x1 - w.x0 > 0.01 * l.size);
+}
+
 /** w が s に現れる数（重なって現れるものも数える） */
 export const count = (s: string, w: string) => {
   let n = 0;
@@ -516,7 +528,7 @@ export async function auditFile(file: string, seed: number): Promise<Outcome> {
       if (pj1 !== pj0) return bad("2-1 pdf.js", `「${pj0}」のはずが「${pj1}」`);
       const pt0 = edit(popplerIn(chosen!.words, range));
       const pt1 = popplerIn(words1, range);
-      if (pt1 !== pt0) return bad("2-1 pdftotext", `「${pt0}」のはずが「${pt1}」`);
+      if (pt1 !== pt0 && popplerMeasured(chosen!.words, range)) return bad("2-1 pdftotext", `「${pt0}」のはずが「${pt1}」`);
       const styles = new Set(q.line.glyphs.map((g) => `${g.kind}|${g.font}|${g.color}|${g.size.toFixed(3)}`));
       const odd = on.find((g) => !styles.has(`${g.kind}|${g.font}|${g.color}|${g.size.toFixed(3)}`));
       if (odd) return bad("2-2 字の形", `「${odd.unicode}」が元の行にないフォント・色・大きさ・描き方（${odd.font} ${odd.color} ${odd.size.toFixed(2)} ${odd.kind}）`);
