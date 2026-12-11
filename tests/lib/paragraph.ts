@@ -27,7 +27,8 @@
 //     1-3 画素：5つの描画系で、段落の帯の外が、元と1画素も違わない
 //   行の数が変わるとき（後ろを送る・上げる。requirements.md 1-3、2026-12-09 ユーザーの決定「形を保って動くならよい」）：
 //     1-3 字：MuPDF の字のうち、段落の帯の外のものは、元のままか、段落より下のものが、増えた・減った行の数 × 行送り
-//       だけ縦に動いたもの（どれも同じ長さ）。字の数は変わらない。送った字が、動かない字に重ならない
+//       だけ縦に動いたもの（どれも同じ長さ）。字の数は変わらない。送った字が、動かない字に重ならない（元の文書でも、
+//       その動かない字に同じ所で送る側の字が重なっていたなら、作者の文書にあった重なり：数えず、画素はその所を比べない）
 //     1-3 画素：5つの描画系で、送った長さがちょうど整数の画素になる解像度で描き、段落の帯の外の物（地でない画素の
 //       かたまり）が、元のままか、段落より下のものが形を保ってその画素だけ動いたもので、ほかは1画素も違わない
 //       （render.ts の sentDifference。描画系の丸めのため、送る画素の数を3つまで増やした解像度でも見る）。送った部分の
@@ -543,8 +544,12 @@ function unique(p: Paragraph, others: readonly TracedLine[], flat: readonly Word
  * 1-3（行の数が変わったとき。requirements.md）：段落の外の字（before は元、after は直したもの）は、元のままか、段落より下の字
  * （below）が縦に同じ長さだけ動いたか。動いた長さは、増えた・減った行の数（lines）× 行送り（want）。字の同じは、描き方・
  * 書体・色・字形・文字・横の位置・大きさが同じ（MuPDF の trace）。動いた長さ（動いた字がなければ want）か、理由を返す。
+ * 送った字が動かない字に重なるのは満たさない。ただし、元の文書でも、その所（同じベースライン）で、その動かない字に送る側の
+ * 字が重なっていたなら、作者の文書にあった重なりで、送って新しくできたものではない（pdf-editor#26 の perf_text_cff：左の段
+ * の等幅の行が中の段へはみ出し、中の段の行に重なる）：数えず、その動かない字を inherited に入れる（画素は、その字の所を
+ * 比べない。字は、元のままかを MuPDF の字で確かめてある）。
  */
-export function sentGlyphs(before: readonly DeviceGlyph[], after: readonly DeviceGlyph[], below: (g: DeviceGlyph) => boolean, want: number, lines: number): number | string {
+export function sentGlyphs(before: readonly DeviceGlyph[], after: readonly DeviceGlyph[], below: (g: DeviceGlyph) => boolean, want: number, lines: number, inherited?: DeviceGlyph[]): number | string {
   const key = (g: DeviceGlyph) => `${g.kind}|${g.font}|${g.color}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}|${g.size.toFixed(3)}`;
   const group = (gs: readonly DeviceGlyph[]) => {
     const m = new Map<string, DeviceGlyph[]>();
@@ -571,6 +576,8 @@ export function sentGlyphs(before: readonly DeviceGlyph[], after: readonly Devic
   const goes = (f: DeviceGlyph, g: DeviceGlyph) => below(f) && Math.abs(g.y - f.y - dy) < 0.01;
   const sent = new Set<DeviceGlyph>();
   const fixed = new Set<DeviceGlyph>();
+  /** 元の字のうち、送られたもの */
+  const sentFrom: DeviceGlyph[] = [];
   for (const [k, gs] of e) if (!o.has(k)) return `元にない字 ${JSON.stringify(gs[0]!.unicode)}（${gs[0]!.x.toFixed(2)},${gs[0]!.y.toFixed(2)}）がある`;
   for (const [k, fs] of o) {
     const gs = e.get(k) ?? [];
@@ -587,19 +594,29 @@ export function sentGlyphs(before: readonly DeviceGlyph[], after: readonly Devic
     for (let i = 0; i < gs.length; i++) if (!augment(i, new Uint8Array(fs.length))) return `字 ${JSON.stringify(gs[i]!.unicode)}（${gs[i]!.x.toFixed(2)},${gs[i]!.y.toFixed(2)}）が、元の字が元の所か ${dy.toFixed(4)} 動いた所にあるものでない`;
     const lost = fs.findIndex((_, j) => owner[j] === -1);
     if (lost >= 0) return `字 ${JSON.stringify(fs[lost]!.unicode)}（${fs[lost]!.x.toFixed(2)},${fs[lost]!.y.toFixed(2)}）が、元の所にも、${dy.toFixed(4)} 動いた所にもない`;
-    fs.forEach((f, j) => (stays(f, gs[owner[j]!]!) ? fixed : sent).add(gs[owner[j]!]!));
+    fs.forEach((f, j) => {
+      const g = gs[owner[j]!]!;
+      if (stays(f, g)) fixed.add(g);
+      else (sent.add(g), sentFrom.push(f));
+    });
   }
   // 送った字が、動かない字に重ならない（同じベースラインの近くで、左右が重なる）。送る前は重なっていなかった（送る長さは
-  // 行送りなので、送る前に同じベースラインの近くにあることはない）
+  // 行送りなので、送る前に同じベースラインの近くにあることはない）。ただし、元の文書でも、その動かない字に、同じベース
+  // ラインで送る側の字が重なっていたなら、作者の文書にあった重なり（数えない）
   const visible = (g: DeviceGlyph) => !/^\s*$/u.test(g.unicode) && g.adv > 0;
+  const meets = (g: DeviceGlyph, h: DeviceGlyph) => Math.abs(g.y - h.y) < 0.3 * Math.min(g.size, h.size) && Math.min(g.x + g.adv, h.x + h.adv) - Math.max(g.x, h.x) > 0.1 * Math.min(g.size, h.size);
   const stay = after.filter((g) => visible(g) && fixed.has(g)).sort((a, b) => a.y - b.y);
   for (const g of after) {
     if (!visible(g) || !sent.has(g)) continue;
     let i = stay.findIndex((h) => h.y > g.y - 0.3 * g.size);
     for (; i >= 0 && i < stay.length && stay[i]!.y < g.y + 0.3 * g.size; i++) {
       const h = stay[i]!;
-      if (Math.abs(g.y - h.y) < 0.3 * Math.min(g.size, h.size) && Math.min(g.x + g.adv, h.x + h.adv) - Math.max(g.x, h.x) > 0.1 * Math.min(g.size, h.size))
-        return `送った字 ${JSON.stringify(g.unicode)}（${g.x.toFixed(2)},${g.y.toFixed(2)}）が、動かない字 ${JSON.stringify(h.unicode)}（${h.x.toFixed(2)},${h.y.toFixed(2)}）に重なる`;
+      if (!meets(g, h)) continue;
+      if (sentFrom.some((f) => visible(f) && meets(f, h))) {
+        if (inherited && !inherited.includes(h)) inherited.push(h);
+        continue;
+      }
+      return `送った字 ${JSON.stringify(g.unicode)}（${g.x.toFixed(2)},${g.y.toFixed(2)}）が、動かない字 ${JSON.stringify(h.unicode)}（${h.x.toFixed(2)},${h.y.toFixed(2)}）に重なる`;
     }
   }
   return dy;
@@ -861,12 +878,14 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
     const newBottom = baseline(p, rows - 1) + 0.6 * p.size;
     const across = (g: DeviceGlyph) => g.x < bx1 && g.x + Math.max(g.adv, 0) > bx0;
     const sent = (rows - p.lines.length) * p.pitch;
+    const inherited: DeviceGlyph[] = [];
     const glyphs = sentGlyphs(
       chosen!.traced.filter((g) => !(across(g) && g.y > top && g.y < oldBottom)),
       traced1.filter((g) => !(across(g) && g.y > top && g.y < newBottom)),
       (g) => g.y >= oldBottom,
       sent,
       rows - p.lines.length,
+      inherited,
     );
     if (typeof glyphs === "string") return bad("1-3 字", `段落の外で${glyphs}`);
 
@@ -886,7 +905,10 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
         Math.ceil((box(p, r)[3] + (wide ? 0.45 : 0.2) * p.size) * s) + 2,
       ];
       const aBand = band(p.lines.length);
-      return { shift, dpi, aBand, bBand: (moved ? [aBand[0], aBand[1], aBand[2], aBand[3] + shift] : band(rows)) as PixelBox };
+      // 元の文書にあった重なり（送る側の字が重なっていた、動かない字）の所と、そこから送られた先は比べない（字は MuPDF の
+      // 字で確かめてある）
+      const skip = inherited.map((h): PixelBox => [Math.floor((h.x - 0.1 * h.size) * s) - 2, Math.floor((h.y - 1.1 * h.size) * s) - 2, Math.ceil((h.x + h.adv + 0.1 * h.size) * s) + 2, Math.ceil((h.y + 0.35 * h.size) * s) + 2]);
+      return { shift, dpi, aBand, skip, bBand: (moved ? [aBand[0], aBand[1], aBand[2], aBand[3] + shift] : band(rows)) as PixelBox };
     };
     const one = at(first);
     const renders = await Promise.all(
@@ -915,11 +937,11 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
         // 描画系は字の位置を画素や画素の何分の1かに丸める（PDFium は字の縦の位置を画素に、pdf.js は縁の明るさを細かい段に）
         // ので、送った長さがちょうど整数の画素でも、丸めの境に近い行は、送った先で1画素ずれたり縁の明るさが変わったりする
         // （動いていない所では起きない）。送る画素の数を1ずつ増やした解像度で4つまで描き、どれかで1画素も違わなければよい
-        let d = sentDifference(a, b, one.aBand, one.bBand, one.aBand[3], one.shift);
+        let d = sentDifference(a, b, one.aBand, one.bBand, one.aBand[3], one.shift, one.skip);
         for (let k = 1; k < 4 && d.pixels > 0; k++) {
           const t = at(first + k * Math.sign(first));
           const [a2, b2] = await Promise.all([r.renderPage(path, page + 1, t.dpi, password), r.renderPage(after, page + 1, t.dpi, password)]);
-          const d2 = sentDifference(a2, b2, t.aBand, t.bBand, t.aBand[3], t.shift);
+          const d2 = sentDifference(a2, b2, t.aBand, t.bBand, t.aBand[3], t.shift, t.skip);
           if (d2.pixels === 0) d = d2;
         }
         if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の帯の外で ${d.pixels} 画素が、後ろを ${one.shift} 画素送った形と違う（${one.dpi.toFixed(3)} dpi。${d.box?.join(",")}。送る画素の数を3つ増やしても同じく違う）`);

@@ -73,6 +73,21 @@ describe("後ろを送った描画の比べ方（requirements.md 1-3）", () => 
     // 同じ形の並びが、みな送られたときも満たす
     expect(run(a4, draw([above, ...col.map(shifted)]))).toBe(0);
   });
+  // 元の文書にあった重なり（pdf-editor#26 の perf_text_cff：隣の段からはみ出した動かない字に、送る側の行が重なっていた）：
+  // その動かない字の所（skip）は比べず、ほかは形を保って動いたかを見る
+  it("元の文書でも送る側の物が重なっていた動かない物の所は、skip で比べない（ほかは同じく見る）", () => {
+    const stuck = [8, 24, 12, 30, 0] as const; // 動かない物。元は下の2つめの物（25〜29 行目）に重なる
+    const r1 = [2, 20, 12, 24, 60] as const;
+    const r2 = [2, 25, 18, 29, 120] as const;
+    const a5 = draw([above, r1, r2, stuck]);
+    const b5 = draw([above, shifted(r1), shifted(r2), stuck]);
+    const skip: PixelBox[] = [[8, 24, 12, 30]];
+    expect(sentDifference(a5, b5, aBand, bBand, 15, 5, skip).pixels).toBe(0);
+    // skip がなければ、送った物が動かない物に重なるので満たさない
+    expect(sentDifference(a5, b5, aBand, bBand, 15, 5).pixels).toBeGreaterThan(0);
+    // skip があっても、skip の外の形が変われば満たさない
+    expect(sentDifference(a5, draw([above, shifted(r1), [2, 30, 19, 34, 120], stuck]), aBand, bBand, 15, 5, skip).pixels).toBeGreaterThan(0);
+  });
 });
 
 describe("後ろを送った字の比べ方（requirements.md 1-3。MuPDF の字）", () => {
@@ -98,6 +113,16 @@ describe("後ろを送った字の比べ方（requirements.md 1-3。MuPDF の字
   it("送った字が、動かない字に重なれば満たさない", () => {
     // 下の2行のうち上の行だけ送られ、動かない下の行と同じベースラインに重なる
     expect(typeof sentGlyphs(before, [...line(50), ...line(122), ...line(122), ...line(110, 200)], below, 12, 1)).toBe("string");
+    // 動かない字（隣の段からはみ出した字）に、送った行が重なる。元の文書では、そのベースラインに字がなかった
+    const u = g("u", 1, 134);
+    expect(typeof sentGlyphs([...before, u], [...line(50), ...line(122), ...line(134), ...line(110, 200), u], below, 12, 1)).toBe("string");
+  });
+  it("元の文書でも同じ所で送る側の字が重なっていた動かない字は、作者の文書にあった重なりとして数えない", () => {
+    // 動かない字 u は、元の文書で 122 の行の "a" に重なる。送ったあとは、110 の行が 122 へ来て、同じように重なる
+    const u = g("u", 1, 122);
+    const inherited: DeviceGlyph[] = [];
+    expect(sentGlyphs([...before, u], [...line(50), ...line(122), ...line(134), ...line(110, 200), u], below, 12, 1, inherited)).toBe(12);
+    expect(inherited).toEqual([u]);
   });
   // 送ると物がページの外へ出る場面は、ページをまたぐ流れができるまで、断って理由を出す（2026-12-11 ユーザーの決定）
   it("送った字がページの外へ出れば、その数を返す（空白は数えない）", () => {

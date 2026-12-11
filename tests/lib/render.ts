@@ -325,13 +325,16 @@ export function difference(a: Raster, b: Raster, except: readonly PixelBox[] = [
  *     ページの中で、bBand にかからない）のうち、元の所が b で a のままでないか、先に動いた物が重なるもの。ほかは動かない物。
  *   期待する描画：a から、aBand と動いた物を地にして、動いた物を n 画素下に描く。動いた物の行き先の矩形に、動かない物の
  *     画素があれば（重なる）、その画素は違うと数える。
- * b の、bBand の外が、期待する描画と1画素も違わないかを数える。
+ * b の、bBand の外が、期待する描画と1画素も違わないかを数える。skip は、元の文書にあった重なりの所（送る側の字が重なって
+ * いた、動かない字。paragraph.ts の sentGlyphs が MuPDF の字で元のままを確かめたもの）：物に入れず、その所と、そこに
+ * 隠れていた物の送られた先（n 画素下）は比べない（重なった物どうしの画素は分けられない）。
  */
-export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: PixelBox, from: number, n: number): Difference {
+export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: PixelBox, from: number, n: number, skip: readonly PixelBox[] = []): Difference {
   if (a.width !== b.width || a.height !== b.height) return { pixels: Math.max(a.width * a.height, b.width * b.height), box: [0, 0, Math.max(a.width, b.width), Math.max(a.height, b.height)] };
   const { width: w, height: h } = a;
   const color = (r: Raster, i: number) => (r.data[i * 3]! << 16) | (r.data[i * 3 + 1]! << 8) | r.data[i * 3 + 2]!;
   const inside = ([x0, y0, x1, y1]: PixelBox, x: number, y: number) => x >= x0 && x < x1 && y >= y0 && y < y1;
+  const skipped = (x: number, y: number) => skip.some((s) => inside(s, x, y));
   const counts = new Map<number, number>();
   for (let i = 0; i < w * h; i++) counts.set(color(a, i), (counts.get(color(a, i)) ?? 0) + 1);
   let ground = 0xffffff;
@@ -343,7 +346,7 @@ export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: Pix
   const boxes: [number, number, number, number][] = [];
   const stack: number[] = [];
   for (let i = 0; i < w * h; i++) {
-    if (label[i] !== -1 || color(a, i) === ground || inside(aBand, i % w, Math.floor(i / w))) continue;
+    if (label[i] !== -1 || color(a, i) === ground || inside(aBand, i % w, Math.floor(i / w)) || skipped(i % w, Math.floor(i / w))) continue;
     const id = boxes.length;
     const bb: [number, number, number, number] = [w, h, 0, 0];
     label[i] = id;
@@ -362,7 +365,7 @@ export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: Pix
           const v = y + dy;
           if (u < 0 || v < 0 || u >= w || v >= h) continue;
           const k = v * w + u;
-          if (label[k] !== -1 || color(a, k) === ground || inside(aBand, u, v)) continue;
+          if (label[k] !== -1 || color(a, k) === ground || inside(aBand, u, v) || skipped(u, v)) continue;
           label[k] = id;
           stack.push(k);
         }
@@ -389,7 +392,7 @@ export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: Pix
       for (let x = x0; x < x1; x++) {
         const i = y * w + x;
         if (label[i] !== id) continue;
-        if (color(b, i + n * w) !== color(a, i)) (fits = false);
+        if (!skipped(x, y + n) && color(b, i + n * w) !== color(a, i)) (fits = false);
         if (color(b, i) !== color(a, i)) stays = false;
         if (landed[i]) under = true;
       }
@@ -420,7 +423,7 @@ export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: Pix
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
-      if (inside(bBand, x, y)) continue;
+      if (inside(bBand, x, y) || skipped(x, y) || skipped(x, y - n)) continue;
       if (color(b, i) === want[i] && !overlap[i]) continue;
       pixels++;
       x0 = Math.min(x0, x);
