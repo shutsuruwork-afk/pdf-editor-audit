@@ -40,7 +40,7 @@
 //       まとめて入れたときと同じ。足す語だけを打って、打った所を選んで消すと、ページの見える字の組みは元と同じ
 //   qpdf --check の判定が元より悪くならない
 //   1-2 取り消せるだけ取り消して保存したものは、そのページの描画が、5つの描画系で元と1画素も違わない
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { lineText, type DocumentEditor, type EditResult } from "@pdf-editor/core";
 import {
@@ -56,6 +56,7 @@ import {
   popplerWords,
   qpdfCheck,
   traceGlyphs,
+  tracePage,
   tracedLines,
   withTmp,
   type DeviceGlyph,
@@ -623,13 +624,18 @@ export function sentGlyphs(before: readonly DeviceGlyph[], after: readonly Devic
 }
 
 /**
- * 1-3（行の数が変わったとき）：ページ（描画の範囲。高さ height、表示の座標）の外にある見える字が、元より増えた数。
+ * 1-3：ページ（描画の範囲。高さ height・幅 width、表示の座標）の外にある見える字が、元より増えた数。
  * 送ると物がページの外へ出る場面は、ページをまたぐ流れができるまで、断って理由を出すのが要件（requirements.md 1-3、
- * 2026-12-11 ユーザーの決定）なので、直して外へ出したら不一致。元からページの外にある字（CropBox の外の字）は数えない。
+ * 2026-12-11 ユーザーの決定）なので、直して外へ出したら不一致。元からページの外にある字（CropBox の外の字）と、それと同じ
+ * 書体・大きさの字は数えない。
  */
-export function offPage(before: readonly DeviceGlyph[], after: readonly DeviceGlyph[], height: number): number {
-  const out = (gs: readonly DeviceGlyph[]) => gs.filter((g) => !/^\s*$/u.test(g.unicode) && (g.y > height || g.y < 0)).length;
-  return out(after) - out(before);
+export function offPage(before: readonly DeviceGlyph[], after: readonly DeviceGlyph[], height: number, width = Infinity): number {
+  const out = (gs: readonly DeviceGlyph[]) => gs.filter((g) => !/^\s*$/u.test(g.unicode) && (g.y > height || g.y < 0 || g.x < 0 || g.x + Math.max(g.adv, 0) > width));
+  // 元からページの外へはみ出している字と同じ書体・大きさの字（斜めにページを横切る行・ページの外に置かれた行を直すと、
+  // 続きの字も同じく外へ出る：作者が初めからこう書いていても外へ出る）は数えない
+  const kind = (g: DeviceGlyph) => `${g.font}|${g.size.toFixed(2)}`;
+  const already = new Set(out(before).map(kind));
+  return out(after).filter((g) => !already.has(kind(g))).length;
 }
 
 // ---- 直したあとを読む -----------------------------------------------------------------------------------------
@@ -1005,6 +1011,8 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
  *   を行い（どれも、行は実装者の行から選ぶ。画面で利用者が押す行）、
  *   - EditError・PdfError のほかの例外を出さない（断ったことは、記録と比べる）
  *   - 保存したものの qpdf --check の判定が、元より悪くならない。元を読めた MuPDF・pdftotext が、保存したものを読める
+ *   - 1-3・2-6 どの編集のあとでも、直した字がページの外へ出ない（MuPDF の字。元からページの外にある字は数えない。
+ *     上下の外は 1-3：足した行・送った物。左右だけなら 2-6：直した行が横に伸びて端を越えた）
  *   - 1-2 取り消せるだけ取り消して保存したものは、編集せずに保存したものと同じバイト列か、そのページの描画が5つの描画系で
  *     元と1画素も違わない
  */
@@ -1074,18 +1082,43 @@ async function broad(file: string, path: string, password: string | undefined, d
       return `${li} 行目の初めで前へ消す` + (editor.page(page).edit({ line: li - 1, index: prev.elements.length }, { line: li, index: 0 }, "").changed ? "" : "（断った）");
     },
   ];
-  for (const step of steps) {
-    try {
-      const d = step();
-      if (d === null) continue;
-      did.push(d);
-      if (d.endsWith("（断った）")) refused++;
-    } catch (e) {
-      const name = (e as Error).name;
-      if (name === "EditError" || name === "PdfError") (did.push(`例外 ${name}`), refused++);
-      else return out("不一致", "広く：例外", `${String((e as Error).stack).slice(0, 400)}［${page + 1} ページ：${did.join("・")}］`);
+  // 1-3：どの編集のあとでも、直した字がページの外へ出ない（利用者は、どの編集のあとでも止めて保存できる。送ると物がページ
+  // の外へ出る場面は、ページをまたぐ流れができるまで、断って理由を出すのが要件。2026-12-11 ユーザーの決定。小さなページの
+  // 1行に改行・語を足すと、足した行がページの外へ出る。MuPDF の字で見る。元からページの外にある字は数えない）
+  const t0 = await tracePage(path, page + 1, password).catch(() => null);
+  const outside = await withTmp(async (dir): Promise<Outcome | null> => {
+    for (const step of steps) {
+      try {
+        const d = step();
+        if (d === null) continue;
+        did.push(d);
+        if (d.endsWith("（断った）")) {
+          refused++;
+          continue;
+        }
+      } catch (e) {
+        const name = (e as Error).name;
+        if (name === "EditError" || name === "PdfError") (did.push(`例外 ${name}`), refused++);
+        else return out("不一致", "広く：例外", `${String((e as Error).stack).slice(0, 400)}［${page + 1} ページ：${did.join("・")}］`);
+        continue;
+      }
+      if (!t0) continue;
+      const f = join(dir, `step-${did.length}.pdf`);
+      writeFileSync(f, doc.save({ randomBytes: fixedRandom(41) }));
+      if (process.env.AUDIT_CORPUS_KEEP) copyFileSync(f, join(process.env.AUDIT_CORPUS_KEEP, `${file}.broad-step-${did.length}.pdf`));
+      const t1 = await tracePage(f, page + 1, password).catch(() => null);
+      if (!t1) continue; // 読めないことは、保存したものの検査で見る
+      const n = offPage(t0.glyphs, t1.glyphs, t1.height, t1.width);
+      if (n > 0) {
+        const down = offPage(t0.glyphs, t1.glyphs, t1.height);
+        // 上下の外へ出るのは、足した行・送った物（1-3。ユーザーの決定）。左右だけなら、直した行が横に伸びてページの端を越えた
+        // （作者が初めからこう書いていたら、端を越えては書かない：2-6。折り返すか断る）
+        return out("不一致", down > 0 ? "広く：1-3 ページの外" : "広く：2-6 横にページの外", `「${did[did.length - 1]}」のあと、${n} 字がページ（${t1.width.toFixed(1)} × ${t1.height.toFixed(1)}）の外へ出た（上下の外へ ${down} 字・左右の外へ ${n - down} 字）［${page + 1} ページ：${did.join("・")}］`);
+      }
     }
-  }
+    return null;
+  });
+  if (outside) return outside;
   const what = `${page + 1} ページ：${did.join("・")}`;
   if (did.length === 0) return out("対象外", "直す段落がない");
   if (refused === did.length) return out("断った", "広く：直さない", what);
@@ -1100,10 +1133,10 @@ async function broad(file: string, path: string, password: string | undefined, d
     if (keep) (writeFileSync(join(keep, `${file}.broad.pdf`), saved), writeFileSync(join(keep, `${file}.broad-undone.pdf`), undone));
     const [q0, q1] = await Promise.all([qpdfCheck(path, password), qpdfCheck(after, password)]);
     if (badness(q1) > badness(q0)) return bad("qpdf", `qpdf --check：元 ${q0}、直したもの ${q1}`);
-    const readable = async (f: string) => [await traceGlyphs(f, page + 1, password).then(() => true, () => false), await popplerWords(f, page + 1, password).then(() => true, () => false)];
-    const [r0, r1] = [await readable(path), await readable(after)];
-    if (r0[0] && !r1[0]) return bad("MuPDF", "直したものを読めない");
-    if (r0[1] && !r1[1]) return bad("pdftotext", "直したものを読めない");
+    const t1 = await tracePage(after, page + 1, password).catch(() => null);
+    const words = async (f: string) => popplerWords(f, page + 1, password).then(() => true, () => false);
+    if (t0 && !t1) return bad("MuPDF", "直したものを読めない");
+    if ((await words(path)) && !(await words(after))) return bad("pdftotext", "直したものを読めない");
     // 1-2：取り消したものは、編集せずに保存したものと同じバイト列なら、元と同じ描画（1-1 は別の監査で見る）
     if (undone.length === plain.length && undone.every((b, i) => b === plain[i])) return out("満たす", "", `（広く）${what}`);
     const back = join(dir, "undone.pdf");

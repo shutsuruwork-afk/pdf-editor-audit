@@ -10,6 +10,11 @@
       "commit": "367de140ff191b5dfdfcf8dc6d449d601235852c",
       "date": "2026-12-11",
       "note": "pdf-editor#27（367de14）：reflow-0・reflow-1・documents-reflow-0 の良くなった行（146fd3a で承認したものを、documents.mts を足した一覧に入れ直す）"
+    },
+    {
+      "commit": "c3ff1d9c53e4517641f383b74f1ffab0e6196b8c",
+      "date": "2026-12-11",
+      "note": "pdf-editor#28（c3ff1d9、収まらない編集は断る）：reflow-0〜2・documents-reflow-0 の 203 行。どれも、送りを止めていた編集（page・held・fixed・pinned・container・annotation）が、足す行が重なる・ページの外へ出るので断る編集（room）に替わっただけ（room の増え＝書き戻した編集の減り＝止めた理由の減り。typed・erased・drawn は - になるだけ、decor は減るだけ）。監査の段落の検査で、新しく断る文書は、元（d55e7be）では足した行がページの外へ出る・下の行や囲みに重なる編集だったことを確かめた"
     }
   ],
   "files": {
@@ -84,7 +89,8 @@
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
       "b7a7b0718cabd88aa610788026439ddc7d5d6fd96846933776c80423e4ff29ac",
-      "d7c4997254b22b472b6eeed59782656d1613c56a31275830a4fab8bba6ac6b44"
+      "d7c4997254b22b472b6eeed59782656d1613c56a31275830a4fab8bba6ac6b44",
+      "de1120e413731264a2b7e4cedf962f0a79bd8c9fd92b2fda71fcc728002d653b"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
@@ -181,14 +187,17 @@
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
       "bae0a08bb2a677e9559850f8d435cb0c9a33a8a94964b38a538611abc2b32d74",
-      "bce09f23dd78b9074de396c1ce4f8e4d8dbd771c1bb0c6a86f6e4d5fd2ca630a"
+      "bce09f23dd78b9074de396c1ce4f8e4d8dbd771c1bb0c6a86f6e4d5fd2ca630a",
+      "5cab9be3582ac005ba57fc65833515cc9ca893370934912b3f79e5cba9e08c0e"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
       "cd30919158e996fb70cdb7772c8dfdf3721af4b9df915ec4554673f6e78f80a0",
-      "c588a470d388ada3c885e02e1ea78c95bd41417bd8cc56b9cba8cd81cc5ed7ce"
+      "c588a470d388ada3c885e02e1ea78c95bd41417bd8cc56b9cba8cd81cc5ed7ce",
+      "780143c67ff7c2398cdb76e1e715211fb8feab1af13ef87ad3011320517b0550"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "fd0c5569c3842b789eab23898fa7f40c850eb9b5e73b40eb017a42c58e9ff9fc"
+      "fd0c5569c3842b789eab23898fa7f40c850eb9b5e73b40eb017a42c58e9ff9fc",
+      "1eb3e1502b2ed8960a16ac582f951a7c94d3a6300c5cd034b6ab988392519f33"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"

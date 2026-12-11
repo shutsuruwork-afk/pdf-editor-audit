@@ -99,9 +99,15 @@ function exec(cmd: string, args: string[], timeout = 120_000): Promise<string> {
 
 /** mutool trace で、ページ（1 から）に描かれる字 */
 export async function traceGlyphs(file: string, page: number, password?: string): Promise<DeviceGlyph[]> {
+  return (await tracePage(file, page, password)).glyphs;
+}
+
+/** mutool trace で、ページ（1 から）に描かれる字と、ページの大きさ（表示の座標。MuPDF のページの範囲：CropBox と回転） */
+export async function tracePage(file: string, page: number, password?: string): Promise<{ glyphs: DeviceGlyph[]; width: number; height: number }> {
   const xml = await exec("mutool", ["trace", ...(password !== undefined ? ["-p", password] : []), file, String(page)]);
   const out: DeviceGlyph[] = [];
   let origin = [0, 0];
+  let size = [0, 0];
   const stack: { kind: string; color: string; ctm: number[] }[] = [];
   let font = "";
   let trm = [1, 0, 0, 1];
@@ -109,8 +115,9 @@ export async function traceGlyphs(file: string, page: number, password?: string)
     const line = raw.trim();
     let m: RegExpExecArray | null;
     if (/^<page\b/.test(line)) {
-      const box = nums(attr(line, "mediabox")) ?? [0, 0];
+      const box = nums(attr(line, "mediabox")) ?? [0, 0, 0, 0];
       origin = [box[0]!, box[1]!];
+      size = [(box[2] ?? 0) - box[0]!, (box[3] ?? 0) - box[1]!];
     } else if ((m = /^<(fill_text|stroke_text|clip_text|clip_stroke_text|ignore_text)\b/.exec(line))) {
       stack.push({ kind: m[1]!, color: `${attr(line, "colorspace") ?? ""} ${attr(line, "color") ?? ""}`, ctm: nums(attr(line, "transform")) ?? [1, 0, 0, 1, 0, 0] });
     } else if (/^<\/(fill_text|stroke_text|clip_text|clip_stroke_text|ignore_text)>/.test(line)) {
@@ -145,7 +152,7 @@ export async function traceGlyphs(file: string, page: number, password?: string)
       });
     }
   }
-  return out;
+  return { glyphs: out, width: size[0]!, height: size[1]! };
 }
 
 /** pdf.js の getTextContent（表示の座標） */
