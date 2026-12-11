@@ -40,6 +40,11 @@
       "commit": "0ca2285b7bdc02b8b4b5a8527c05b9197cc32f4b",
       "date": "2026-12-09",
       "note": "pdf-editor#25（0ca2285、#15 の直し：左揃えの段落の行の幅の限り）：reflow-0〜2・documents-reflow-0 の変わった行は、送る・送れずに止める編集が減った行と、issue11913 の組める編集が増えた行（切り抜きの縁）だけで、悪くなった行はない。監査の tests/corpus（8つ）は 0ca2285 で記録どおり（2026-12-09）"
+    },
+    {
+      "commit": "367de140ff191b5dfdfcf8dc6d449d601235852c",
+      "date": "2026-12-11",
+      "note": "pdf-editor#27（367de14、#26 の直し：送る行を形を保って動かす）：reflow-0（bug1937438 の飾り 2/0→3/0）・reflow-1（bug1873345 の組めた編集 9→10）・documents-reflow-0（courts-813696022e3f の held:1 がなくなる）。どれも良くなった行だけ"
     }
   ],
   "files": {
@@ -123,7 +128,8 @@
       "c174c11b0dfd02c16273f3efcbfc69a073cb2015ba96fbe71ea91cea7ac1cf04",
       "b0f78ea45c661d745dff73e097b5d5e5807e0f3cd4410298c093f8fc1b1a8d9c",
       "ddbe966614974afe5a6b986524b6638f3af76e6738dbe6dd611a789f487865df",
-      "b7a7b0718cabd88aa610788026439ddc7d5d6fd96846933776c80423e4ff29ac"
+      "b7a7b0718cabd88aa610788026439ddc7d5d6fd96846933776c80423e4ff29ac",
+      "d7c4997254b22b472b6eeed59782656d1613c56a31275830a4fab8bba6ac6b44"
     ],
     "packages/core/test/corpus/documents.json": [
       "20de8182b61ee4c4f5726436a698d4503e5f3dea90bf16d8185b4bc3e63ae7e6",
@@ -228,7 +234,8 @@
       "4c3ea81b8be2d2431f6832a83db7d8d891e2b23c099a2c58c14d51a5e6c3a3f1",
       "b3634230b9d1b6b4378051cc5a92fe447a0fd2371770a226f94f29c528151ad4",
       "7df4babaa20c133ec87a35c5b541f6aa8d7bde34143e2f5d87c156335ec08831",
-      "bae0a08bb2a677e9559850f8d435cb0c9a33a8a94964b38a538611abc2b32d74"
+      "bae0a08bb2a677e9559850f8d435cb0c9a33a8a94964b38a538611abc2b32d74",
+      "bce09f23dd78b9074de396c1ce4f8e4d8dbd771c1bb0c6a86f6e4d5fd2ca630a"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
       "86dd38ba6277fea03c9dbb8774a6d2e9b3b0c1ec1e8ce21beb81a23f8c737a2f",
@@ -237,7 +244,8 @@
       "dad19f95a954ce83868bbce4c70afe5cc40e826e9d822b1d4a38758182bb4fd1",
       "98c82b280e762ea18f47ad65a55721d32e3fa4e0b5026ca22d78d2ac4265ad43",
       "67eacf9d542457d723617ec91accd750ddd522deb04e06c551a7302664b0f53e",
-      "cd30919158e996fb70cdb7772c8dfdf3721af4b9df915ec4554673f6e78f80a0"
+      "cd30919158e996fb70cdb7772c8dfdf3721af4b9df915ec4554673f6e78f80a0",
+      "c588a470d388ada3c885e02e1ea78c95bd41417bd8cc56b9cba8cd81cc5ed7ce"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
       "6adc55f3a7b774de58386d9c133ebc46b66d0a154f6c5fd657dafc1f48c1d541",
