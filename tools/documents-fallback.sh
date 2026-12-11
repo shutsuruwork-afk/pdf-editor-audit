@@ -25,9 +25,14 @@ while IFS=$'\t' read -r file url want; do
   found=""
   stamps=$(curl -sSf --retry 2 --max-time 60 "https://web.archive.org/cdx/search/cdx?url=$url&output=json&filter=statuscode:200&collapse=digest" 2>/dev/null |
     node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{for(const r of JSON.parse(s).slice(1).reverse())console.log(r[1])}catch{}})')
+  echo "写しを探す：$file（Wayback の中身の違う写し $(echo $stamps | wc -w) 個）"
   for ts in $stamps; do
-    if curl -sSfL --retry 2 --max-time 180 -o "$tmp/f" "https://web.archive.org/web/${ts}id_/$url" 2>/dev/null && [ "$(sha "$tmp/f")" = "$want" ]; then
-      mv "$tmp/f" "$path"; found="$ts"; break
+    if curl -sSfL --retry 2 --max-time 180 -o "$tmp/f" "https://web.archive.org/web/${ts}id_/$url" 2>"$tmp/err"; then
+      s=$(sha "$tmp/f")
+      [ "$s" = "$want" ] && { mv "$tmp/f" "$path"; found="$ts"; break; }
+      echo "  $ts：sha256 が違う（$s、$(stat -c %s "$tmp/f") バイト）"
+    else
+      echo "  $ts：取れない（$(head -c 200 "$tmp/err")）"
     fi
   done
   if [ -n "$found" ]; then
