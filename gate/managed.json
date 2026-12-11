@@ -2,49 +2,14 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "f3b3145168f857c25308714741639fcf8529e940",
-      "date": "2026-12-09",
-      "note": "f3b3145：pdf.js のコーパスの編集の表のテスト3本（edit-corpus-1〜3）と表（edit-0〜2.tsv）を、監査の tests/corpus に置き換えて管理から外す"
-    },
-    {
-      "commit": "d7879c7f907336666ad13635440fa025d95e972f",
-      "date": "2026-12-09",
-      "note": "pdf-editor#16（d7879c7）：#12 の直しで reflow-0〜2.tsv の 25 行が変わる。送った数・送れなかった理由の数の増減と、組めた数・飾りの数が増えた行。悪くなった行はない。監査の段落の検査（tests/corpus の段落）を 50f589d で回し、main と同じ（不一致は増えず、bug1795263 が満たすに）"
-    },
-    {
-      "commit": "50f589d73ee99c56135b6876aa975fb148ee0794",
-      "date": "2026-12-09",
-      "note": "pdf-editor 50f589d（#2 の直し）：reflow-1.tsv の1行（issue17730 の飾り 10/8→11/8、字と動いた飾りが1つ増えた）と documents-reflow-0.tsv の2行（右寄せの1行を終わりぞろえと読み、行の中の編集になった：組み直した数 7→6・fixed 3→2）。要件 2-4（寄せのまま）に沿う変更で、悪くなった行はない"
-    },
-    {
-      "commit": "bf870d00aa530a82153c0ae37a41ac4f6ce8b6ae",
-      "date": "2026-12-09",
-      "note": "pdf-editor#19（bf870d0）：対象の文書に arXiv の CC BY 4.0 の論文7つを足す（documents.json に7行、documents-edit-0・documents-pdfjs-0・documents-reflow-0.tsv に7行ずつ）。足しただけで、既存の行は変わらない（検査が広がる）。版を固定し sha256 で確かめて取る"
-    },
-    {
-      "commit": "d0331c070dddce3cb07855c857d58d789d182507",
-      "date": "2026-12-09",
-      "note": "pdf-editor#21（d0331c0）：#17・#18 の直しで reflow-0〜2.tsv・documents-reflow-0.tsv・layout-reading.tsv が変わる。打って消すと戻る（differs→back）86行、字と動いた飾りの数の減り（打って消すと元の所そのものに戻るため。字から外れた数は増えない）、送りの数の増減（perf_text_cff の held 5→8 は、隣の段へはみ出さなくなったため）、layout-reading は良くなる向きだけ。監査の tests/corpus（行の中の編集・段落の組み直し）を d0331c0 で回し、段落の不一致は 0（#17 の3つ・#18 の24は満たすか送り）"
-    },
-    {
-      "commit": "29ff67fb434f116de90285577ef3bb22c31edba6",
-      "date": "2026-12-09",
-      "note": "pdf-editor#22（29ff67f、#3 の直し）：layout-reading の2行は良くなる向きだけ。reflow-0〜2 の12行は段落の数が1つ増える（段をまたいで別の書体の段落とつないでいた所を分けた）と、bigboundingbox の held がなくなる。documents-reflow-0 の courts-813696 は送れた編集が1つ増え、courts-d3858 は段落の数が変わって種で選ぶ段落がライセンスでロックした行の段落に当たった（#9 の決まりどおり）。監査の tests/corpus を 29ff67f で回して不一致 0、保留中の検査（#3）も通る"
-    },
-    {
-      "commit": "11c9cbbba8b89d5830e458e009efe55f07ad578c",
-      "date": "2026-12-09",
-      "note": "pdf-editor#24（11c9cbb）：論文3つを対象の文書に足す（documents.json・documents-edit-0・documents-pdfjs-0・documents-reflow-0 に行を足す）と、#17・#18 の残りの直し（issue11913 differs→back・perf_text_cid_truetype held）。ほかの行は、字の大きさの違う段落（見出し・柱と本文）をつながないことで断る編集が増えた分（size）。監査の tests/corpus（8つ）は 11c9cbb で記録どおり。つながないことはプロダクトの判断としてユーザーに確かめている（2026-12-09）"
-    },
-    {
-      "commit": "0ca2285b7bdc02b8b4b5a8527c05b9197cc32f4b",
-      "date": "2026-12-09",
-      "note": "pdf-editor#25（0ca2285、#15 の直し：左揃えの段落の行の幅の限り）：reflow-0〜2・documents-reflow-0 の変わった行は、送る・送れずに止める編集が減った行と、issue11913 の組める編集が増えた行（切り抜きの縁）だけで、悪くなった行はない。監査の tests/corpus（8つ）は 0ca2285 で記録どおり（2026-12-09）"
+      "commit": "d55e7be119091d9e590889a991c1327d40b38c9f",
+      "date": "2026-12-11",
+      "note": "scripts/documents.mts を管理に入れる（corpus.sh が呼び、対象の文書を取って sha256 で確かめる。一覧から漏れていた。9ed9cb3 から変わっていない）"
     },
     {
       "commit": "367de140ff191b5dfdfcf8dc6d449d601235852c",
       "date": "2026-12-11",
-      "note": "pdf-editor#27（367de14、#26 の直し：送る行を形を保って動かす）：reflow-0（bug1937438 の飾り 2/0→3/0）・reflow-1（bug1873345 の組めた編集 9→10）・documents-reflow-0（courts-813696022e3f の held:1 がなくなる）。どれも良くなった行だけ"
+      "note": "pdf-editor#27（367de14）：reflow-0・reflow-1・documents-reflow-0 の良くなった行（146fd3a で承認したものを、documents.mts を足した一覧に入れ直す）"
     }
   ],
   "files": {
@@ -112,33 +77,19 @@
       "4c17f8d35ad9d38b2c0e6f63ac6ac7390ded68a43bf079d9ec3de8478b9c0864"
     ],
     "packages/core/test/corpus/documents-edit-0.tsv": [
-      "37aa170dd8fe622b13660bc7b196d367b7befb0d374ab822588c3c9aea1f72ef",
-      "6d0954ed134cc25a90d6552d1c15165c96e19b6321f39205126685b0347a3764",
       "c3155bd15cd514b782673baecb1392a78a3a9c03b1a3a458c322b5eb83d68ffc"
     ],
     "packages/core/test/corpus/documents-pdfjs-0.tsv": [
-      "8de5c3145253a9b90d264fcaf1ef34d4dd82db2b49416e9312581ffe1fb89bb4",
-      "bdee3a91839159da3c62364e04381dfb9dbf55d25ef28c7fffe7e40c34a38ac5",
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "e855b0581c5a9d516f7d761b1555dbfb9960ad8a5ebf96c0b770e7487eab9b8c",
-      "adb3d4ddef7ea9a70172f053047b833a3f091c03078d3af4f11a0b457979a3b4",
-      "79acc454a61eb05acdf36ab7d7750ec042603efb28bf1592d84dc912fb615667",
-      "c174c11b0dfd02c16273f3efcbfc69a073cb2015ba96fbe71ea91cea7ac1cf04",
-      "b0f78ea45c661d745dff73e097b5d5e5807e0f3cd4410298c093f8fc1b1a8d9c",
-      "ddbe966614974afe5a6b986524b6638f3af76e6738dbe6dd611a789f487865df",
       "b7a7b0718cabd88aa610788026439ddc7d5d6fd96846933776c80423e4ff29ac",
       "d7c4997254b22b472b6eeed59782656d1613c56a31275830a4fab8bba6ac6b44"
     ],
     "packages/core/test/corpus/documents.json": [
-      "20de8182b61ee4c4f5726436a698d4503e5f3dea90bf16d8185b4bc3e63ae7e6",
-      "f889be2faf9a96b147ddf7c587c088caf10bea1311b6918a665e7cf91d772aab",
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
     ],
     "packages/core/test/corpus/layout-reading.tsv": [
-      "6f8d84cd594d975baaaf589167d52214d1123ae9bc1cccd2bb14d5ddef1e7005",
-      "a6e2f607d9d7309f46c94ddbcad5db10587b814a32f44b5946212fa4c42898e1",
       "a1963bfd709eb3a6b8461ff6b3176ff0ee00bebde4a207d68e387e17b294c2d4"
     ],
     "packages/core/test/corpus/layout.tsv": [
@@ -229,30 +180,14 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "461e37a0e8e269ff809236632be7e4e396500cc1ba82c3f7e00d2a0a75d45bb5",
-      "68f3bfad57640172d6937541f108fc0b5b79c88676e8d16584c9ccfbab1c7f32",
-      "4c3ea81b8be2d2431f6832a83db7d8d891e2b23c099a2c58c14d51a5e6c3a3f1",
-      "b3634230b9d1b6b4378051cc5a92fe447a0fd2371770a226f94f29c528151ad4",
-      "7df4babaa20c133ec87a35c5b541f6aa8d7bde34143e2f5d87c156335ec08831",
       "bae0a08bb2a677e9559850f8d435cb0c9a33a8a94964b38a538611abc2b32d74",
       "bce09f23dd78b9074de396c1ce4f8e4d8dbd771c1bb0c6a86f6e4d5fd2ca630a"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "86dd38ba6277fea03c9dbb8774a6d2e9b3b0c1ec1e8ce21beb81a23f8c737a2f",
-      "818abf08bd32f3da5bc2c90f26f641a82aa26f6f890465a380b8847fb769f77f",
-      "5ef755a3a1175a88ee52c058699ae8944761210efd131b672dcf5e98f0174ff4",
-      "dad19f95a954ce83868bbce4c70afe5cc40e826e9d822b1d4a38758182bb4fd1",
-      "98c82b280e762ea18f47ad65a55721d32e3fa4e0b5026ca22d78d2ac4265ad43",
-      "67eacf9d542457d723617ec91accd750ddd522deb04e06c551a7302664b0f53e",
       "cd30919158e996fb70cdb7772c8dfdf3721af4b9df915ec4554673f6e78f80a0",
       "c588a470d388ada3c885e02e1ea78c95bd41417bd8cc56b9cba8cd81cc5ed7ce"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "6adc55f3a7b774de58386d9c133ebc46b66d0a154f6c5fd657dafc1f48c1d541",
-      "ac11447a8c73fcfa738cf9849bb9e609960cff74e874f0fcbd33700919672caa",
-      "e2e6028ad82758b0b048d8ff4d61dc6c499f503fe8aa9528216ec961b665cdb1",
-      "82403a71a4a53e9d71abacf3722fa1b364eadbcbf1adbef540f15811d221eec1",
-      "ceae34e2b144918c74d002c51ae0dd9cd376f6aa9808bf99ab2a14b5218c5fac",
       "fd0c5569c3842b789eab23898fa7f40c850eb9b5e73b40eb017a42c58e9ff9fc"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
@@ -491,6 +426,9 @@
     ],
     "scripts/corpus.sh": [
       "b91f3df31a51a68733161916b10dac9894f8ff49281e309b5bbfb68280a81535"
+    ],
+    "scripts/documents.mts": [
+      "a7d7b6f2c80b2b14221b70766189b2195d4daf835d0eb02b24a3a104c3347541"
     ],
     "scripts/fonts.mts": [
       "d961c9ca8b57c6767936bd44215cb4421f9c950aa5e9a1cf3bfc7027084b23ec"

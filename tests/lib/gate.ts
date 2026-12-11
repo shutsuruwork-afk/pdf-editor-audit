@@ -102,6 +102,7 @@ export function compare(target: string, manifest: Manifest): Difference[] {
 const MACHINERY = [
   "scripts/corpus.sh",
   "scripts/fonts.mts", // corpus.sh が呼び、gate が使う書体を取る（pdf-editor#6）
+  "scripts/documents.mts", // corpus.sh が呼び、対象の文書を取って sha256 で確かめる（2026-12-11 に足した：一覧から漏れていた）
   "pnpm-workspace.yaml",
   ".npmrc",
   "packages/core/test/corpus/sources.json", // 実在のPDF・pdf.js の表を取る版
