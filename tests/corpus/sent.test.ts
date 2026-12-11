@@ -3,7 +3,7 @@
 // ものを落とすか。監査役が作った小さな描画で見る（実装者のものは使わない）。
 import { describe, expect, it } from "vitest";
 import type { DeviceGlyph } from "../lib/corpus";
-import { sentGlyphs } from "../lib/paragraph";
+import { offPage, sentGlyphs } from "../lib/paragraph";
 import { sentDifference, type PixelBox, type Raster } from "../lib/render";
 
 const W = 40;
@@ -98,5 +98,15 @@ describe("後ろを送った字の比べ方（requirements.md 1-3。MuPDF の字
   it("送った字が、動かない字に重なれば満たさない", () => {
     // 下の2行のうち上の行だけ送られ、動かない下の行と同じベースラインに重なる
     expect(typeof sentGlyphs(before, [...line(50), ...line(122), ...line(122), ...line(110, 200)], below, 12, 1)).toBe("string");
+  });
+  // 送ると物がページの外へ出る場面は、ページをまたぐ流れができるまで、断って理由を出す（2026-12-11 ユーザーの決定）
+  it("送った字がページの外へ出れば、その数を返す（空白は数えない）", () => {
+    const after = [...line(50), ...line(122), ...line(134), ...line(110, 200)];
+    expect(offPage(before, after, 140)).toBe(0);
+    expect(offPage(before, after, 130)).toBe(3);
+  });
+  it("元からページの外にある字は数えない", () => {
+    const outside = [g("x", 0, 200), g("y", 0, -5)];
+    expect(offPage([...before, ...outside], [...line(50), ...line(122), ...line(134), ...line(110, 200), ...outside], 140)).toBe(0);
   });
 });

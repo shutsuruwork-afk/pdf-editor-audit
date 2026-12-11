@@ -32,6 +32,9 @@
 //       かたまり）が、元のままか、段落より下のものが形を保ってその画素だけ動いたもので、ほかは1画素も違わない
 //       （render.ts の sentDifference。描画系の丸めのため、送る画素の数を3つまで増やした解像度でも見る）。送った部分の
 //       地が一様でない（背景の画像の上の字）ページは、画素は段落より上だけ見て「対象外（送り（地））」
+//     1-3 ページの外：送った字が、ページ（描画の範囲）の外へ出ない。送ると物がページの外へ出る場面は、ページをまたぐ
+//       流れができるまで、断って理由を出すのが要件（2026-12-11 ユーザーの決定）：断れば「断った」（既知の記録と比べる）。
+//       字のほかの物（注釈の外観・図形・画像）がページの外へ出ると、画素の判定で、元の所が変わって違う
 //   2-6 組みは直したあとの文字列で決まる：足す語を1字ずつ（返るキャレットの位置に）打っても、ページの見える字の組みは
 //       まとめて入れたときと同じ。足す語だけを打って、打った所を選んで消すと、ページの見える字の組みは元と同じ
 //   qpdf --check の判定が元より悪くならない
@@ -602,6 +605,16 @@ export function sentGlyphs(before: readonly DeviceGlyph[], after: readonly Devic
   return dy;
 }
 
+/**
+ * 1-3（行の数が変わったとき）：ページ（描画の範囲。高さ height、表示の座標）の外にある見える字が、元より増えた数。
+ * 送ると物がページの外へ出る場面は、ページをまたぐ流れができるまで、断って理由を出すのが要件（requirements.md 1-3、
+ * 2026-12-11 ユーザーの決定）なので、直して外へ出したら不一致。元からページの外にある字（CropBox の外の字）は数えない。
+ */
+export function offPage(before: readonly DeviceGlyph[], after: readonly DeviceGlyph[], height: number): number {
+  const out = (gs: readonly DeviceGlyph[]) => gs.filter((g) => !/^\s*$/u.test(g.unicode) && (g.y > height || g.y < 0)).length;
+  return out(after) - out(before);
+}
+
 // ---- 直したあとを読む -----------------------------------------------------------------------------------------
 
 /** i 行目のベースライン：元の段落の行はその行の、その先は終わりの行から行送りごと */
@@ -884,6 +897,12 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
         return [r, a, b, c];
       }),
     );
+    // 送った字が、ページの外へ出ない（ページの高さは、描画の高さから。送ると外へ出る場面は、断って理由を出すのが要件）
+    const page0 = renders.find(([, a]) => a !== null)?.[1];
+    if (moved && page0) {
+      const n = offPage(chosen!.traced, traced1, (page0.height * 72) / one.dpi);
+      if (n > 0) return bad("1-3 ページの外", `送ると ${n} 字がページの外へ出た（ページをまたぐ流れができるまでは、断って理由を出す）`);
+    }
     // 送った部分の地が一様でない（背景の画像・色の濃淡の上の字）と、送った物の画素を地から分けられない：画素は段落より上だけ見る
     const ground = moved && renders.some(([, a]) => a !== null && groundShare(a, one.aBand[3]) < 0.5);
     for (const [r, a, b, c] of renders) {
