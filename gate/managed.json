@@ -15,6 +15,11 @@
       "commit": "c3ff1d9c53e4517641f383b74f1ffab0e6196b8c",
       "date": "2026-12-11",
       "note": "pdf-editor#28（c3ff1d9、収まらない編集は断る）：reflow-0〜2・documents-reflow-0 の 203 行。どれも、送りを止めていた編集（page・held・fixed・pinned・container・annotation）が、足す行が重なる・ページの外へ出るので断る編集（room）に替わっただけ（room の増え＝書き戻した編集の減り＝止めた理由の減り。typed・erased・drawn は - になるだけ、decor は減るだけ）。監査の段落の検査で、新しく断る文書は、元（d55e7be）では足した行がページの外へ出る・下の行や囲みに重なる編集だったことを確かめた"
+    },
+    {
+      "commit": "a12df5751db3126dc52a473f6c9029e02571d3d3",
+      "date": "2026-12-12",
+      "note": "pdf-editor#31（a12df57）：名前で引く CFF・OpenType の合成フォントが読めるようになった分の行を足しただけ（前からの行は同じ。supplement-similar の bug1669099 は選べる書体が増えて種で選ぶ字が変わった：どちらも added）"
     }
   ],
   "files": {
@@ -203,13 +208,15 @@
       "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"
     ],
     "packages/core/test/corpus/similar.tsv": [
-      "facbc94f3cbe79e51cce36c75103c946ca191419b6c95e52cf2eda2723c8ae0b"
+      "facbc94f3cbe79e51cce36c75103c946ca191419b6c95e52cf2eda2723c8ae0b",
+      "ef994371bd14895b67e9f32310462500d4fcc2eda98e1b9ee8930d0bca4a7d85"
     ],
     "packages/core/test/corpus/sources.json": [
       "adfaf69424894bac384c2571da35f87964f0cb4747707ba05fa7d2c4784c50dd"
     ],
     "packages/core/test/corpus/supplement-similar.tsv": [
-      "1b24a831945ee7463af74087dd28e64551fd46d3a7097a33a72566b702b63e2c"
+      "1b24a831945ee7463af74087dd28e64551fd46d3a7097a33a72566b702b63e2c",
+      "a12dea8704fb63d1a9e550f0f51d706d9e8d314e00039b03269408e9b5334ab5"
     ],
     "packages/core/test/corpus/supplement.tsv": [
       "fa73dc120e8a150fb82006857d3c508a6908cf78001f60f383575853b2d203df"
