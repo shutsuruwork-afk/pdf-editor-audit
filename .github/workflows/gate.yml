@@ -138,6 +138,10 @@ jobs:
           "$RUNNER_TEMP/py/bin/pip" install --only-binary=:all: --require-hashes -r packages/core/test/tools/requirements.txt
           echo "PDF_EDITOR_PYTHON=$RUNNER_TEMP/py/bin/python" >> "$GITHUB_ENV"
           pnpm --filter @pdf-editor/web exec playwright install --with-deps chromium
+      # 対象の文書（官公庁の書類）の元の所が止まっているときは、Wayback の写しのうち sha256 が管理下の一覧と同じものを置く
+      # （バイト列まで同じなので gate は弱まらない。2026-12-11、国税庁のホームページが止まって gate が落ちたため）
+      - name: 対象の文書の元の所が止まっていれば、同じ sha256 の写しを置く
+        run: bash audit/tools/documents-fallback.sh target
       - name: 実装者の gate（管理下の pnpm gate）
         working-directory: target
         run: pnpm gate
