@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 実装者の gate が取る「対象の文書」（官公庁の書類。pdf-editor の packages/core/test/corpus/documents.json、管理下）の
-# 元の所が止まっているときに、Internet Archive（Wayback Machine）の写しのうち、一覧の sha256 と同じものを置く。
+# 元の所が止まっているときに、写し（実装者が pdf-editor の documents-mirror ブランチに置いたもの、または Internet Archive
+# の Wayback Machine のもの）のうち、一覧の sha256 と同じものを置く。
 #   bash tools/documents-fallback.sh <pdf-editor>      … ${PDF_CORPUS_DIR:-<pdf-editor>/.corpus}/documents/ に置く
 # gate を弱めない：置くのは一覧の sha256 とバイト列まで同じファイルだけ（実装者の scripts/documents.mts は、あるファイルを
 # sha256 で確かめてから使い、合わなければ元の所から取り直す）。元の所から取れるものは元の所から取る。
@@ -21,7 +22,12 @@ while IFS=$'\t' read -r file url want; do
   if curl -sSfL --retry 2 --max-time 120 -A "pdf-editor test corpus" -o "$tmp/f" "$url" 2>/dev/null && [ "$(sha "$tmp/f")" = "$want" ]; then
     mv "$tmp/f" "$path"; got=$((got + 1)); continue
   fi
-  # 元の所から取れない：Wayback の写し（中身の違うものごとに1つ）を新しい順に見て、sha256 の合うものを置く
+  # 元の所から取れない：実装者が置いた写し（pdf-editor の documents-mirror ブランチの直下。2026-12-11 に #27 で頼んだ）
+  mirror="https://raw.githubusercontent.com/shutsuruwork-afk/pdf-editor/documents-mirror/$file"
+  if curl -sSfL --retry 2 --max-time 120 -o "$tmp/f" "$mirror" 2>/dev/null && [ "$(sha "$tmp/f")" = "$want" ]; then
+    mv "$tmp/f" "$path"; mirrored=$((mirrored + 1)); echo "写しから置いた：$file（$mirror。sha256 $want）"; continue
+  fi
+  # Wayback の写し（中身の違うものごとに1つ）を新しい順に見て、sha256 の合うものを置く
   found=""
   stamps=$(curl -sSf --retry 2 --max-time 60 "https://web.archive.org/cdx/search/cdx?url=$url&output=json&filter=statuscode:200&collapse=digest" 2>/dev/null |
     node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{for(const r of JSON.parse(s).slice(1).reverse())console.log(r[1])}catch{}})')
