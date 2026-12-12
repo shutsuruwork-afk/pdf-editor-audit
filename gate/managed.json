@@ -20,6 +20,11 @@
       "commit": "a12df5751db3126dc52a473f6c9029e02571d3d3",
       "date": "2026-12-12",
       "note": "pdf-editor#31（a12df57）：名前で引く CFF・OpenType の合成フォントが読めるようになった分の行を足しただけ（前からの行は同じ。supplement-similar の bug1669099 は選べる書体が増えて種で選ぶ字が変わった：どちらも added）"
+    },
+    {
+      "commit": "05558e9f2e3ef370fb959610872cd452589162c7",
+      "date": "2026-12-12",
+      "note": "pdf-editor#32（05558e9）：打つ字の書体を和文・欧文で選ぶ。documents-reflow-0 の Word の和文の5文書と reflow-1 の issue17730 は、書体（font）で断っていた編集が通るようになっただけ（typed・erased・drawn は same・back・same、飾りの取り残し0）。nta-0cdf06e0faeb は #28 と同じ形（送りを止めていた fixed・held が room に）"
     }
   ],
   "files": {
@@ -95,7 +100,8 @@
     "packages/core/test/corpus/documents-reflow-0.tsv": [
       "b7a7b0718cabd88aa610788026439ddc7d5d6fd96846933776c80423e4ff29ac",
       "d7c4997254b22b472b6eeed59782656d1613c56a31275830a4fab8bba6ac6b44",
-      "de1120e413731264a2b7e4cedf962f0a79bd8c9fd92b2fda71fcc728002d653b"
+      "de1120e413731264a2b7e4cedf962f0a79bd8c9fd92b2fda71fcc728002d653b",
+      "f24f848ac828278583b946bd0916a411013456a9f7059017ecd0efb3b3ae25fa"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
@@ -198,7 +204,8 @@
     "packages/core/test/corpus/reflow-1.tsv": [
       "cd30919158e996fb70cdb7772c8dfdf3721af4b9df915ec4554673f6e78f80a0",
       "c588a470d388ada3c885e02e1ea78c95bd41417bd8cc56b9cba8cd81cc5ed7ce",
-      "780143c67ff7c2398cdb76e1e715211fb8feab1af13ef87ad3011320517b0550"
+      "780143c67ff7c2398cdb76e1e715211fb8feab1af13ef87ad3011320517b0550",
+      "4bda69231983aed5f41ddf67800ac180478cccf37fb6eec896363afadfb3a035"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
       "fd0c5569c3842b789eab23898fa7f40c850eb9b5e73b40eb017a42c58e9ff9fc",
