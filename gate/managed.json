@@ -2,29 +2,9 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "d55e7be119091d9e590889a991c1327d40b38c9f",
-      "date": "2026-12-11",
-      "note": "scripts/documents.mts を管理に入れる（corpus.sh が呼び、対象の文書を取って sha256 で確かめる。一覧から漏れていた。9ed9cb3 から変わっていない）"
-    },
-    {
-      "commit": "367de140ff191b5dfdfcf8dc6d449d601235852c",
-      "date": "2026-12-11",
-      "note": "pdf-editor#27（367de14）：reflow-0・reflow-1・documents-reflow-0 の良くなった行（146fd3a で承認したものを、documents.mts を足した一覧に入れ直す）"
-    },
-    {
-      "commit": "c3ff1d9c53e4517641f383b74f1ffab0e6196b8c",
-      "date": "2026-12-11",
-      "note": "pdf-editor#28（c3ff1d9、収まらない編集は断る）：reflow-0〜2・documents-reflow-0 の 203 行。どれも、送りを止めていた編集（page・held・fixed・pinned・container・annotation）が、足す行が重なる・ページの外へ出るので断る編集（room）に替わっただけ（room の増え＝書き戻した編集の減り＝止めた理由の減り。typed・erased・drawn は - になるだけ、decor は減るだけ）。監査の段落の検査で、新しく断る文書は、元（d55e7be）では足した行がページの外へ出る・下の行や囲みに重なる編集だったことを確かめた"
-    },
-    {
-      "commit": "a12df5751db3126dc52a473f6c9029e02571d3d3",
+      "commit": "a1a7d5b41089f8ab7736d28eaad1de17f95e9b7f",
       "date": "2026-12-12",
-      "note": "pdf-editor#31（a12df57）：名前で引く CFF・OpenType の合成フォントが読めるようになった分の行を足しただけ（前からの行は同じ。supplement-similar の bug1669099 は選べる書体が増えて種で選ぶ字が変わった：どちらも added）"
-    },
-    {
-      "commit": "05558e9f2e3ef370fb959610872cd452589162c7",
-      "date": "2026-12-12",
-      "note": "pdf-editor#32（05558e9）：打つ字の書体を和文・欧文で選ぶ。documents-reflow-0 の Word の和文の5文書と reflow-1 の issue17730 は、書体（font）で断っていた編集が通るようになっただけ（typed・erased・drawn は same・back・same、飾りの取り残し0）。nta-0cdf06e0faeb は #28 と同じ形（送りを止めていた fixed・held が room に）"
+      "note": "main a1a7d5b（#27・#28・#29・#31・#32 が gate を通った）。足された gate のテスト3本を管理に入れる：ledger-corpus（実在のPDFで、2つの段落を直す順によらない）・compose-corpus（実在のPDFで、部品から字を組み立てる）・opentype-corpus（OpenType への書き足しを fontTools と突き合わせる）"
     }
   ],
   "files": {
@@ -67,6 +47,9 @@
     "packages/core/test/cjk.external.gate.test.ts": [
       "80c89dcf260f741d83fbe430382b3bc3f600277438ae9f7f683f75127531b76d"
     ],
+    "packages/core/test/compose-corpus.external.gate.test.ts": [
+      "d5d08c0fafaa8d292a7d6bf560d887cdae3be42d0d8dd2efffb65043c2923e8e"
+    ],
     "packages/core/test/content.fuzz.gate.test.ts": [
       "fe9c9eb20f50844ea152cce7c51c212c31eba9d6c302a1c0555ebe491c8b64b1"
     ],
@@ -88,6 +71,9 @@
     "packages/core/test/corpus/cjk.tsv": [
       "09ba5e4c9e4405f0ac9c89dbca09068104c58fd65959e0596402dc828e346653"
     ],
+    "packages/core/test/corpus/compose.tsv": [
+      "18bca612a007847ba1924f1e8f10b789c08b584662b31b09f7d3494fff9084ca"
+    ],
     "packages/core/test/corpus/cross-format.tsv": [
       "4c17f8d35ad9d38b2c0e6f63ac6ac7390ded68a43bf079d9ec3de8478b9c0864"
     ],
@@ -98,9 +84,6 @@
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "b7a7b0718cabd88aa610788026439ddc7d5d6fd96846933776c80423e4ff29ac",
-      "d7c4997254b22b472b6eeed59782656d1613c56a31275830a4fab8bba6ac6b44",
-      "de1120e413731264a2b7e4cedf962f0a79bd8c9fd92b2fda71fcc728002d653b",
       "f24f848ac828278583b946bd0916a411013456a9f7059017ecd0efb3b3ae25fa"
     ],
     "packages/core/test/corpus/documents.json": [
@@ -111,6 +94,15 @@
     ],
     "packages/core/test/corpus/layout.tsv": [
       "d10e0a6c69dccfb02518b8b6e03cbedc2d4f13974ce4ab6061a25218f721ce67"
+    ],
+    "packages/core/test/corpus/ledger-0.tsv": [
+      "38ab939b99ab2de13619042147d16a055dc718f4ce44b9386ece045805ed29fa"
+    ],
+    "packages/core/test/corpus/opentype-documents.tsv": [
+      "d2d26aca4392923deb5223934e16795c8fa62f19383ffb1546747489525ab120"
+    ],
+    "packages/core/test/corpus/opentype-programs.tsv": [
+      "28375e502bf0fd317d16a60fe221e4763af8fdcc7ce2888e04e448a591ac82b8"
     ],
     "packages/core/test/corpus/pdfjs-0.tsv": [
       "4e1fecdb002a76b70b4f812e16aff9254a5b2123e711b1b3a8f0b2ca5b3a151c"
@@ -197,32 +189,24 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "bae0a08bb2a677e9559850f8d435cb0c9a33a8a94964b38a538611abc2b32d74",
-      "bce09f23dd78b9074de396c1ce4f8e4d8dbd771c1bb0c6a86f6e4d5fd2ca630a",
       "5cab9be3582ac005ba57fc65833515cc9ca893370934912b3f79e5cba9e08c0e"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "cd30919158e996fb70cdb7772c8dfdf3721af4b9df915ec4554673f6e78f80a0",
-      "c588a470d388ada3c885e02e1ea78c95bd41417bd8cc56b9cba8cd81cc5ed7ce",
-      "780143c67ff7c2398cdb76e1e715211fb8feab1af13ef87ad3011320517b0550",
       "4bda69231983aed5f41ddf67800ac180478cccf37fb6eec896363afadfb3a035"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "fd0c5569c3842b789eab23898fa7f40c850eb9b5e73b40eb017a42c58e9ff9fc",
       "1eb3e1502b2ed8960a16ac582f951a7c94d3a6300c5cd034b6ab988392519f33"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"
     ],
     "packages/core/test/corpus/similar.tsv": [
-      "facbc94f3cbe79e51cce36c75103c946ca191419b6c95e52cf2eda2723c8ae0b",
       "ef994371bd14895b67e9f32310462500d4fcc2eda98e1b9ee8930d0bca4a7d85"
     ],
     "packages/core/test/corpus/sources.json": [
       "adfaf69424894bac384c2571da35f87964f0cb4747707ba05fa7d2c4784c50dd"
     ],
     "packages/core/test/corpus/supplement-similar.tsv": [
-      "1b24a831945ee7463af74087dd28e64551fd46d3a7097a33a72566b702b63e2c",
       "a12dea8704fb63d1a9e550f0f51d706d9e8d314e00039b03269408e9b5334ab5"
     ],
     "packages/core/test/corpus/supplement.tsv": [
@@ -372,6 +356,12 @@
     "packages/core/test/layout-reading.gate.test.ts": [
       "86dc8228c9a79c03b6c72938a18fbabda66d3bde4bdeded79f861b5353151e98"
     ],
+    "packages/core/test/ledger-corpus.gate.test.ts": [
+      "cd56584f03c6f1ca3337b1b118b37d40b3a00cf7afcb3e45e96e152a422abc93"
+    ],
+    "packages/core/test/opentype-corpus.external.gate.test.ts": [
+      "1453b8a0d055d8dff1a699d51e13b132a987c00bf5707fa3667d34d217d02513"
+    ],
     "packages/core/test/parser.fuzz.gate.test.ts": [
       "7d2ebc45ba04c75efcb32d48ea880faf201fe0e701fbad08b61ace954fc8e2ee"
     ],
@@ -407,6 +397,9 @@
     ],
     "packages/core/test/tools/font_dump.py": [
       "3d60ff992e02a599056bd4ed8d267ecf5c50efd519a16ff6b30f94f28fe78943"
+    ],
+    "packages/core/test/tools/opentype_check.py": [
+      "c982734bd41f76882247679922a31b9f3f92e092ceede0ac7761687336de6d4c"
     ],
     "packages/core/test/tools/pdfium_render.py": [
       "801dec8931b71f812c0e928895d4053443c61fde89efe7d3daefbbd2e7976ea3"
