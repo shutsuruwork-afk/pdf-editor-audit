@@ -15,6 +15,9 @@ export const KNOWN: ReadonlyMap<string, string> = new Map([
   // Xeon 6975P-C・Platinum 8370C。各5回）のどれでも、最小が予算の6割以下（いちばん狭いもので 4-2 は 26ms、4-1 は 45ms）
   // になったので gate に戻した
   ["快適:細かい字のページ（3段組み・6pt・1万3千字）:4-2 字を打つ", "間合い"],
+  // 実在のPDFの決まった場面（tests/corpus/scenes.test.ts）。2026-12-13、#33 の基準の差を確かめて見つけた前からの不具合
+  ["場面:comments.pdf 行頭の Backspace で段落をつなぐと、蛍光ペンが同じ字を覆う", "pdf-editor#34"],
+  ["場面:issue15096.pdf 入力欄に重なる所までは打たず、打った字は消せる", "pdf-editor#35"],
 ]);
 
 /** 既知の不一致だけを回す実行か（AUDIT_PENDING=1） */
