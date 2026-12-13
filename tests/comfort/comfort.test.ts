@@ -177,6 +177,56 @@ describe.each(scenarios().map((s) => [s.name, s] as const))("%s", (_name, s) => 
   });
 });
 
+// 4-4 を遅い機械でも：画面の CPU を SLOW 倍遅くして、同じ手順の結果が同じ画素か（requirements.md 4-4「迷わない」：
+// 画面に見えているものが、そのまま操作の結果）。人の手の速さ（打つ間合い）は変えない。時間は判定しない（4-1〜4-3 は
+// 上の測り方で）。重い2つ（図形の多いページ・200 ページの本）で、2通りの人の手で：
+//   - 待つ人：一つ操作するたびに、画面が落ち着くのを見てから次へ（落ち着くのを待つ長さも SLOW 倍）
+//   - 急ぐ人：画面が描き終えるのを待たずに、打つのと同じ間合いで次の操作へ（打ち終えたらすぐ行の外を押し、「元に戻す」
+//     「やり直す」も間合いごとに押す）。押せなくなったら画面が落ち着くのを見て、押せればまた押す。遅い機械では、画面が
+//     描き終える前に次の操作が来る。そこで画面に見えているものと操作の結果がずれるなら、迷う
+const SLOW = 4;
+const HANDS = [
+  { id: "待つ人", hurry: false },
+  { id: "急ぐ人", hurry: true },
+] as const;
+const slowKeyOf = (s: Scenario, hand: string, id: string) => `快適（CPU ${SLOW} 倍遅い・${hand}）:${s.name}:${id}`;
+const slowCases = () =>
+  scenarios()
+    .filter((s) => s.line === "title" || s.line === "book-0-0-0")
+    .flatMap((s) => HANDS.map((h) => [`${s.name}・${h.id}`, s, h] as const));
+
+describe.each(slowCases())(`CPU ${SLOW} 倍遅い：%s`, (_name, s, hand) => {
+  const exact = ["4-4 元に戻す", "4-4 やり直す", "4-4 開き直す"].filter((id) => runs(slowKeyOf(s, hand.id, id)));
+  let m: Measurement | null = null;
+  let reopened: Awaited<ReturnType<typeof shownAfterOpen>> | null = null;
+
+  beforeAll(async () => {
+    if (exact.length === 0) return;
+    m = await measure(browser, app, s, join(work, "in.pdf"), { undo: true, throttle: SLOW, hurry: hand.hurry });
+    summary.push(`- CPU ${SLOW} 倍遅い・${hand.id}：${s.name}：「元に戻す」${m.undoClicks} 回・「やり直す」${m.redoClicks} 回押した`);
+    if (m.saved && exact.includes("4-4 開き直す")) reopened = await shownAfterOpen(browser, app, m.saved, join(work, "saved.pdf"));
+  }, 600_000);
+
+  it.runIf(exact.includes("4-4 元に戻す"))("4-4 「元に戻す」を押せなくなるまで押すと、開いたときと同じ画素に戻る", () => {
+    expect(m!.undoClicks, "「元に戻す」を押せた回数").toBeGreaterThan(0);
+    const n = differingPixels(m!.opened!, m!.undone!, m!.view);
+    expect(n, `開いたときと ${n} 画素違う`).toBe(0);
+  });
+  it.runIf(exact.includes("4-4 やり直す"))("4-4 「やり直す」を押せなくなるまで押すと、直し終えたときと同じ画素に戻る", () => {
+    // 急ぐ人は、画面が追いつく前に押すので、押した回数は「元に戻す」と同じとは限らない（結果の画素で見る）
+    if (!hand.hurry) expect(m!.redoClicks, "「やり直す」を押せた回数").toBe(m!.undoClicks);
+    expect(m!.redoClicks, "「やり直す」を押せた回数").toBeGreaterThan(0);
+    const n = differingPixels(m!.edited!, m!.redone!, m!.view);
+    expect(n, `直し終えたときと ${n} 画素違う`).toBe(0);
+  });
+  it.runIf(exact.includes("4-4 開き直す"))("4-4 保存したものを開き直すと、直し終えたときに見えていたものと同じ画素", () => {
+    expect(m!.saved, "保存したもの").not.toBeNull();
+    expect(reopened!.view, "1ページの見えている部分の位置").toEqual(m!.view);
+    const n = differingPixels(m!.edited!, reopened!.shown, m!.view);
+    expect(n, `直し終えたときと ${n} 画素違う`).toBe(0);
+  });
+});
+
 it.skipIf(PENDING)("条件4の場面がある", () => {
   expect(scenarios().length).toBe(4);
 });

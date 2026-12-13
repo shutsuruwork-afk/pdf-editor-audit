@@ -230,10 +230,11 @@ interface ScreencastFrameEvent {
 /** 画面のコマを受け取り続ける */
 class Screen {
   readonly frames: Frame[] = [];
-  private constructor(private readonly cdp: CDPSession) {}
-  static async start(page: Page): Promise<Screen> {
+  /** CPU を遅くしたとき（MeasureOptions.throttle）の倍率：落ち着くのを待つ長さも、その倍にする */
+  private constructor(private readonly cdp: CDPSession, private readonly slow: number) {}
+  static async start(page: Page, slow = 1): Promise<Screen> {
     const cdp = await page.context().newCDPSession(page);
-    const s = new Screen(cdp);
+    const s = new Screen(cdp, slow);
     cdp.on("Page.screencastFrame", (f: ScreencastFrameEvent) => {
       s.frames.push({ t: (f.metadata.timestamp ?? NaN) * 1000, png: Buffer.from(f.data, "base64") });
       cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
@@ -253,7 +254,8 @@ class Screen {
    * 矩形の中身が quiet ms のあいだ変わらなくなるまで待つ（最長 max ms）。キャレットの点滅（3列までの縦線）は変化に数えない。
    * 返すのは、待ち終えたときの最後のコマ
    */
-  async settle(r: Rect, quiet: number, max: number): Promise<Frame | undefined> {
+  async settle(r: Rect, quietMs: number, maxMs: number): Promise<Frame | undefined> {
+    const [quiet, max] = [quietMs * this.slow, maxMs * this.slow];
     const start = Date.now();
     let seen = this.frames.length;
     let last: Frame | undefined = this.frames[seen - 1];
@@ -357,12 +359,18 @@ function viewOf(box: { x: number; y: number; width: number; height: number }): R
 }
 
 /** 名前のボタンを、押せなくなるまで押す（最多 20 回。押すたびに画面が落ち着くのを待つ）。押した回数を返す */
-async function pressUntilDisabled(page: Page, screen: Screen, view: Rect, name: string): Promise<number> {
+async function pressUntilDisabled(page: Page, screen: Screen, view: Rect, name: string, hurry?: number): Promise<number> {
   const button = page.getByRole("button", { name, exact: true });
   for (let n = 0; n < 20; n++) {
-    if (await button.isDisabled()) return n;
+    if (await button.isDisabled()) {
+      if (hurry === undefined) return n;
+      // 急ぐ人：押せなくなったら画面が落ち着くのを見て、まだ押せなければ終える（落ち着いたら押せるなら、また押す）
+      await screen.settle(view, 500, 20_000);
+      if (await button.isDisabled()) return n;
+    }
     await button.click({ force: true });
-    await screen.settle(view, 200, 10_000);
+    if (hurry === undefined) await screen.settle(view, 200, 10_000);
+    else await page.waitForTimeout(hurry);
   }
   throw new Error(`「${name}」を 20 回押しても押せなくならない`);
 }
@@ -380,6 +388,17 @@ async function settleUntil(screen: Screen, r: Rect, quiet: number, ready: () => 
 export interface MeasureOptions {
   /** 「元に戻す」「やり直す」も行う（4-4 の画素の比べと、その区切りの時間のため。測り直しでは要るときだけ） */
   readonly undo: boolean;
+  /**
+   * 画面の CPU をこの倍だけ遅くする（DevTools プロトコルの Emulation.setCPUThrottlingRate）。遅い機械でも 4-4（画面に
+   * 見えているものが操作の結果どおり）が成り立つかを見るため。人の手の速さ（打つ間合い）は変えず、画面が落ち着くのを
+   * 待つ長さだけ、同じ倍にする。時間（4-1〜4-3）はこの測り方では判定しない
+   */
+  readonly throttle?: number;
+  /**
+   * 急ぐ人：画面が描き終えるのを待たずに、人の手の間合い（場面の gap）で次の操作をする（打ち終えたらすぐ行の外を押し、
+   * 「元に戻す」「やり直す」も gap ごとに押す）。押せなくなったら画面が落ち着くのを見て、押せればまた押す。4-4 のため
+   */
+  readonly hurry?: boolean;
 }
 
 export async function measure(browser: Browser, app: App, s: Scenario, file: string, opts: MeasureOptions = { undo: true }): Promise<Measurement> {
@@ -390,7 +409,9 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     await context.addInitScript(recorder);
     const page = await context.newPage();
     await page.goto("about:blank");
-    const screen = await Screen.start(page);
+    const slow = opts.throttle ?? 1;
+    if (slow > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: slow });
+    const screen = await Screen.start(page, slow);
     await browser.startTracing(page, { categories: ["toplevel", "devtools.timeline"] });
     tracing = true;
     const whole: Rect = { x0: 0, y0: 0, x1: 1280, y1: 900 };
@@ -438,7 +459,7 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
       await page.waitForTimeout(s.gap);
     }
     // 打ち終えたあと：画面の中身が 0.7 秒変わらなくなるまで（打つ手が止まってからの描き直しも、この区切りに入る）
-    await screen.settle(view, 700, 20_000);
+    if (!opts.hurry) await screen.settle(view, 700, 20_000);
     // 直し終える（ページの外の、何もない所を押す）
     const endEditAt = Date.now();
     await page.mouse.click(8, 890);
@@ -452,10 +473,11 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     let undoneFrame: Frame | undefined;
     let redoneFrame: Frame | undefined;
     if (opts.undo) {
-      undoClicks = await pressUntilDisabled(page, screen, view, "元に戻す");
+      const hurry = opts.hurry ? s.gap : undefined;
+      undoClicks = await pressUntilDisabled(page, screen, view, "元に戻す", hurry);
       await page.mouse.click(8, 890);
       undoneFrame = await screen.settle(view, 500, 10_000);
-      redoClicks = await pressUntilDisabled(page, screen, view, "やり直す");
+      redoClicks = await pressUntilDisabled(page, screen, view, "やり直す", hurry);
       await page.mouse.click(8, 890);
       redoneFrame = await screen.settle(view, 500, 10_000);
     }
