@@ -230,6 +230,14 @@ interface ScreencastFrameEvent {
 /** 画面のコマを受け取り続ける */
 class Screen {
   readonly frames: Frame[] = [];
+  /** 最後に中身が変わったのを見た時刻（エポックからの ms） */
+  changedAt = 0;
+  /**
+   * 4-4 の比べに使うコマを待つときの、落ち着いたとみなす長さの下限（ms）。ファイルを開いて1ページを描き終えるまでに
+   * かかった時間の2倍にする（measure）。忙しい機械では画面の応えが遅く、決まった長さの静けさでは、描き終える前の
+   * コマを取ってしまう（画面の取り違えではなく、待ち方の不足）。その機械で1ページを描くのにかかる時間に合わせて待つ
+   */
+  steady = 0;
   /** CPU を遅くしたとき（MeasureOptions.throttle）の倍率：落ち着くのを待つ長さも、その倍にする */
   private constructor(private readonly cdp: CDPSession, private readonly slow: number) {}
   static async start(page: Page, slow = 1): Promise<Screen> {
@@ -264,12 +272,17 @@ class Screen {
       await new Promise((res) => setTimeout(res, 50));
       for (; seen < this.frames.length; seen++) {
         const f = this.frames[seen]!;
-        if (last && contentChanged(await pixels(last), await pixels(f), r)) lastChange = Date.now();
+        if (last && contentChanged(await pixels(last), await pixels(f), r)) this.changedAt = lastChange = Date.now();
         last = f;
       }
       if (Date.now() - lastChange >= quiet) return last;
     }
     throw new Error(`画面が ${max}ms たっても落ち着かない`);
+  }
+  /** 4-4 の比べに使うコマ：settle と同じだが、落ち着いたとみなす長さを steady より短くしない */
+  async settleSteady(r: Rect, quietMs: number, maxMs: number): Promise<Frame | undefined> {
+    const k = Math.max(1, this.steady / (quietMs * this.slow));
+    return this.settle(r, quietMs * k, maxMs * k);
   }
 }
 
@@ -365,11 +378,11 @@ async function pressUntilDisabled(page: Page, screen: Screen, view: Rect, name: 
     if (await button.isDisabled()) {
       if (hurry === undefined) return n;
       // 急ぐ人：押せなくなったら画面が落ち着くのを見て、まだ押せなければ終える（落ち着いたら押せるなら、また押す）
-      await screen.settle(view, 500, 20_000);
+      await screen.settleSteady(view, 500, 20_000);
       if (await button.isDisabled()) return n;
     }
     await button.click({ force: true });
-    if (hurry === undefined) await screen.settle(view, 200, 10_000);
+    if (hurry === undefined) await screen.settleSteady(view, 200, 10_000);
     else await page.waitForTimeout(hurry);
   }
   throw new Error(`「${name}」を 20 回押しても押せなくならない`);
@@ -394,6 +407,8 @@ export interface MeasureOptions {
    * 待つ長さだけ、同じ倍にする。時間（4-1〜4-3）はこの測り方では判定しない
    */
   readonly throttle?: number;
+  /** 画面が落ち着くのを待つ長さの倍率（既定は throttle と同じ） */
+  readonly patience?: number;
   /**
    * 急ぐ人：画面が描き終えるのを待たずに、人の手の間合い（場面の gap）で次の操作をする（打ち終えたらすぐ行の外を押し、
    * 「元に戻す」「やり直す」も gap ごとに押す）。押せなくなったら画面が落ち着くのを見て、押せればまた押す。4-4 のため
@@ -411,7 +426,7 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     await page.goto("about:blank");
     const slow = opts.throttle ?? 1;
     if (slow > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: slow });
-    const screen = await Screen.start(page, slow);
+    const screen = await Screen.start(page, opts.patience ?? slow);
     await browser.startTracing(page, { categories: ["toplevel", "devtools.timeline"] });
     tracing = true;
     const whole: Rect = { x0: 0, y0: 0, x1: 1280, y1: 900 };
@@ -428,12 +443,14 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     const fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null);
 
     // ファイルを開く：選んでから、1ページが出て落ち着くまで
+    const chosenAt = Date.now();
     await input.setInputFiles(file);
     const img = page.getByRole("img", { name: "1 ページ", exact: true });
     await settleUntil(screen, whole, 500, async () => (await img.count()) > 0);
     const box = (await img.boundingBox())!;
     const view = viewOf(box);
     const openFrame = await screen.settle(view, 500, 20_000);
+    screen.steady = 2 * Math.max(0, screen.changedAt - chosenAt);
     const crop = s.doc.crop[0]!;
     const scale = box.width / (crop[2] - crop[0]);
     const vx = (x: number) => box.x + (x - crop[0]) * scale;
@@ -463,7 +480,7 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     // 直し終える（ページの外の、何もない所を押す）
     const endEditAt = Date.now();
     await page.mouse.click(8, 890);
-    const editedFrame = await screen.settle(view, 500, 10_000);
+    const editedFrame = await screen.settleSteady(view, 500, 10_000);
 
     // 元に戻す：押せなくなるまで押す。やり直す：押せなくなるまで押す（どちらも最多 20 回）
     const undoAt = Date.now();
@@ -476,10 +493,10 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
       const hurry = opts.hurry ? s.gap : undefined;
       undoClicks = await pressUntilDisabled(page, screen, view, "元に戻す", hurry);
       await page.mouse.click(8, 890);
-      undoneFrame = await screen.settle(view, 500, 10_000);
+      undoneFrame = await screen.settleSteady(view, 500, 10_000);
       redoClicks = await pressUntilDisabled(page, screen, view, "やり直す", hurry);
       await page.mouse.click(8, 890);
-      redoneFrame = await screen.settle(view, 500, 10_000);
+      redoneFrame = await screen.settleSteady(view, 500, 10_000);
     }
 
     // 保存する（ファイルの保存の画面の代わりの受け皿に書かせる）。「保存しました」は、ページの中の記録で待つ
@@ -615,11 +632,15 @@ export async function shownAfterOpen(browser: Browser, app: App, data: Uint8Arra
     const page = await context.newPage();
     const screen = await Screen.start(page);
     await page.goto(`${app.origin}/`);
+    const chosenAt = Date.now();
     await page.locator("input[type=file]").setInputFiles(file);
     const img = page.getByRole("img", { name: "1 ページ", exact: true });
     await img.waitFor({ timeout: 20_000 });
     const view = viewOf((await img.boundingBox())!);
-    const f = await screen.settle(view, 500, 20_000);
+    await screen.settle(view, 500, 20_000);
+    // 忙しい機械でも描き終えたコマを取る（Screen.steady）
+    screen.steady = 2 * Math.max(0, screen.changedAt - chosenAt);
+    const f = await screen.settleSteady(view, 500, 20_000);
     await screen.stop();
     if (!f) throw new Error("開き直した画面のコマがない");
     return { shown: await pixels(f), view };
