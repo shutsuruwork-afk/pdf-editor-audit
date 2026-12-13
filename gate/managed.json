@@ -5,6 +5,11 @@
       "commit": "a1a7d5b41089f8ab7736d28eaad1de17f95e9b7f",
       "date": "2026-12-12",
       "note": "main a1a7d5b（#27・#28・#29・#31・#32 が gate を通った）。足された gate のテスト3本を管理に入れる：ledger-corpus（実在のPDFで、2つの段落を直す順によらない）・compose-corpus（実在のPDFで、部品から字を組み立てる）・opentype-corpus（OpenType への書き足しを fontTools と突き合わせる）"
+    },
+    {
+      "commit": "a58b43f11aabd97c694836e63e06336de3ae52d4",
+      "date": "2026-12-13",
+      "note": "pdf-editor#33（a58b43f）：線のない欄の推定（読み取りだけの変更）。layout-reading・layout は wrong が 0 に。reflow・documents-reflow・ledger・documents-edit の変化は組み替えで選ぶ段落・編集が変わったもの。悪くなった4行は同じ編集で比較元と比べ、comments.pdf・issue15096 は前からの不具合（#34・#35）、arxiv-d06b1d747a38 は検査の見る範囲の違い、issue15012 は書体で断る編集を選んだだけ。コミットの差分が #33 の表と1行ずつ同じことを確かめた"
     }
   ],
   "files": {
@@ -78,25 +83,30 @@
       "4c17f8d35ad9d38b2c0e6f63ac6ac7390ded68a43bf079d9ec3de8478b9c0864"
     ],
     "packages/core/test/corpus/documents-edit-0.tsv": [
-      "c3155bd15cd514b782673baecb1392a78a3a9c03b1a3a458c322b5eb83d68ffc"
+      "c3155bd15cd514b782673baecb1392a78a3a9c03b1a3a458c322b5eb83d68ffc",
+      "62c0f508e45389d7ca9777fc701286515640ef035fd9f5ef3e936d184cc8bf28"
     ],
     "packages/core/test/corpus/documents-pdfjs-0.tsv": [
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "f24f848ac828278583b946bd0916a411013456a9f7059017ecd0efb3b3ae25fa"
+      "f24f848ac828278583b946bd0916a411013456a9f7059017ecd0efb3b3ae25fa",
+      "f9802013ce068e78ab708bdf267bc7b07052529b761c95ad9d3fadb8e461900d"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
     ],
     "packages/core/test/corpus/layout-reading.tsv": [
-      "a1963bfd709eb3a6b8461ff6b3176ff0ee00bebde4a207d68e387e17b294c2d4"
+      "a1963bfd709eb3a6b8461ff6b3176ff0ee00bebde4a207d68e387e17b294c2d4",
+      "baa003d271fe8b4332dced852370a3a650d7d5d85f74139b480bab9065685725"
     ],
     "packages/core/test/corpus/layout.tsv": [
-      "d10e0a6c69dccfb02518b8b6e03cbedc2d4f13974ce4ab6061a25218f721ce67"
+      "d10e0a6c69dccfb02518b8b6e03cbedc2d4f13974ce4ab6061a25218f721ce67",
+      "60c5d168a2f0b28c301ffb7972c9e511e9873cae04ab5dadec8a263d60d99698"
     ],
     "packages/core/test/corpus/ledger-0.tsv": [
-      "38ab939b99ab2de13619042147d16a055dc718f4ce44b9386ece045805ed29fa"
+      "38ab939b99ab2de13619042147d16a055dc718f4ce44b9386ece045805ed29fa",
+      "1812ffa50340ad7b8f58d863b73a67cc6b77add5c5b461904010502bfaf1c642"
     ],
     "packages/core/test/corpus/opentype-documents.tsv": [
       "d2d26aca4392923deb5223934e16795c8fa62f19383ffb1546747489525ab120"
@@ -189,13 +199,16 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "5cab9be3582ac005ba57fc65833515cc9ca893370934912b3f79e5cba9e08c0e"
+      "5cab9be3582ac005ba57fc65833515cc9ca893370934912b3f79e5cba9e08c0e",
+      "6696649806e1c173dcf9181ffdf079b77e3a126c7205d459dc4a87cfa320da90"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "4bda69231983aed5f41ddf67800ac180478cccf37fb6eec896363afadfb3a035"
+      "4bda69231983aed5f41ddf67800ac180478cccf37fb6eec896363afadfb3a035",
+      "91b61637103067e3aa8c4d3a441037f043c2c0e33708d2274ee1d0afde3b236e"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "1eb3e1502b2ed8960a16ac582f951a7c94d3a6300c5cd034b6ab988392519f33"
+      "1eb3e1502b2ed8960a16ac582f951a7c94d3a6300c5cd034b6ab988392519f33",
+      "3625373b9659b31c4434cdd09a6888a9b75191a409fdfab4a7ec68321cbc86d8"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"

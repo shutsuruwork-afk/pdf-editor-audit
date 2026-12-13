@@ -31,7 +31,7 @@
 - `tests/robustness/` — 壊れた・悪意ある入力で止まること（独立実装が止まることも同じテストで確かめる）。
 - `tests/lib/` — 共通部品。`docs.ts` は条件1・2の監査役の文書（自作フォントを丸ごと埋め込み、§9.4.4 どおりの字の位置・行の範囲・自然な組みのモデルを持つ）、`render.ts` は描画系5つ（pdf.js・PDFium は `render/pdfjs.mjs`・`render/pdfium.py` を `--serve` で常駐させる。描画は Promise で並べて待つ）と画素の比較、`trace.ts` は描かれる字の読み取り（mutool trace・pdftotext・pdf.js）、`editing.ts` は画面と同じ入口で直す手順。`tests/fixtures/fonts/` は監査役の自作フォント（`tools/make-fonts.py` で fontTools 4.69.1 から作る。CC0）。`plain()` で名前・文字列をバイト列にして比べる。`pdfgen.ts` は見本のPDFとフィルタの符号化（§7.4 どおりに自作、Flate は Node の zlib）、`variants.ts` は見本を qpdf で書き換えた形（xref ストリーム・線形化・暗号 R2〜R6 など、`--static-id --static-aes-iv --preserve-unreferenced` で固定）。見本には、消えるべき値の目印（`MARKERS`：前の版の値・参照されないオブジェクト）を埋めてある。`values.ts` は値を乱数で作って仕様どおりに書く（期待値は作った値そのもの）。`pdfwrite.ts` は小さなPDFの書き出し。文字の取り出しの期待値は、監査役が §9.3・§9.4 どおりに書いたテキスト状態の計算（`tests/spec/text.test.ts` の Model）で求める。
 - `reports/YYYY-MM-DD.md` — 毎回の結果。
-- `.github/workflows/audit.yml` — pdf-editor の main に対し ubuntu-24.04（gate と同じ）と ubuntu-latest で run.sh を回す。手動のときは `pending`（既知の不一致だけ）・`samples`（条件4を n 回測る）を選べる。
+- `.github/workflows/audit.yml` — pdf-editor の main に対し ubuntu-24.04（gate と同じ）と ubuntu-latest で run.sh を回す。手動のときは `pending`（既知の不一致だけ）・`samples`（条件4を n 回測る）・`target_ref`（main に入る前の候補の枝・コミット。承認の前に両方の機械で回し、ログの「の記録（」の行で実在のPDFの結果を見る）を選べる。
 
 ## 独立性（実装者・監査の担い手が替わっても守ること）
 - 監査対象から使うのは公開された入口（`@pdf-editor/core` の export）だけ。実装者のテスト・設定・node_modules は読まない・使わない。

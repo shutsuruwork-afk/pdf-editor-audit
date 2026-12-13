@@ -14,6 +14,10 @@ on:
         description: "条件4の時間を、合否にかかわらず n 回測る（予算との間合いを調べる。0 なら gate と同じ）"
         type: number
         default: 0
+      target_ref:
+        description: "監査対象の pdf-editor の版（枝・コミット）。承認を求められた候補を、main に入る前に両方の機械で確かめるとき"
+        type: string
+        default: main
 permissions:
   contents: read
 jobs:
@@ -28,7 +32,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: audit }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { repository: shutsuruwork-afk/pdf-editor, ref: main, path: target }
+        with: { repository: shutsuruwork-afk/pdf-editor, ref: "${{ inputs.target_ref || 'main' }}", path: target }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - run: bash audit/run.sh target
