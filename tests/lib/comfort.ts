@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import type { Browser, CDPSession, Page } from "playwright";
+import type { Browser, CDPSession, Locator, Page } from "playwright";
 import { advanceOf, linePositions, type Doc, type FontKey, type LineSpec } from "./docs";
 import { buildWeb } from "./webbuild";
 
@@ -370,6 +370,52 @@ function fontAt(line: LineSpec, at: number): FontKey {
 function viewOf(box: { x: number; y: number; width: number; height: number }): Rect {
   return { x0: Math.max(0, Math.ceil(box.x)), y0: Math.max(0, Math.ceil(box.y)), x1: Math.min(1280, Math.floor(box.x + box.width)), y1: Math.min(900, Math.floor(box.y + box.height)) };
 }
+/**
+ * 1ページの見えている部分：ページの画の矩形を、画面の窓と、ページを切り取って見せる枠（はみ出しを隠す箱）で切り、
+ * ページの上に重なる画面の枠（上の帯・下の状態の行など。押すのはページへ通すものも）を除いたもの。枠に隠れた所は
+ * ページの画素ではないので比べない（状態の行の字は、直したかどうかで変わる）。ページの画と同じ箱の中のもの（直す枠・
+ * キャレット・字の層）はページに見えているものとして比べる。見えている所を確かめるだけで、画面のコードは読まない
+ * （ブラウザの組んだ箱の位置を外から聞く）
+ */
+async function visibleView(img: Locator): Promise<{ view: Rect; area: Rect }> {
+  const { page, area } = await img.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    // area：ページを見せる所（はみ出しを隠す箱をすべて重ねた内側。なければ窓）
+    let [x0, y0, x1, y1] = [0, 0, window.innerWidth, window.innerHeight];
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+      const q = a.getBoundingClientRect();
+      x0 = Math.max(x0, q.left + a.clientLeft);
+      y0 = Math.max(y0, q.top + a.clientTop);
+      x1 = Math.min(x1, q.left + a.clientLeft + a.clientWidth);
+      y1 = Math.min(y1, q.top + a.clientTop + a.clientHeight);
+    }
+    let [px0, py0, px1, py1] = [Math.max(b.left, x0), Math.max(b.top, y0), Math.min(b.right, x1), Math.min(b.bottom, y1)];
+    // ページの上に重なるもの：ページの画の箱（親）の外にあり、その祖先でもない、見えている要素。普通の流れでは重ならない
+    // ので、重なるのは上に置かれた枠。重なる側（上下左右の近い方）から、ページの見えている部分を削る
+    const holder = el.parentElement ?? el;
+    for (const o of Array.from(document.body.querySelectorAll("*"))) {
+      if (holder.contains(o) || o.contains(holder)) continue;
+      const cs = getComputedStyle(o);
+      if (cs.visibility !== "visible" || Number(cs.opacity) === 0) continue;
+      const q = o.getBoundingClientRect();
+      if (q.width <= 0 || q.height <= 0 || q.right <= px0 || q.left >= px1 || q.bottom <= py0 || q.top >= py1) continue;
+      const cut = [
+        [q.bottom - py0, () => (py0 = q.bottom)],
+        [py1 - q.top, () => (py1 = q.top)],
+        [q.right - px0, () => (px0 = q.right)],
+        [px1 - q.left, () => (px1 = q.left)],
+      ] as const;
+      cut.reduce((a, c) => (c[0] < a[0] ? c : a))[1]();
+    }
+    return {
+      page: { x: px0, y: py0, width: px1 - px0, height: py1 - py0 },
+      area: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
+    };
+  });
+  return { view: viewOf(page), area: viewOf(area) };
+}
 
 /** 名前のボタンを、押せなくなるまで押す（最多 20 回。押すたびに画面が落ち着くのを待つ）。押した回数を返す */
 async function pressUntilDisabled(page: Page, screen: Screen, view: Rect, name: string, hurry?: number): Promise<number> {
@@ -386,6 +432,20 @@ async function pressUntilDisabled(page: Page, screen: Screen, view: Rect, name: 
     else await page.waitForTimeout(hurry);
   }
   throw new Error(`「${name}」を 20 回押しても押せなくならない`);
+}
+
+/**
+ * 直し終える：ページの外の、何もない所（away）を押し、直す入力欄が消えて画面が落ち着くまで待つ。返すのは落ち着いたコマ。
+ * 入力欄が消えなければ、直し終わっていない（比べるコマが「直し終えたとき」にならない）ので、検査を止める
+ */
+async function finishEditing(page: Page, screen: Screen, view: Rect, away: { x: number; y: number }): Promise<Frame | undefined> {
+  await page.mouse.click(away.x, away.y);
+  const textbox = page.getByRole("textbox");
+  for (let n = 0; n < 20; n++) {
+    const f = await screen.settleSteady(view, 500, 10_000);
+    if ((await textbox.count()) === 0) return f;
+  }
+  throw new Error(`ページの外（${away.x}, ${away.y}）を押しても、直す入力欄が消えない`);
 }
 
 /** 画面が落ち着くのを待ち、ready（要素を探す命令）が真になるまで繰り返す（最多 20 回）。返すのは最後に落ち着いたコマ */
@@ -448,13 +508,21 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     const img = page.getByRole("img", { name: "1 ページ", exact: true });
     await settleUntil(screen, whole, 500, async () => (await img.count()) > 0);
     const box = (await img.boundingBox())!;
-    const view = viewOf(box);
+    const { view, area } = await visibleView(img);
     const openFrame = await screen.settle(view, 500, 20_000);
     screen.steady = 2 * Math.max(0, screen.changedAt - chosenAt);
     const crop = s.doc.crop[0]!;
     const scale = box.width / (crop[2] - crop[0]);
     const vx = (x: number) => box.x + (x - crop[0]) * scale;
     const vy = (y: number) => box.y + (crop[3] - y) * scale;
+    // ページの外の、何もない所：ページを見せる所（area）のうち、ページの右の余白（狭ければ左の余白のページ寄り）の、
+    // ページの見えている高さの半ば。画面の枠（上の帯・下の状態の行・ページの一覧）は「何もない所」ではないので、
+    // 決まった座標では押さない
+    const right = box.x + box.width;
+    const away = {
+      x: Math.round(right + 48 <= area.x1 ? (right + area.x1) / 2 : Math.max(area.x0 + 2, box.x - 16)),
+      y: Math.round((view.y0 + view.y1) / 2),
+    };
 
     // マウスを行に動かす・行を押す：字を入れる位置（字の境目）の、行の中ほど。人の手と同じく、動かしてから押す
     // （動かしたときの画面の仕事と、押したときの画面の仕事を、別の区切りに分ける）
@@ -479,8 +547,7 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     if (!opts.hurry) await screen.settle(view, 700, 20_000);
     // 直し終える（ページの外の、何もない所を押す）
     const endEditAt = Date.now();
-    await page.mouse.click(8, 890);
-    const editedFrame = await screen.settleSteady(view, 500, 10_000);
+    const editedFrame = await finishEditing(page, screen, view, away);
 
     // 元に戻す：押せなくなるまで押す。やり直す：押せなくなるまで押す（どちらも最多 20 回）
     const undoAt = Date.now();
@@ -492,11 +559,9 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     if (opts.undo) {
       const hurry = opts.hurry ? s.gap : undefined;
       undoClicks = await pressUntilDisabled(page, screen, view, "元に戻す", hurry);
-      await page.mouse.click(8, 890);
-      undoneFrame = await screen.settleSteady(view, 500, 10_000);
+      undoneFrame = await finishEditing(page, screen, view, away);
       redoClicks = await pressUntilDisabled(page, screen, view, "やり直す", hurry);
-      await page.mouse.click(8, 890);
-      redoneFrame = await screen.settleSteady(view, 500, 10_000);
+      redoneFrame = await finishEditing(page, screen, view, away);
     }
 
     // 保存する（ファイルの保存の画面の代わりの受け皿に書かせる）。「保存しました」は、ページの中の記録で待つ
@@ -636,7 +701,7 @@ export async function shownAfterOpen(browser: Browser, app: App, data: Uint8Arra
     await page.locator("input[type=file]").setInputFiles(file);
     const img = page.getByRole("img", { name: "1 ページ", exact: true });
     await img.waitFor({ timeout: 20_000 });
-    const view = viewOf((await img.boundingBox())!);
+    const { view } = await visibleView(img);
     await screen.settle(view, 500, 20_000);
     // 忙しい機械でも描き終えたコマを取る（Screen.steady）
     screen.steady = 2 * Math.max(0, screen.changedAt - chosenAt);
