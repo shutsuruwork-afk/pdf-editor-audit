@@ -10,6 +10,11 @@
       "commit": "f83fad35304722e51c9a5ac87b05cd2ea7d4eb6c",
       "date": "2026-12-14",
       "note": "f83fad3（promote/fix-grant-and-authored-open）：作成の同梱書体の組を src/authoring/fonts.ts の1か所に（author.mjs・catalog.mjs・vault.mjs は同じ3書体をそこから読む）、ブリッジの提案の検査 restrict を core の proposalRefusal に移す（policy.mjs。検査の中身は同じで、範囲の置き換えは共有した部分の id まで確かめる分だけ厳しい。core.mjs はその読み込みだけ）。gate のテストは変わらない"
+    },
+    {
+      "commit": "2ca7c89fea2547c6ab46e7ff34c23bc48f901597",
+      "date": "2026-12-14",
+      "note": "#38 2ca7c89：studio.gate の2場面の開始点を固定の空原稿 PDF（apps/web/test/fixtures/empty-author-1afacbe.pdf、SHA-256 3757531…）の upload に替える（2行の入れ替えと読み込み1行だけ）。新しい ordinary-paper-workspace.gate.test.ts と作例は main に入ったら --write で管理に入れる"
     }
   ],
   "files": {
@@ -32,7 +37,8 @@
       "d2764bffd768f02b3d9ec34a502e8fbe42c4f32fcb684c5e676993480cf6b160"
     ],
     "apps/web/test/studio.gate.test.ts": [
-      "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4"
+      "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4",
+      "2f81b8fcf8e1d37127268bd31b79dccc297eb383c0bca13ecab414e9aa4662dd"
     ],
     "apps/web/test/type3.gate.test.ts": [
       "a95fa0750e9c5e911fa8631b2f4dda2986b301992529a9dc93deb72b495f5f68"
