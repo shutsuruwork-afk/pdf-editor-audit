@@ -2,19 +2,9 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "a1a7d5b41089f8ab7736d28eaad1de17f95e9b7f",
-      "date": "2026-12-12",
-      "note": "main a1a7d5b（#27・#28・#29・#31・#32 が gate を通った）。足された gate のテスト3本を管理に入れる：ledger-corpus（実在のPDFで、2つの段落を直す順によらない）・compose-corpus（実在のPDFで、部品から字を組み立てる）・opentype-corpus（OpenType への書き足しを fontTools と突き合わせる）"
-    },
-    {
-      "commit": "a58b43f11aabd97c694836e63e06336de3ae52d4",
-      "date": "2026-12-13",
-      "note": "pdf-editor#33（a58b43f）：線のない欄の推定（読み取りだけの変更）。layout-reading・layout は wrong が 0 に。reflow・documents-reflow・ledger・documents-edit の変化は組み替えで選ぶ段落・編集が変わったもの。悪くなった4行は同じ編集で比較元と比べ、comments.pdf・issue15096 は前からの不具合（#34・#35）、arxiv-d06b1d747a38 は検査の見る範囲の違い、issue15012 は書体で断る編集を選んだだけ。コミットの差分が #33 の表と1行ずつ同じことを確かめた"
-    },
-    {
-      "commit": "a8ae4bb8528c714e4a4701882c58c70ef739678b",
-      "date": "2026-12-13",
-      "note": "pdf-editor#36（a8ae4bb）：字形を足す3形式（単純フォントの OpenType・Type 3・Identity でない CMap）。supplement-similar は断っていた7字が足せるように、cross-format は fontTools との食い違いの例外が1つ減り、similar・compose は読めるようになった書体の行を足しただけ。コミットの差分が #36 の差分と1行ずつ同じ、4表の sha256 も #36 の実測と同じ"
+      "commit": "c132916b82cb6004fdd975669d51cc5f742352c0",
+      "date": "2026-12-14",
+      "note": "main c132916：新しい gate のテスト13本を管理に入れる（書き足し・削除後の検査・作る（author）・数式のコピー・Type 3・字形を足す形式・画面の読み手・スタジオ）。どれも独立した読み手・描画系・実在のPDFで確かめる gate にあたるテスト"
     }
   ],
   "files": {
@@ -24,8 +14,23 @@
     "apps/web/test/helpers/app.ts": [
       "dc8a52946ad9e5bdcef574337295ecd2745cd4f205d68c78aec3f7b501e6e484"
     ],
+    "apps/web/test/math-copy.gate.test.ts": [
+      "195d7114dce9fbeeed155951b53a8780ea520cb60ecc3ce12b6bbe3e060f5128"
+    ],
+    "apps/web/test/reader.gate.test.ts": [
+      "baaf4b08aeff4e511170b464ad81c7929eda3e73baeffd7aaa57653c2bd59dc3"
+    ],
     "apps/web/test/similar-fonts.gate.test.ts": [
       "68fcf3755da82a1e2ec07f38688ffbc395448301975ab245529cfc5d3f5f066b"
+    ],
+    "apps/web/test/studio-pages.gate.test.ts": [
+      "d2764bffd768f02b3d9ec34a502e8fbe42c4f32fcb684c5e676993480cf6b160"
+    ],
+    "apps/web/test/studio.gate.test.ts": [
+      "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4"
+    ],
+    "apps/web/test/type3.gate.test.ts": [
+      "a95fa0750e9c5e911fa8631b2f4dda2986b301992529a9dc93deb72b495f5f68"
     ],
     "apps/web/test/view.gate.test.ts": [
       "25df012affb8baae2624d24dc5dad5ccb30c8700332f1bd0d01394d0b8ccff49"
@@ -36,14 +41,59 @@
     "apps/web/vitest.config.ts": [
       "9c1fac25bd685a5a55a287a37214298f5cbc58da046db1b3424e9e3e736d9f03"
     ],
+    "packages/core/scripts/author-approve.mjs": [
+      "c112b828fc5c97d0cc689c48b74960f4db20bd9a84277ebcc6b39254d09727f6"
+    ],
+    "packages/core/scripts/author-mcp.mjs": [
+      "9553b7b0672b48eb8fa4e290e755086a375c79b749cf8a374840ed04ae01bb16"
+    ],
+    "packages/core/scripts/author-render.mjs": [
+      "fb01b2eeaf7568f1f90a889941c9190099731a7068f7cd66aa0946f116876897"
+    ],
+    "packages/core/scripts/author.mjs": [
+      "ae9fb093a077e19292334e6d6d0bc1b77dc49438fd304d79a7007b52dcb42a27"
+    ],
     "packages/core/scripts/bidi-data.ts": [
       "3b0d22c26f4a675ed4d2a1c27bee8bfc0ebab3a45dfbda836f3e0bde14169fff"
+    ],
+    "packages/core/scripts/bridge/catalog.mjs": [
+      "99c4cfe5aac1e1ccf876113616f2ef574835aa6225b7859c626e7db9f3871db0"
+    ],
+    "packages/core/scripts/bridge/core.mjs": [
+      "0d92315925188715f235c5f8fa78af7991b3e0e18045278508129d924637c586"
+    ],
+    "packages/core/scripts/bridge/guard.mjs": [
+      "03e1046a1e39582fa2c656f50156baf340558c7a8c7c700e739521f81fc6d43d"
+    ],
+    "packages/core/scripts/bridge/policy.mjs": [
+      "ef4367b0815a0c19e2d1daf59dba1abb80d24d3d93f29db77943430a4d09a79f"
+    ],
+    "packages/core/scripts/bridge/proof.mjs": [
+      "186838068eb551ecef869e1370c164005fdd82ce346d662fd1c7b4b9d9d5c949"
+    ],
+    "packages/core/scripts/bridge/stdio.mjs": [
+      "edcb9e561ccb5cd3b9835a4a61582b035d0f7acb135d4219d0ca4b279e6ca375"
+    ],
+    "packages/core/scripts/bridge/vault.mjs": [
+      "72d9d01d04f4e14a92aea147d1cd12317469dda3e75aa2610d984087d1c584a6"
+    ],
+    "packages/core/scripts/bridge/workspace.mjs": [
+      "eef9e3af4b2bdb7fca3374ce2fcc34e1901039dc75f26ad869bc17993bb51b76"
     ],
     "packages/core/scripts/cmap-data.ts": [
       "5581a612dd19c1d83b4b9379a3dad38c23da07e4712693f7b6b5f6ef56b06950"
     ],
     "packages/core/scripts/font-data.ts": [
       "488966350705125d907ddbeee5f2bc25b1926475b5c1a2f9e6ad530e5be70ca3"
+    ],
+    "packages/core/test/add.external.gate.test.ts": [
+      "bb5dd9c4b0e9046b3d29592be40ec7f1861c490a2b48f597c87ae339e378c432"
+    ],
+    "packages/core/test/author-mcp.external.gate.test.ts": [
+      "2623160b16c4ab152a1875374a3dbd9399cb038df65c310f8d99d92eeb11ecb7"
+    ],
+    "packages/core/test/author.external.gate.test.ts": [
+      "69ab81d13cd33a4d9ab2995594f988fef46d571423100cd130b5651424552711"
     ],
     "packages/core/test/bidi.gate.test.ts": [
       "aae9bdcbb48fc98d6d515be86e720779feb79d337a6a39bfa60411da97ea1657"
@@ -82,37 +132,30 @@
       "09ba5e4c9e4405f0ac9c89dbca09068104c58fd65959e0596402dc828e346653"
     ],
     "packages/core/test/corpus/compose.tsv": [
-      "18bca612a007847ba1924f1e8f10b789c08b584662b31b09f7d3494fff9084ca",
       "d1ef865b2c49ccd2494c4a5324ed8f9164ebed90b64684fdfcf1e357acab3000"
     ],
     "packages/core/test/corpus/cross-format.tsv": [
-      "4c17f8d35ad9d38b2c0e6f63ac6ac7390ded68a43bf079d9ec3de8478b9c0864",
       "06669ed65007c396558ce27b489a99e536f4230e1f5db3e5eb488038904355f2"
     ],
     "packages/core/test/corpus/documents-edit-0.tsv": [
-      "c3155bd15cd514b782673baecb1392a78a3a9c03b1a3a458c322b5eb83d68ffc",
       "62c0f508e45389d7ca9777fc701286515640ef035fd9f5ef3e936d184cc8bf28"
     ],
     "packages/core/test/corpus/documents-pdfjs-0.tsv": [
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "f24f848ac828278583b946bd0916a411013456a9f7059017ecd0efb3b3ae25fa",
       "f9802013ce068e78ab708bdf267bc7b07052529b761c95ad9d3fadb8e461900d"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
     ],
     "packages/core/test/corpus/layout-reading.tsv": [
-      "a1963bfd709eb3a6b8461ff6b3176ff0ee00bebde4a207d68e387e17b294c2d4",
       "baa003d271fe8b4332dced852370a3a650d7d5d85f74139b480bab9065685725"
     ],
     "packages/core/test/corpus/layout.tsv": [
-      "d10e0a6c69dccfb02518b8b6e03cbedc2d4f13974ce4ab6061a25218f721ce67",
       "60c5d168a2f0b28c301ffb7972c9e511e9873cae04ab5dadec8a263d60d99698"
     ],
     "packages/core/test/corpus/ledger-0.tsv": [
-      "38ab939b99ab2de13619042147d16a055dc718f4ce44b9386ece045805ed29fa",
       "1812ffa50340ad7b8f58d863b73a67cc6b77add5c5b461904010502bfaf1c642"
     ],
     "packages/core/test/corpus/opentype-documents.tsv": [
@@ -206,29 +249,24 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "5cab9be3582ac005ba57fc65833515cc9ca893370934912b3f79e5cba9e08c0e",
       "6696649806e1c173dcf9181ffdf079b77e3a126c7205d459dc4a87cfa320da90"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "4bda69231983aed5f41ddf67800ac180478cccf37fb6eec896363afadfb3a035",
       "91b61637103067e3aa8c4d3a441037f043c2c0e33708d2274ee1d0afde3b236e"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "1eb3e1502b2ed8960a16ac582f951a7c94d3a6300c5cd034b6ab988392519f33",
       "3625373b9659b31c4434cdd09a6888a9b75191a409fdfab4a7ec68321cbc86d8"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"
     ],
     "packages/core/test/corpus/similar.tsv": [
-      "ef994371bd14895b67e9f32310462500d4fcc2eda98e1b9ee8930d0bca4a7d85",
       "225ca2d5fa2deb5b73f1d2e1510a0a43983527b084bc8e8d092b42242f5e957e"
     ],
     "packages/core/test/corpus/sources.json": [
       "adfaf69424894bac384c2571da35f87964f0cb4747707ba05fa7d2c4784c50dd"
     ],
     "packages/core/test/corpus/supplement-similar.tsv": [
-      "a12dea8704fb63d1a9e550f0f51d706d9e8d314e00039b03269408e9b5334ab5",
       "2b71923751dea87a3d8afba617af75e5c094d1b34232a59aff9c583574b103cf"
     ],
     "packages/core/test/corpus/supplement.tsv": [
@@ -321,6 +359,12 @@
     "packages/core/test/font-data.gate.test.ts": [
       "58591b1f8060908f8ad71680be80aacf311a505356097402342e637f3ed853b7"
     ],
+    "packages/core/test/font-formats.external.gate.test.ts": [
+      "27e8eedf2e8968be43c7c0bd08e562b4ca7211831beabd49ff5e43bc0b7cdde0"
+    ],
+    "packages/core/test/helpers/author-mcp.ts": [
+      "27b36784466b5830e514aaaea996fc489c01db60ce18b95ff068018f9b85d6b1"
+    ],
     "packages/core/test/helpers/build.ts": [
       "66d341bc5f2066154496ea61184e145431f4399f766652b23d938ff8435cc510"
     ],
@@ -381,11 +425,17 @@
     "packages/core/test/ledger-corpus.gate.test.ts": [
       "cd56584f03c6f1ca3337b1b118b37d40b3a00cf7afcb3e45e96e152a422abc93"
     ],
+    "packages/core/test/math-copy.external.gate.test.ts": [
+      "3012a5ff8b37eb99c3f5e2f44ea214d37369c85415b520bdf46fc1e28316ddae"
+    ],
     "packages/core/test/opentype-corpus.external.gate.test.ts": [
       "1453b8a0d055d8dff1a699d51e13b132a987c00bf5707fa3667d34d217d02513"
     ],
     "packages/core/test/parser.fuzz.gate.test.ts": [
       "7d2ebc45ba04c75efcb32d48ea880faf201fe0e701fbad08b61ace954fc8e2ee"
+    ],
+    "packages/core/test/privacy.external.gate.test.ts": [
+      "5aae50b08867d1017880a980ecdf38fa725c29412b6afaf431fdb36c4b282294"
     ],
     "packages/core/test/reflow-corpus-1.external.gate.test.ts": [
       "00c50d927ba651b50b6b0f1f3f2a9e9e54206702c374b14f0ac54772777bf719"
@@ -440,6 +490,12 @@
     ],
     "packages/core/test/type1-outlines.external.gate.test.ts": [
       "8804816c2f42900cfed9f2731dbb852b445b3cc27c3dab38d9c192d1cf45b12f"
+    ],
+    "packages/core/test/type3-reading.external.gate.test.ts": [
+      "29ae3bafa6a6735b418da7fa062cd7f07a41f3f26418ea8d999e7776508222d3"
+    ],
+    "packages/core/test/type3-units.external.gate.test.ts": [
+      "d39ba76fc6f95f9f8b35e73c80b4732687372f2dcd888b93ab315c4bf3fe0dd6"
     ],
     "packages/core/test/variation.external.gate.test.ts": [
       "e75c7674e286f7998eb172a15a194e50e580e957484af7d96def8dbab2ae5c53"
