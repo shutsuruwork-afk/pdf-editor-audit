@@ -5,6 +5,11 @@
       "commit": "c132916b82cb6004fdd975669d51cc5f742352c0",
       "date": "2026-12-14",
       "note": "main c132916：新しい gate のテスト13本を管理に入れる（書き足し・削除後の検査・作る（author）・数式のコピー・Type 3・字形を足す形式・画面の読み手・スタジオ）。どれも独立した読み手・描画系・実在のPDFで確かめる gate にあたるテスト"
+    },
+    {
+      "commit": "f83fad35304722e51c9a5ac87b05cd2ea7d4eb6c",
+      "date": "2026-12-14",
+      "note": "f83fad3（promote/fix-grant-and-authored-open）：作成の同梱書体の組を src/authoring/fonts.ts の1か所に（author.mjs・catalog.mjs・vault.mjs は同じ3書体をそこから読む）、ブリッジの提案の検査 restrict を core の proposalRefusal に移す（policy.mjs。検査の中身は同じで、範囲の置き換えは共有した部分の id まで確かめる分だけ厳しい。core.mjs はその読み込みだけ）。gate のテストは変わらない"
     }
   ],
   "files": {
@@ -51,22 +56,26 @@
       "fb01b2eeaf7568f1f90a889941c9190099731a7068f7cd66aa0946f116876897"
     ],
     "packages/core/scripts/author.mjs": [
-      "ae9fb093a077e19292334e6d6d0bc1b77dc49438fd304d79a7007b52dcb42a27"
+      "ae9fb093a077e19292334e6d6d0bc1b77dc49438fd304d79a7007b52dcb42a27",
+      "9e660b4683a6705afb34152f5f793bcfef6b020ef6ac94281ae7f28b54c0a388"
     ],
     "packages/core/scripts/bidi-data.ts": [
       "3b0d22c26f4a675ed4d2a1c27bee8bfc0ebab3a45dfbda836f3e0bde14169fff"
     ],
     "packages/core/scripts/bridge/catalog.mjs": [
-      "99c4cfe5aac1e1ccf876113616f2ef574835aa6225b7859c626e7db9f3871db0"
+      "99c4cfe5aac1e1ccf876113616f2ef574835aa6225b7859c626e7db9f3871db0",
+      "cfeb0ae70fc615559df597053e2144f7593988173b15cc17751f74eb2bc97d93"
     ],
     "packages/core/scripts/bridge/core.mjs": [
-      "0d92315925188715f235c5f8fa78af7991b3e0e18045278508129d924637c586"
+      "0d92315925188715f235c5f8fa78af7991b3e0e18045278508129d924637c586",
+      "489251e7e9886653d889a8b3e2a0b8cbff63a290559ce07a446fba7638f86cdf"
     ],
     "packages/core/scripts/bridge/guard.mjs": [
       "03e1046a1e39582fa2c656f50156baf340558c7a8c7c700e739521f81fc6d43d"
     ],
     "packages/core/scripts/bridge/policy.mjs": [
-      "ef4367b0815a0c19e2d1daf59dba1abb80d24d3d93f29db77943430a4d09a79f"
+      "ef4367b0815a0c19e2d1daf59dba1abb80d24d3d93f29db77943430a4d09a79f",
+      "efe52b631c2c7ca09c6850e955e357578ab3e3e82a7be667352b9bdd3c5caeab"
     ],
     "packages/core/scripts/bridge/proof.mjs": [
       "186838068eb551ecef869e1370c164005fdd82ce346d662fd1c7b4b9d9d5c949"
@@ -75,7 +84,8 @@
       "edcb9e561ccb5cd3b9835a4a61582b035d0f7acb135d4219d0ca4b279e6ca375"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
-      "72d9d01d04f4e14a92aea147d1cd12317469dda3e75aa2610d984087d1c584a6"
+      "72d9d01d04f4e14a92aea147d1cd12317469dda3e75aa2610d984087d1c584a6",
+      "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
     ],
     "packages/core/scripts/bridge/workspace.mjs": [
       "eef9e3af4b2bdb7fca3374ce2fcc34e1901039dc75f26ad869bc17993bb51b76"
