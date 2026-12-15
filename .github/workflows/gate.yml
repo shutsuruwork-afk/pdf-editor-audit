@@ -6,7 +6,8 @@
 # 書き換えれば監査を飛ばせる。そこで gate の手順を、実装者が変えられないこのリポジトリに置く：
 #   1. pdf-editor の promote/** のコミット（または指定したコミット）を取り、
 #   2. 監査役の管理下の一覧（gate/managed.json）どおりかを先に確かめ（重い検査の前に止める）、
-#   3. 実装者の gate（管理下の `pnpm gate`。promote.yml と同じ道具をそろえて）と、監査テスト（run.sh）を回し、
+#   3. 実装者の gate（管理下の `pnpm gate`。promote.yml と同じ道具をそろえて）と、監査テスト（run.sh）を回し
+#      （2026-12-15 から、中身は変えずにテストのファイルを十数台の機械に分けて同時に回す。割り振りは tools/gate-shards.ts）、
 #   4. すべて通ったときだけ、監査の鍵（pdf-editor の deploy key、秘密は PDF_EDITOR_DEPLOY_KEY）で main を早送りする。
 # main を進められるのはこの鍵だけにする（pdf-editor の ruleset の「Restrict updates」、bypass は Deploy keys）。
 name: gate
@@ -111,13 +112,46 @@ jobs:
           git push "$url" "$main:refs/heads/main" 2>&1 | tee push.log
           grep -q "Everything up-to-date" push.log || { echo "監査の鍵で pdf-editor の main に書けない（Deploy keys を確かめる）" >&2; exit 1; }
 
-  gate:
+  # 割り振り：管理下の一覧を先に確かめ、テストのファイルを機械ごとに分ける（tools/gate-shards.ts）。
+  # 2026-12-15 ユーザー「同じテストの内容、信頼性で、かかる時間を三分の一に」：1台で順に回すと約50分かかったので、
+  # 中身は変えずに、実装者の gate と監査テストのファイルを十数台の機械に分けて同時に回す。
+  plan:
     needs: pick
     if: needs.pick.outputs.sha != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: audit }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: shutsuruwork-afk/pdf-editor, ref: "${{ needs.pick.outputs.sha }}", path: target }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: 監査役の管理下の一覧どおりか（先に確かめる）
+        run: node audit/tools/gate-check.ts target
+      - name: 監査役の割り振り（管理下の gate の中身を、機械ごとに分ける）
+        id: plan
+        run: |
+          set -euo pipefail
+          npm install -g "pnpm@$(node -p 'require("./target/package.json").packageManager.split("@")[1]')"
+          pnpm install --dir target --frozen-lockfile --silent
+          pnpm install --dir audit --ignore-workspace --frozen-lockfile --silent
+          echo "matrix=$(node audit/tools/gate-shards.ts target)" >> "$GITHUB_OUTPUT"
+
+  # 実装者の gate（core-1〜n・rest）と監査テスト（audit-1〜n・comfort）を、機械ごとに同時に回す。
+  # どれかが落ちたら、ほかは止める（main は進めない）。
+  test:
+    needs: [pick, plan]
+    name: ${{ matrix.name }}
     # 実装者の gate と同じ版の Ubuntu（コーパスの基準は道具の版に依存する）
     runs-on: ubuntu-24.04
-    # ふだんは 30〜40 分。終わらない検査で main への入口が何時間も止まらないように
-    timeout-minutes: 120
+    # 1台はふだん 10〜15 分。終わらない検査で main への入口が何時間も止まらないように
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: audit }
@@ -125,9 +159,8 @@ jobs:
         with: { repository: shutsuruwork-afk/pdf-editor, ref: "${{ needs.pick.outputs.sha }}", path: target, fetch-depth: 0 }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
-      - name: 監査役の管理下の一覧どおりか（先に確かめる）
-        run: node audit/tools/gate-check.ts target
       - name: 実装者の gate の道具をそろえる（promote.yml と同じ。版は管理下の requirements.txt）
+        if: matrix.kind == 'core' || matrix.kind == 'rest'
         working-directory: target
         run: |
           set -euo pipefail
@@ -141,12 +174,44 @@ jobs:
       # 対象の文書（官公庁の書類）の元の所が止まっているときは、Wayback の写しのうち sha256 が管理下の一覧と同じものを置く
       # （バイト列まで同じなので gate は弱まらない。2026-12-11、国税庁のホームページが止まって gate が落ちたため）
       - name: 対象の文書の元の所が止まっていれば、同じ sha256 の写しを置く
+        if: matrix.kind == 'core' || matrix.kind == 'rest'
         run: bash audit/tools/documents-fallback.sh target
-      - name: 実装者の gate（管理下の pnpm gate）
+      # 管理下の pnpm gate（bash scripts/corpus.sh && pnpm -r typecheck && GATE=1 pnpm -r test && pnpm -r build）を分けたもの。
+      # core-n：packages/core の `GATE=1 vitest run`（test の中身）を、割り振られたファイルに限って回す
+      - name: 実装者の gate（管理下の pnpm gate：packages/core のテストの一部）
+        if: matrix.kind == 'core'
         working-directory: target
-        run: pnpm gate
+        env:
+          FILES: ${{ join(matrix.files, ' ') }}
+        run: |
+          set -euo pipefail
+          bash scripts/corpus.sh
+          read -ra files <<<"$FILES"
+          cd packages/core && GATE=1 pnpm exec vitest run "${files[@]}"
+      # rest：残りのすべて（コーパスの取得・型検査・core 以外のパッケージのテスト・ビルド）
+      - name: 実装者の gate（管理下の pnpm gate：型検査・core 以外のテスト・ビルド）
+        if: matrix.kind == 'rest'
+        working-directory: target
+        run: bash scripts/corpus.sh && pnpm -r typecheck && GATE=1 pnpm -r --filter '!@pdf-editor/core' test && pnpm -r build
       - name: 監査テスト
+        if: matrix.kind == 'audit'
+        env:
+          AUDIT_FILES: ${{ join(matrix.files, ' ') }}
         run: bash audit/run.sh target
+      - name: 監査テスト（条件4：単独の機械で）
+        if: matrix.kind == 'comfort'
+        env:
+          AUDIT_PART: comfort
+        run: bash audit/run.sh target
+
+  # すべての機械で通ったときだけ、main を早送りする
+  gate:
+    needs: [pick, plan, test]
+    if: needs.pick.outputs.sha != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: shutsuruwork-afk/pdf-editor, ref: "${{ needs.pick.outputs.sha }}", path: target, fetch-depth: 0 }
       - name: main を早送りする（監査の鍵で）
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
         env:
@@ -170,8 +235,9 @@ jobs:
           echo "main を ${SHA:0:7} に進めた" >> "$GITHUB_STEP_SUMMARY"
 
   cleanup:
-    needs: [pick, gate]
-    if: ${{ always() && needs.pick.outputs.branch != '' && (needs.gate.result == 'success' || needs.gate.result == 'failure') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    needs: [pick, plan, test, gate]
+    # 通った・落ちたときに消す（取り消した・始まらなかったときは残す）
+    if: ${{ always() && needs.pick.outputs.branch != '' && (needs.gate.result == 'success' || needs.gate.result == 'failure' || needs.plan.result == 'failure' || needs.test.result == 'failure') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-latest
     steps:
       - name: promote ブランチを消す

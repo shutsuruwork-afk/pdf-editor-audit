@@ -128,7 +128,18 @@ echo "mutool $(mutool -v 2>&1 | sed -E 's/.*version //' | head -1) / Ghostscript
 
 # 1. 時間を測らない検査（並列に回す）
 # 2. 条件4（tests/comfort：画面の待つ時間・固まる時間）は、ほかの検査が終わってから単独で回す（CPU の取り合いで遅く測らない）
+# gate は機械を分けて同時に回す（.github/workflows/gate.yml、割り振りは tools/gate-shards.ts）：
+#   AUDIT_FILES="<ファイル> ..."：1 だけを、そのファイルに限って回す
+#   AUDIT_PART=comfort：2 だけを回す（その機械ではほかの検査を回さないので、CPU を取り合わない）
+# どちらもなければ、1 と 2 を順に回す。
 status=0
-PDF_EDITOR="$TARGET" "$VITEST" run --exclude "tests/comfort/**" || status=$?
-PDF_EDITOR="$TARGET" "$VITEST" run tests/comfort --no-file-parallelism || status=$?
+if [ -n "${AUDIT_FILES:-}" ]; then
+  read -ra files <<<"$AUDIT_FILES"
+  PDF_EDITOR="$TARGET" "$VITEST" run "${files[@]}" --exclude "tests/comfort/**" || status=$?
+elif [ "${AUDIT_PART:-}" = comfort ]; then
+  PDF_EDITOR="$TARGET" "$VITEST" run tests/comfort --no-file-parallelism || status=$?
+else
+  PDF_EDITOR="$TARGET" "$VITEST" run --exclude "tests/comfort/**" || status=$?
+  PDF_EDITOR="$TARGET" "$VITEST" run tests/comfort --no-file-parallelism || status=$?
+fi
 exit "$status"
