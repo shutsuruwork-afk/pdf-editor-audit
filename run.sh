@@ -45,10 +45,13 @@ fi
 #   qpdf：構造・暗号・ストリーム。poppler-utils（pdftotext・pdftoppm）と poppler-data（CJK の CMap）：文字の取り出しと描画。
 #   mupdf-tools（mutool）・ghostscript（gs）：描画と、描かれる字の読み取り（requirements.md の条件1・2）。
 #   python3-venv：PDFium（Chrome の描画）を入れる仮想環境。
+#   openssl・pdfsig（poppler-utils）：署名の確かめ（tests/crosscheck/signature.test.ts）。
 missing=()
 command -v qpdf >/dev/null 2>&1 || missing+=(qpdf)
 command -v pdftotext >/dev/null 2>&1 || missing+=(poppler-utils)
 command -v pdftoppm >/dev/null 2>&1 || missing+=(poppler-utils)
+command -v pdfsig >/dev/null 2>&1 || missing+=(poppler-utils)
+command -v openssl >/dev/null 2>&1 || missing+=(openssl)
 [ -d /usr/share/poppler/cMap ] || missing+=(poppler-data)
 command -v mutool >/dev/null 2>&1 || missing+=(mupdf-tools)
 command -v gs >/dev/null 2>&1 || missing+=(ghostscript)

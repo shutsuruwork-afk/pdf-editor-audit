@@ -18,6 +18,8 @@ export const KNOWN: ReadonlyMap<string, string> = new Map([
   // 実在のPDFの決まった場面（tests/corpus/scenes.test.ts）。2026-12-13、#33 の基準の差を確かめて見つけた前からの不具合
   ["場面:comments.pdf 行頭の Backspace で段落をつなぐと、蛍光ペンが同じ字を覆う", "pdf-editor#34"],
   ["場面:issue15096.pdf 入力欄に重なる所までは打たず、打った字は消せる", "pdf-editor#35"],
+  // 署名の判定（tests/crosscheck/signature.test.ts）。2026-12-16、署名の知らせが main に入って足した検査で見つけた
+  ["署名:issue17069.pdf", "pdf-editor#46"],
 ]);
 
 /** 既知の不一致だけを回す実行か（AUDIT_PENDING=1） */
