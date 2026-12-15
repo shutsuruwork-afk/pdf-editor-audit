@@ -20,11 +20,6 @@
       "commit": "5fae693ede1484a31841b0182e10ac706eada411",
       "date": "2026-12-16",
       "note": "#41 5fae693（claude/similar-kanji、promote/ime-echo c331fab の上）：書体にない漢字は、文書の書体にある手本の漢字（KANJI_SAMPLE 100 字のうち4字以上）で太さ・倍率と上下の真ん中の高さを合わせる。similar-japanese.external.gate は手本の字を画面と同じにするだけ（隠した字は手本に入らない。閾値・系統・傾き・字の数の確かめと glyphDifference は同じ）。similar-japanese.tsv は行と並びが同じで、かなの 104 行は1字も変わらず、漢字は 95 良く・21 同じ・33 悪い（悪くなった幅は最大 6.9/1000 em、系統は同じ。平均 16.6→13.3、上から1割の所 25.0→19.4、最大 42.5→43.1）"
-    },
-    {
-      "commit": "6bd8acb553b8e567cdd3273bb02329675a54deb6",
-      "date": "2026-12-16",
-      "note": "#45 6bd8acb（claude/charming-fermi-80rp99、main 6cfc0e1 の上）：似た書体で補った字の知らせをやめる（docs/decisions.md 2026-12-15 のユーザーの判断）。type3.gate から知らせを待つ1行だけを外す。版 2 の描画を待つこと、保存した文字列 Issue5039Q・最後の字が Type3・元に戻すと元の文字列・許さないときの断りの知らせは変わらない。監査テストはこの知らせを見ていない"
     }
   ],
   "files": {
@@ -51,8 +46,7 @@
       "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4"
     ],
     "apps/web/test/type3.gate.test.ts": [
-      "a95fa0750e9c5e911fa8631b2f4dda2986b301992529a9dc93deb72b495f5f68",
-      "f54d7021fa5cbc3c7e214a81621ef0ab0dd1df158fb3a02fe13278be9286e955"
+      "a95fa0750e9c5e911fa8631b2f4dda2986b301992529a9dc93deb72b495f5f68"
     ],
     "apps/web/test/view.gate.test.ts": [
       "25df012affb8baae2624d24dc5dad5ccb30c8700332f1bd0d01394d0b8ccff49"
