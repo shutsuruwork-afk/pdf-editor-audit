@@ -231,5 +231,7 @@ describe.each(slowCases())(`CPU ${SLOW} 倍遅い：%s`, (_name, s, hand) => {
 });
 
 it.skipIf(PENDING)("条件4の場面がある", () => {
-  expect(scenarios().length).toBe(4);
+  // 1字ずつ打つ4つ（手紙・細かい字・図形・本）と、確定した語をまとめて入れる2つ（手紙・本。2026-12-16）
+  expect(scenarios().length).toBe(6);
+  expect(scenarios().filter((s) => s.commit).map((s) => s.name)).toEqual(["手紙（確定した語）", "200ページの本（確定した語）"]);
 });
