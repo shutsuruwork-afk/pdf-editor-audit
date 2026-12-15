@@ -10,6 +10,11 @@
       "commit": "2ca7c89fea2547c6ab46e7ff34c23bc48f901597",
       "date": "2026-12-14",
       "note": "#38 2ca7c89：studio.gate の2場面の開始点を固定の空原稿 PDF（apps/web/test/fixtures/empty-author-1afacbe.pdf、SHA-256 3757531…）の upload に替える（2行の入れ替えと読み込み1行だけ）。新しい ordinary-paper-workspace.gate.test.ts と作例は main に入ったら --write で管理に入れる"
+    },
+    {
+      "commit": "0c5b06f530175cff0f376587f1bac57a9cfc7b23",
+      "date": "2026-12-16",
+      "note": "pdf-editor#47（0c5b06f）見えなくなる字は入れない：reflow-0〜2・ledger-0 の表は、断る編集（hidden）が増えただけ。断る編集は main では足した字か押し出された字が切り抜きの縁で欠けるか消えていた（監査の実在のPDFで7ファイル・独自の行末の書き足し69件を MuPDF・poppler で描いて確かめた）"
     }
   ],
   "files": {
@@ -168,7 +173,8 @@
       "60c5d168a2f0b28c301ffb7972c9e511e9873cae04ab5dadec8a263d60d99698"
     ],
     "packages/core/test/corpus/ledger-0.tsv": [
-      "1812ffa50340ad7b8f58d863b73a67cc6b77add5c5b461904010502bfaf1c642"
+      "1812ffa50340ad7b8f58d863b73a67cc6b77add5c5b461904010502bfaf1c642",
+      "3c957b0a56a4b11b01ffb5076e2eed7080575e6b20c0b3d52a6957bb93b03841"
     ],
     "packages/core/test/corpus/opentype-documents.tsv": [
       "d2d26aca4392923deb5223934e16795c8fa62f19383ffb1546747489525ab120"
@@ -261,13 +267,16 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "6696649806e1c173dcf9181ffdf079b77e3a126c7205d459dc4a87cfa320da90"
+      "6696649806e1c173dcf9181ffdf079b77e3a126c7205d459dc4a87cfa320da90",
+      "2a36075316d04db4e5abc9cece154d8edbf421336bdf031db0b6e07e2cce5dac"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "91b61637103067e3aa8c4d3a441037f043c2c0e33708d2274ee1d0afde3b236e"
+      "91b61637103067e3aa8c4d3a441037f043c2c0e33708d2274ee1d0afde3b236e",
+      "f503bf253f86fafaf345d96913a8c615e824831700232cecd132380e9c56c522"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "3625373b9659b31c4434cdd09a6888a9b75191a409fdfab4a7ec68321cbc86d8"
+      "3625373b9659b31c4434cdd09a6888a9b75191a409fdfab4a7ec68321cbc86d8",
+      "c2b551c756b6ae1a6ab71eb899bca9c24e1c4b17ac3df87aa41041bc78564a6c"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "b316ca769740b7f2b7eb5e13849b9da2a9da24978d375b30567320dc30cf31e2"

@@ -260,6 +260,17 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "resetform.pdf": "断った:広く：直さない",
   "secHandler.pdf": "断った:広く：直さない",
   "zero_descent.pdf": "断った:広く：直さない",
+  // pdf-editor#47（0c5b06f「見えなくなる字は入れない」）から断る（2026-12-16 に承認）。main 780101c では「満たす」と出ていたが、
+  // 足した語か、押し出された後ろの字が、切り抜きの縁で欠けるか消えていた（MuPDF で描いて確かめた：bug1771477・issue4398・
+  // issue12810 は字が縁で切れ、issue840 は 2 画素しか変わらず、issue12007_reduced・endchar は 1 画素も変わらない）。
+  // 監査の 2-1 は字を読み手で読むので、描かれない字を見落としていた（見えることの確かめは監査に足す）。
+  // issue1453 は「2-6 横にページの外」から断るに変わる（main に入ったら記録を締める）
+  "bug1771477.pdf": "断った:広く：直さない",
+  "endchar.pdf": "断った:広く：直さない",
+  "issue12007_reduced.pdf": "断った:広く：直さない",
+  "issue12810.pdf": "断った:広く：直さない",
+  "issue4398.pdf": "断った:広く：直さない",
+  "issue840.pdf": "断った:広く：直さない",
 };
 
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
@@ -413,6 +424,17 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "resetform.pdf": "断った:広く：直さない",
   "secHandler.pdf": "断った:広く：直さない",
   "zero_descent.pdf": "断った:広く：直さない",
+  // pdf-editor#47（0c5b06f「見えなくなる字は入れない」）から断る（2026-12-16 に承認）。main 780101c では「満たす」と出ていたが、
+  // 足した語か、押し出された後ろの字が、切り抜きの縁で欠けるか消えていた（MuPDF で描いて確かめた：bug1771477・issue4398・
+  // issue12810 は字が縁で切れ、issue840 は 2 画素しか変わらず、issue12007_reduced・endchar は 1 画素も変わらない）。
+  // 監査の 2-1 は字を読み手で読むので、描かれない字を見落としていた（見えることの確かめは監査に足す）。
+  // issue1453 は「2-6 横にページの外」から断るに変わる（main に入ったら記録を締める）
+  "bug1771477.pdf": "断った:広く：直さない",
+  "endchar.pdf": "断った:広く：直さない",
+  "issue12007_reduced.pdf": "断った:広く：直さない",
+  "issue12810.pdf": "断った:広く：直さない",
+  "issue4398.pdf": "断った:広く：直さない",
+  "issue840.pdf": "断った:広く：直さない",
 };
 
 export const PARAGRAPH_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
