@@ -2,19 +2,19 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "c132916b82cb6004fdd975669d51cc5f742352c0",
-      "date": "2026-12-14",
-      "note": "main c132916：新しい gate のテスト13本を管理に入れる（書き足し・削除後の検査・作る（author）・数式のコピー・Type 3・字形を足す形式・画面の読み手・スタジオ）。どれも独立した読み手・描画系・実在のPDFで確かめる gate にあたるテスト"
-    },
-    {
-      "commit": "f83fad35304722e51c9a5ac87b05cd2ea7d4eb6c",
-      "date": "2026-12-14",
-      "note": "f83fad3（promote/fix-grant-and-authored-open）：作成の同梱書体の組を src/authoring/fonts.ts の1か所に（author.mjs・catalog.mjs・vault.mjs は同じ3書体をそこから読む）、ブリッジの提案の検査 restrict を core の proposalRefusal に移す（policy.mjs。検査の中身は同じで、範囲の置き換えは共有した部分の id まで確かめる分だけ厳しい。core.mjs はその読み込みだけ）。gate のテストは変わらない"
+      "commit": "3efcf7422a4c26bc78f83a9d7fdcc44a02e57ef5",
+      "date": "2026-12-15",
+      "note": "main 3efcf74：f83fad3 が入った（作成の同梱書体の組・提案の検査を core に）。足された authored-reopen.gate（前のビルドで作った作成PDFを今のビルドで開き直し、原稿・保存し直したバイト列が同じ）を、作例（test/fixtures/authored/、作り直さない・消さない）ごと管理に入れる"
     },
     {
       "commit": "2ca7c89fea2547c6ab46e7ff34c23bc48f901597",
       "date": "2026-12-14",
       "note": "#38 2ca7c89：studio.gate の2場面の開始点を固定の空原稿 PDF（apps/web/test/fixtures/empty-author-1afacbe.pdf、SHA-256 3757531…）の upload に替える（2行の入れ替えと読み込み1行だけ）。新しい ordinary-paper-workspace.gate.test.ts と作例は main に入ったら --write で管理に入れる"
+    },
+    {
+      "commit": "e7591cc5d5d7ae7a59aa7d1a1a06a13f402c6d60",
+      "date": "2026-12-15",
+      "note": "e7591cc（claude/debt-followups）：Node で pdf.js を開く設定を scripts/pdfjs-node.mjs の openPdf に一か所にまとめる（author-render.mjs・bridge/proof.mjs はそれを呼ぶだけ。補助データの場所・useSystemFonts false・isEvalSupported false・stopAtErrors true・verbosity ERRORS は元の2か所と同じ）。描画・確かめ・制限は変わらない。pdfjs-node.mjs は管理に入れ、main に入る前はないことも認める"
     }
   ],
   "files": {
@@ -37,8 +37,8 @@
       "d2764bffd768f02b3d9ec34a502e8fbe42c4f32fcb684c5e676993480cf6b160"
     ],
     "apps/web/test/studio.gate.test.ts": [
-      "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4",
-      "2f81b8fcf8e1d37127268bd31b79dccc297eb383c0bca13ecab414e9aa4662dd"
+      "2f81b8fcf8e1d37127268bd31b79dccc297eb383c0bca13ecab414e9aa4662dd",
+      "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4"
     ],
     "apps/web/test/type3.gate.test.ts": [
       "a95fa0750e9c5e911fa8631b2f4dda2986b301992529a9dc93deb72b495f5f68"
@@ -59,38 +59,35 @@
       "9553b7b0672b48eb8fa4e290e755086a375c79b749cf8a374840ed04ae01bb16"
     ],
     "packages/core/scripts/author-render.mjs": [
-      "fb01b2eeaf7568f1f90a889941c9190099731a7068f7cd66aa0946f116876897"
+      "fb01b2eeaf7568f1f90a889941c9190099731a7068f7cd66aa0946f116876897",
+      "97afb6d4212b69c78264b225a47415f9034a380473fa4e512d68a3b47344e4f7"
     ],
     "packages/core/scripts/author.mjs": [
-      "ae9fb093a077e19292334e6d6d0bc1b77dc49438fd304d79a7007b52dcb42a27",
       "9e660b4683a6705afb34152f5f793bcfef6b020ef6ac94281ae7f28b54c0a388"
     ],
     "packages/core/scripts/bidi-data.ts": [
       "3b0d22c26f4a675ed4d2a1c27bee8bfc0ebab3a45dfbda836f3e0bde14169fff"
     ],
     "packages/core/scripts/bridge/catalog.mjs": [
-      "99c4cfe5aac1e1ccf876113616f2ef574835aa6225b7859c626e7db9f3871db0",
       "cfeb0ae70fc615559df597053e2144f7593988173b15cc17751f74eb2bc97d93"
     ],
     "packages/core/scripts/bridge/core.mjs": [
-      "0d92315925188715f235c5f8fa78af7991b3e0e18045278508129d924637c586",
       "489251e7e9886653d889a8b3e2a0b8cbff63a290559ce07a446fba7638f86cdf"
     ],
     "packages/core/scripts/bridge/guard.mjs": [
       "03e1046a1e39582fa2c656f50156baf340558c7a8c7c700e739521f81fc6d43d"
     ],
     "packages/core/scripts/bridge/policy.mjs": [
-      "ef4367b0815a0c19e2d1daf59dba1abb80d24d3d93f29db77943430a4d09a79f",
       "efe52b631c2c7ca09c6850e955e357578ab3e3e82a7be667352b9bdd3c5caeab"
     ],
     "packages/core/scripts/bridge/proof.mjs": [
-      "186838068eb551ecef869e1370c164005fdd82ce346d662fd1c7b4b9d9d5c949"
+      "186838068eb551ecef869e1370c164005fdd82ce346d662fd1c7b4b9d9d5c949",
+      "ebfc2cdb6480f129647e55805f39b4b6556fbbbeaa1a4e933f37e4285a88eea9"
     ],
     "packages/core/scripts/bridge/stdio.mjs": [
       "edcb9e561ccb5cd3b9835a4a61582b035d0f7acb135d4219d0ca4b279e6ca375"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
-      "72d9d01d04f4e14a92aea147d1cd12317469dda3e75aa2610d984087d1c584a6",
       "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
     ],
     "packages/core/scripts/bridge/workspace.mjs": [
@@ -102,6 +99,10 @@
     "packages/core/scripts/font-data.ts": [
       "488966350705125d907ddbeee5f2bc25b1926475b5c1a2f9e6ad530e5be70ca3"
     ],
+    "packages/core/scripts/pdfjs-node.mjs": [
+      "absent",
+      "d58be00c0d233dd16e792ebeae3873f4aefce86e70c91db514bb71b3c8ec00bb"
+    ],
     "packages/core/test/add.external.gate.test.ts": [
       "bb5dd9c4b0e9046b3d29592be40ec7f1861c490a2b48f597c87ae339e378c432"
     ],
@@ -110,6 +111,9 @@
     ],
     "packages/core/test/author.external.gate.test.ts": [
       "69ab81d13cd33a4d9ab2995594f988fef46d571423100cd130b5651424552711"
+    ],
+    "packages/core/test/authored-reopen.gate.test.ts": [
+      "1bb4c1a7031744a25cfb2134908e1ed7da2343b599be1bcc9857d9d55e3dfca4"
     ],
     "packages/core/test/bidi.gate.test.ts": [
       "aae9bdcbb48fc98d6d515be86e720779feb79d337a6a39bfa60411da97ea1657"
@@ -354,6 +358,36 @@
     "packages/core/test/fixtures/aes-256.pdf": [
       "a61caeb74b05b2d6ece478190bc16ad96c6eb4770aa6e10f032abe0aac89de7c"
     ],
+    "packages/core/test/fixtures/authored/1afacbe-biz-v1.json": [
+      "53e85ab1559a89219c68e2e66d3a00307a87b00dd198236f4bdc05bcc99bf05f"
+    ],
+    "packages/core/test/fixtures/authored/1afacbe-biz-v1.pdf": [
+      "c6198902883d52479d128d3d9ae319c13d9ca955c02857097c77f41b7c5614fb"
+    ],
+    "packages/core/test/fixtures/authored/1afacbe-biz-v2.json": [
+      "5721570abb0b1c1dfc8e0c352b4c3cd14e7ece82359725d56d69bff70c73a64f"
+    ],
+    "packages/core/test/fixtures/authored/1afacbe-biz-v2.pdf": [
+      "d655beb915e7fb27fe1362202dd31b853ef12f73b8b0e2b9737a42e38acaab35"
+    ],
+    "packages/core/test/fixtures/authored/1afacbe-proof-v1.json": [
+      "53e85ab1559a89219c68e2e66d3a00307a87b00dd198236f4bdc05bcc99bf05f"
+    ],
+    "packages/core/test/fixtures/authored/1afacbe-proof-v1.pdf": [
+      "db083e61708d381b208616b8a97d1509a9b33191b5f869aeca60771f8bee84c0"
+    ],
+    "packages/core/test/fixtures/authored/1afacbe-proof-v2.json": [
+      "5721570abb0b1c1dfc8e0c352b4c3cd14e7ece82359725d56d69bff70c73a64f"
+    ],
+    "packages/core/test/fixtures/authored/1afacbe-proof-v2.pdf": [
+      "71de4ffd4f15487eb97410c8c64f9da932772fe3a21ea18082292f8c3341d035"
+    ],
+    "packages/core/test/fixtures/authored/draft.json": [
+      "4641438463d638c85cdffae9ce95ae435710e20fb0aa93eb6e19cd92f538a529"
+    ],
+    "packages/core/test/fixtures/authored/proof.ttf": [
+      "6d72c050c2c332833bbc93f3b2135b7a8237f1d7b981e39cfdad3cc844d541f6"
+    ],
     "packages/core/test/fixtures/make.mjs": [
       "1609767cad8357d97f5fe31acd5357dff561dde18cb9a23ad42181d9232b8bf1"
     ],
@@ -380,6 +414,9 @@
     ],
     "packages/core/test/helpers/author-mcp.ts": [
       "27b36784466b5830e514aaaea996fc489c01db60ce18b95ff068018f9b85d6b1"
+    ],
+    "packages/core/test/helpers/authored-fixtures.ts": [
+      "70b9d3eadc37aa44e2368ee18b70c43dfa1ca4a580287253ac5e225bd2a11214"
     ],
     "packages/core/test/helpers/build.ts": [
       "66d341bc5f2066154496ea61184e145431f4399f766652b23d938ff8435cc510"
