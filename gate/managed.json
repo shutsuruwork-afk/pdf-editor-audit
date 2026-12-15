@@ -15,6 +15,11 @@
       "commit": "e7591cc5d5d7ae7a59aa7d1a1a06a13f402c6d60",
       "date": "2026-12-15",
       "note": "e7591cc（claude/debt-followups）：Node で pdf.js を開く設定を scripts/pdfjs-node.mjs の openPdf に一か所にまとめる（author-render.mjs・bridge/proof.mjs はそれを呼ぶだけ。補助データの場所・useSystemFonts false・isEvalSupported false・stopAtErrors true・verbosity ERRORS は元の2か所と同じ）。描画・確かめ・制限は変わらない。pdfjs-node.mjs は管理に入れ、main に入る前はないことも認める"
+    },
+    {
+      "commit": "5fae693ede1484a31841b0182e10ac706eada411",
+      "date": "2026-12-16",
+      "note": "#41 5fae693（claude/similar-kanji、promote/ime-echo c331fab の上）：書体にない漢字は、文書の書体にある手本の漢字（KANJI_SAMPLE 100 字のうち4字以上）で太さ・倍率と上下の真ん中の高さを合わせる。similar-japanese.external.gate は手本の字を画面と同じにするだけ（隠した字は手本に入らない。閾値・系統・傾き・字の数の確かめと glyphDifference は同じ）。similar-japanese.tsv は行と並びが同じで、かなの 104 行は1字も変わらず、漢字は 95 良く・21 同じ・33 悪い（悪くなった幅は最大 6.9/1000 em、系統は同じ。平均 16.6→13.3、上から1割の所 25.0→19.4、最大 42.5→43.1）"
     }
   ],
   "files": {
@@ -278,7 +283,8 @@
       "3625373b9659b31c4434cdd09a6888a9b75191a409fdfab4a7ec68321cbc86d8"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
-      "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06"
+      "445a96b8fc4df0b3a13dff1305223107d0378de4022b024e95ca0ec68c6e2d06",
+      "b316ca769740b7f2b7eb5e13849b9da2a9da24978d375b30567320dc30cf31e2"
     ],
     "packages/core/test/corpus/similar.tsv": [
       "225ca2d5fa2deb5b73f1d2e1510a0a43983527b084bc8e8d092b42242f5e957e"
@@ -509,7 +515,8 @@
       "b4c0a0fb66accb58ed7272d63d8c26294448682414473b2fd8a25556e689162e"
     ],
     "packages/core/test/similar-japanese.external.gate.test.ts": [
-      "2b4c95562483da18ff55a831fa25abd19da12cc97c6e79f2976e7c5f17a14896"
+      "2b4c95562483da18ff55a831fa25abd19da12cc97c6e79f2976e7c5f17a14896",
+      "160dc0c7f82c38d8a6ddefbe8ba04ebade943f9c1c1a6d8398dc1e1effd1abe2"
     ],
     "packages/core/test/subset.gate.test.ts": [
       "0fa511e1019b422329766fd0735bd4f37443bc32c5f77de7646921b21cc227d9"
