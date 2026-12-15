@@ -30,7 +30,8 @@ on:
         type: boolean
         default: false
 concurrency:
-  group: gate
+  # 試し（dry_run）は main を進めないので、本番の列に並ばない
+  group: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && format('gate-dry-{0}', github.run_id) || 'gate' }}
   cancel-in-progress: false
 permissions:
   contents: read
