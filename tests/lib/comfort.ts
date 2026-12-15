@@ -69,6 +69,11 @@ export interface Scenario {
   readonly type: string;
   /** 打つ間隔（ms） */
   readonly gap: number;
+  /**
+   * 1字ずつ打たず、語をまとめて入れる（IME で変換して確定した語は、1つの文字列で届く：keydown のない insertText の入力。
+   * Playwright の keyboard.insertText、CDP の Input.insertText）。見えるまでの時間は、確定した時刻から字ごとに測る
+   */
+  readonly commit?: boolean;
 }
 
 /** 固まった時間を見る区切り */
@@ -193,6 +198,11 @@ function recorder(): void {
   const rec: PageRecord = { inputs: [], saved: null, parts: [], watch: () => {} };
   w.__comfort = rec;
   for (const k of ["change", "pointermove", "pointerdown", "keydown"]) addEventListener(k, (e) => rec.inputs.push({ k: k === "keydown" ? `key:${(e as KeyboardEvent).key}` : k, t: e.timeStamp }), true);
+  // 確定した語（keydown のない insertText）。beforeinput の時刻を、語の字すべての「打った」時刻とする
+  addEventListener("beforeinput", (e) => {
+    const ie = e as InputEvent;
+    if (ie.inputType === "insertText" && !ie.isComposing) rec.inputs.push({ k: `commit:${ie.data ?? ""}`, t: e.timeStamp });
+  }, true);
   const seen = () => {
     if (rec.saved !== null) return;
     for (const el of document.querySelectorAll('[role="status"]')) if ((el.textContent ?? "").includes("保存しました")) rec.saved = performance.now();
@@ -538,10 +548,15 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     const textbox = page.getByRole("textbox");
     await settleUntil(screen, view, 300, async () => (await textbox.count()) > 0);
 
-    // 字を打つ
-    for (const ch of s.type) {
-      await page.keyboard.press(ch);
+    // 字を打つ（確定した語なら、まとめて入れる）
+    if (s.commit) {
+      await page.keyboard.insertText(s.type);
       await page.waitForTimeout(s.gap);
+    } else {
+      for (const ch of s.type) {
+        await page.keyboard.press(ch);
+        await page.waitForTimeout(s.gap);
+      }
     }
     // 打ち終えたあと：画面の中身が 0.7 秒変わらなくなるまで（打つ手が止まってからの描き直しも、この区切りに入る）
     if (!opts.hurry) await screen.settle(view, 700, 20_000);
@@ -586,7 +601,9 @@ export async function measure(browser: Browser, app: App, s: Scenario, file: str
     const change = rec.inputs.find((e) => e.k === "change");
     const moves = rec.inputs.filter((e) => e.k === "pointermove").map((e) => at(e.t));
     const downs = rec.inputs.filter((e) => e.k === "pointerdown").map((e) => at(e.t));
-    const keys = rec.inputs.filter((e) => e.k.startsWith("key:")).map((e) => at(e.t));
+    const commits = rec.inputs.filter((e) => e.k.startsWith("commit:"));
+    if (s.commit && (commits.length !== 1 || commits[0]!.k !== `commit:${s.type}`)) throw new Error(`確定した語の記録が1つでない: ${JSON.stringify(rec.inputs)}`);
+    const keys = s.commit ? [...s.type].map(() => at(commits[0]!.t)) : rec.inputs.filter((e) => e.k.startsWith("key:")).map((e) => at(e.t));
     if (!change || downs.length < 3 || keys.length !== [...s.type].length) throw new Error(`入力の記録が足りない: ${JSON.stringify(rec.inputs)}`);
     const tChange = at(change.t);
     const tDown = downs[0]!;

@@ -51,6 +51,9 @@ function scenarios(): Scenario[] {
     { name: "細かい字のページ（3段組み・6pt・1万3千字）", doc: fine, line: middleParagraph(fine), at: 0, type: "mom", gap: 150 },
     { name: "図形の多いページ（升目8千・線分1万）", doc: chartDocument(), line: "title", at: 0, type: "mom", gap: 150 },
     { name: "200ページの本", doc: bookDocument(), line: "book-0-0-0", at: 0, type: "mom", gap: 150 },
+    // IME で変換して確定した語は、1つの文字列でまとめて届く（2026-12-16 に足した。和文の入力は語を確定するのがふつう）
+    { name: "手紙（確定した語）", doc: auditDocument(), line: "p1-0", at: 0, type: "mom", gap: 150, commit: true },
+    { name: "200ページの本（確定した語）", doc: bookDocument(), line: "book-0-0-0", at: 0, type: "mom", gap: 150, commit: true },
   ];
 }
 
