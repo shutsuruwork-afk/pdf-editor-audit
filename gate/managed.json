@@ -2,9 +2,9 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "cca187937162bc01706885796e857d26703262de",
+      "commit": "780101ccb7b2df13cbaf78d3ab02a5c1721da190",
       "date": "2026-12-16",
-      "note": "main cca1879：#41（5fae693）・e7591cc（7b152fe）・署名の扱い・IME の確定語などが入った。管理下の変わったものなし。足された ime-echo.gate は left"
+      "note": "main 780101c：Type 1 の書体にない字も似た書体で補う。管理下の変わったものなし。足された similar-supply.gate は left"
     },
     {
       "commit": "2ca7c89fea2547c6ab46e7ff34c23bc48f901597",
@@ -609,6 +609,7 @@
     "apps/web/test/comfort.gate.test.ts": "実装者自身の快適さの測定（予算は実装者が決める）。要件は監査の条件4（tests/comfort）で確かめる",
     "apps/web/test/edit.gate.test.ts": "実装者が自分の機能（その場での書き換え）を確かめるテスト。要件は監査の条件2・4で確かめる",
     "apps/web/test/ime-echo.gate.test.ts": "実装者自身の快適さの測定（IME で確定した語を worker の答えを待たずに映す。予算は comfort.gate と同じ）。comfort.gate と同じく left。確定した語の待ち時間は監査の条件4で見る",
+    "apps/web/test/similar-supply.gate.test.ts": "実装者自身の速さの予算（似た書体で補う1回の時間と読む量。予算は今の作りの悪化を止める緩いもの）。comfort.gate・ime-echo.gate と同じく left",
     "packages/core/test/edit-corpus-1.external.gate.test.ts": "実在のPDF（pdf.js のコーパス）の行の中の編集は、監査の tests/corpus が要件（1-2・1-3・2-1・2-2）と独立した実装で判定する（2026-12-09、表 edit-N.tsv の置き換え。#6 の C）",
     "packages/core/test/edit-corpus-2.external.gate.test.ts": "実在のPDF（pdf.js のコーパス）の行の中の編集は、監査の tests/corpus が要件（1-2・1-3・2-1・2-2）と独立した実装で判定する（2026-12-09、表 edit-N.tsv の置き換え。#6 の C）",
     "packages/core/test/edit-corpus-3.external.gate.test.ts": "実在のPDF（pdf.js のコーパス）の行の中の編集は、監査の tests/corpus が要件（1-2・1-3・2-1・2-2）と独立した実装で判定する（2026-12-09、表 edit-N.tsv の置き換え。#6 の C）"
