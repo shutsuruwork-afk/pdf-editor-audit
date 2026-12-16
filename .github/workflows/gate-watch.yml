@@ -56,8 +56,10 @@ jobs:
           echo "知らせた所：$since"
           while [ "$(date +%s)" -lt "$end" ]; do
             # ---- 1. gate を起こす ----
-            n=$(gh api "repos/$TARGET/branches?per_page=100" \
-                  --jq '[.[] | select(.name | startswith("promote/"))] | length' 2>/dev/null) || n=""
+            # branches は 100 本ずつしか返らないので、promote/ で始まる参照だけを取る（2026-12-16、ブランチが 100 本を超えて
+            # promote/** を見落とした）
+            n=$(gh api "repos/$TARGET/git/matching-refs/heads/promote?per_page=100" \
+                  --jq '[.[] | select(.ref | startswith("refs/heads/promote/"))] | length' 2>/dev/null) || n=""
             # gate.yml が動いている・待っているか（3時間より前から始まらないままのものは数えない）
             old=$(date -u -d '-3 hours' +%Y-%m-%dT%H:%M:%SZ)
             busy=$(gh api "repos/$REPO/actions/workflows/gate.yml/runs?per_page=20" \

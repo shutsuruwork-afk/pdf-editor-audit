@@ -88,7 +88,9 @@ jobs:
             [[ "$name" =~ ^promote/[A-Za-z0-9._/-]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
             d=$(gh api "repos/shutsuruwork-afk/pdf-editor/commits/$sha" --jq .commit.committer.date)
             if [ -z "$best" ] || [[ "$d" < "$best_date" ]]; then best="$name $sha"; best_date="$d"; fi
-          done < <(gh api 'repos/shutsuruwork-afk/pdf-editor/branches?per_page=100' --jq '.[] | select(.name | startswith("promote/")) | "\(.name) \(.commit.sha)"')
+          # ブランチの一覧（branches）は 100 本ずつしか返らず、ブランチが 100 本を超えると promote/** が2ページ目に落ちて
+          # 拾えなかった（2026-12-16）。promote/ で始まる参照だけを取る
+          done < <(gh api 'repos/shutsuruwork-afk/pdf-editor/git/matching-refs/heads/promote?per_page=100' --jq '.[] | select(.ref | startswith("refs/heads/promote/")) | "\(.ref | ltrimstr("refs/heads/")) \(.object.sha)"')
           if [ -z "$best" ]; then echo "promote/** はない"; echo "sha=" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "branch=${best% *}" >> "$GITHUB_OUTPUT"; echo "sha=${best#* }" >> "$GITHUB_OUTPUT"
           echo "確かめる：${best}"
