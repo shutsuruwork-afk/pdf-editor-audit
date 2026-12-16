@@ -271,6 +271,13 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "issue12810.pdf": "断った:広く：直さない",
   "issue4398.pdf": "断った:広く：直さない",
   "issue840.pdf": "断った:広く：直さない",
+  // pdf-editor#50（95e20a7「伸びた行も、ほかの字・罫線・図形・ページの端にかかるなら断る」）から断る（2026-12-16 に承認）。
+  // main 5e9f0e7 で同じ編集をして MuPDF で描くと、足した語で伸びた行が、隣の欄の枠（knockout_groups_test）・行の外の
+  // 図形（perf_patterns_tiling_colored・perf_shadings_axial_radial）にかかっていた。#50 が main に入ったら、ページの
+  // 端を越えていた「2-6 横にページの外」の 18 ファイル（10 は満たす、8 は断る）と perf_text_cid_truetype（断る）の記録を締める
+  "knockout_groups_test.pdf": "断った:広く：直さない",
+  "perf_patterns_tiling_colored.pdf": "断った:広く：直さない",
+  "perf_shadings_axial_radial.pdf": "断った:広く：直さない",
 };
 
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
@@ -435,6 +442,13 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "issue12810.pdf": "断った:広く：直さない",
   "issue4398.pdf": "断った:広く：直さない",
   "issue840.pdf": "断った:広く：直さない",
+  // pdf-editor#50（95e20a7「伸びた行も、ほかの字・罫線・図形・ページの端にかかるなら断る」）から断る（2026-12-16 に承認）。
+  // main 5e9f0e7 で同じ編集をして MuPDF で描くと、足した語で伸びた行が、隣の欄の枠（knockout_groups_test）・行の外の
+  // 図形（perf_patterns_tiling_colored・perf_shadings_axial_radial）にかかっていた。#50 が main に入ったら、ページの
+  // 端を越えていた「2-6 横にページの外」の 18 ファイル（10 は満たす、8 は断る）と perf_text_cid_truetype（断る）の記録を締める
+  "knockout_groups_test.pdf": "断った:広く：直さない",
+  "perf_patterns_tiling_colored.pdf": "断った:広く：直さない",
+  "perf_shadings_axial_radial.pdf": "断った:広く：直さない",
 };
 
 export const PARAGRAPH_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
