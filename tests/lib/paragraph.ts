@@ -1013,6 +1013,10 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
  *   - 保存したものの qpdf --check の判定が、元より悪くならない。元を読めた MuPDF・pdftotext が、保存したものを読める
  *   - 1-3・2-6 どの編集のあとでも、直した字がページの外へ出ない（MuPDF の字。元からページの外にある字は数えない。
  *     上下の外は 1-3：足した行・送った物。左右だけなら 2-6：直した行が横に伸びて端を越えた）
+ *   - 2-6 打ち方：1. の語は、まとめて入れる前に、同じ所に1字ずつ（前の編集が返すキャレットの位置に）打ってみて、取り消す。
+ *     通す・断るの判定も（1字ずつだと途中で断る・1字ずつだと、まとめてなら断る所まで打てる、のどちらも不一致）、
+ *     両方通ったときのページの字の組み（MuPDF の字。切り抜きで見えない字も含む）も、まとめて入れたときと同じ（組みは直したあとの文字列で決まる。
+ *     2026-12-17、pdf-editor#50・#51 で、伸びた行の判定が打ち方で変わるのを見つけて足した）
  *   - 1-2 取り消せるだけ取り消して保存したものは、編集せずに保存したものと同じバイト列か、そのページの描画が5つの描画系で
  *     元と1画素も違わない
  */
@@ -1047,6 +1051,10 @@ async function broad(file: string, path: string, password: string | undefined, d
   };
   const did: string[] = [];
   let refused = 0;
+  /** 1. の語を1字ずつ打ったとき：断った理由（通れば null）と、通ったときの保存したもの */
+  let keys: { why: string | null; bytes: Uint8Array | null } | null = null;
+  /** 1. の語をまとめて入れたとき：直さなかった理由（通れば null） */
+  let bulk: string | null = null;
   const steps: (() => string | null)[] = [
     () => {
       const li = pick(editor.page(page).lines.map((l, i) => i).filter((i) => wordy(lineText(editor.page(page).lines[i]!))));
@@ -1056,7 +1064,18 @@ async function broad(file: string, path: string, password: string | undefined, d
       const i = pick(at.slice(0, -1));
       if (i === undefined || words.length === 0) return null;
       const text = ` ${pick(words)} ${pick(words)}`;
-      return `${li} 行目に「${text}」` + (editor.page(page).edit({ line: li, index: i }, { line: li, index: i }, text).changed ? "" : "（断った）");
+      const place = { line: li, index: i };
+      // 2-6 打ち方：先に1字ずつ打って（利用者が画面で打つのと同じ）、結果を覚えて取り消す
+      try {
+        const k = type(editor, page, place, text, "keys");
+        keys = { why: typeof k === "string" ? k : null, bytes: typeof k === "string" ? null : doc.save({ randomBytes: fixedRandom(41) }) };
+      } catch (e) {
+        keys = { why: `1字ずつ打つと例外 ${(e as Error).name}：${String((e as Error).message).slice(0, 120)}`, bytes: null };
+      }
+      while (editor.canUndo) editor.undo();
+      const r = editor.page(page).edit(place, place, text);
+      bulk = notDone(r);
+      return `${li} 行目に「${text}」` + (r.changed ? "" : "（断った）");
     },
     () => {
       const n = editor.page(page).lines.length;
@@ -1087,22 +1106,28 @@ async function broad(file: string, path: string, password: string | undefined, d
   // 1行に改行・語を足すと、足した行がページの外へ出る。MuPDF の字で見る。元からページの外にある字は数えない）
   const t0 = await tracePage(path, page + 1, password).catch(() => null);
   const outside = await withTmp(async (dir): Promise<Outcome | null> => {
-    for (const step of steps) {
+    for (const [si, step] of steps.entries()) {
+      let accepted = false;
       try {
         const d = step();
         if (d === null) continue;
         did.push(d);
-        if (d.endsWith("（断った）")) {
-          refused++;
-          continue;
-        }
+        if (d.endsWith("（断った）")) refused++;
+        else accepted = true;
       } catch (e) {
         const name = (e as Error).name;
         if (name === "EditError" || name === "PdfError") (did.push(`例外 ${name}`), refused++);
         else return out("不一致", "広く：例外", `${String((e as Error).stack).slice(0, 400)}［${page + 1} ページ：${did.join("・")}］`);
-        continue;
+        if (si !== 0) continue;
+        bulk = `例外 ${name}`;
       }
-      if (!t0) continue;
+      // 2-6 打ち方：通す・断るの判定が、まとめて入れても1字ずつ打っても同じ（字を書けずに残した rejected は、どちらでも
+      // 直さないとして比べる）
+      if (si === 0 && keys && (bulk === null) !== (keys.why === null)) {
+        const typing = bulk === null ? `1字ずつ打つと途中で断る（${keys.why}）。まとめては通る` : `1字ずつ打つと最後まで通る。まとめては直さない（${bulk}）`;
+        return out("不一致", "広く：2-6 打ち方", `${typing}［${page + 1} ページ：${did.join("・")}］`);
+      }
+      if (!accepted || !t0) continue;
       const f = join(dir, `step-${did.length}.pdf`);
       writeFileSync(f, doc.save({ randomBytes: fixedRandom(41) }));
       if (process.env.AUDIT_CORPUS_KEEP) copyFileSync(f, join(process.env.AUDIT_CORPUS_KEEP, `${file}.broad-step-${did.length}.pdf`));
@@ -1114,6 +1139,15 @@ async function broad(file: string, path: string, password: string | undefined, d
         // 上下の外へ出るのは、足した行・送った物（1-3。ユーザーの決定）。左右だけなら、直した行が横に伸びてページの端を越えた
         // （作者が初めからこう書いていたら、端を越えては書かない：2-6。折り返すか断る）
         return out("不一致", down > 0 ? "広く：1-3 ページの外" : "広く：2-6 横にページの外", `「${did[did.length - 1]}」のあと、${n} 字がページ（${t1.width.toFixed(1)} × ${t1.height.toFixed(1)}）の外へ出た（上下の外へ ${down} 字・左右の外へ ${n - down} 字）［${page + 1} ページ：${did.join("・")}］`);
+      }
+      // 2-6 打ち方：両方通ったら、ページの字の組みも同じ（切り抜きで見えない字も、写す・探すときに読まれる）
+      if (si === 0 && bulk === null && keys?.bytes) {
+        const g = join(dir, "step-keys.pdf");
+        writeFileSync(g, keys.bytes);
+        if (process.env.AUDIT_CORPUS_KEEP) copyFileSync(g, join(process.env.AUDIT_CORPUS_KEEP, `${file}.broad-keys.pdf`));
+        const tk = await tracePage(g, page + 1, password).catch(() => null);
+        const k = tk ? sameGlyphs(t1.glyphs, tk.glyphs) : null;
+        if (k) return out("不一致", "広く：2-6 打ち方", `1字ずつ打つと、まとめて入れたときと組みが違う（${k}）［${page + 1} ページ：${did.join("・")}］`);
       }
     }
     return null;
