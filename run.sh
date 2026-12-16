@@ -59,7 +59,7 @@ python3 -c "import ensurepip, venv" >/dev/null 2>&1 || missing+=(python3-venv)
 command -v prlimit >/dev/null 2>&1 || missing+=(util-linux)  # 描画系・読み手のメモリを限る（tests/lib/render.ts）
 if [ ${#missing[@]} -gt 0 ]; then
   step "apt：${missing[*]}"
-  as_root timeout 1800 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 update -qq
+  bash "$AUDIT_DIR/tools/apt-ready.sh"
   as_root env DEBIAN_FRONTEND=noninteractive timeout 1800 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
 fi
 

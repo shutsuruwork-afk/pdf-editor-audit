@@ -169,7 +169,9 @@ jobs:
           set -euo pipefail
           npm install -g "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1]')"
           pnpm install --frozen-lockfile
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends qpdf poppler-utils poppler-data
+          # Ubuntu のもの以外の apt の元が止まっても道具を入れられるように（tools/apt-ready.sh。playwright の --with-deps の update も通る）
+          bash ../audit/tools/apt-ready.sh
+          sudo apt-get install -y --no-install-recommends qpdf poppler-utils poppler-data
           python3 -m venv "$RUNNER_TEMP/py"
           "$RUNNER_TEMP/py/bin/pip" install --only-binary=:all: --require-hashes -r packages/core/test/tools/requirements.txt
           echo "PDF_EDITOR_PYTHON=$RUNNER_TEMP/py/bin/python" >> "$GITHUB_ENV"
