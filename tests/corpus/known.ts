@@ -266,11 +266,14 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   // 監査の 2-1 は字を読み手で読むので、描かれない字を見落としていた（見えることの確かめは監査に足す）。
   // issue1453 は「2-6 横にページの外」から断るに変わる（main に入ったら記録を締める）
   "bug1771477.pdf": "断った:広く：直さない",
-  "endchar.pdf": "断った:広く：直さない",
   "issue12007_reduced.pdf": "断った:広く：直さない",
   "issue12810.pdf": "断った:広く：直さない",
-  "issue4398.pdf": "断った:広く：直さない",
-  "issue840.pdf": "断った:広く：直さない",
+  // 2026-12-17 に「広く」の打ち方（まとめて入れるのと1字ずつ打つのが同じ判定・同じ組み）を足すと、main f3c4454 では
+  // endchar は1字ずつ打つと room で途中で断り、issue4398・issue840 は1字ずつ打つと組みが違う（issue840 は足した字が
+  // 詰まって重なる。どちらも切り抜きの中で見えない所）→ pdf-editor#51。#47・#50 の候補では断る（そのときは通る）
+  "endchar.pdf": "不一致:広く：2-6 打ち方",
+  "issue4398.pdf": "不一致:広く：2-6 打ち方",
+  "issue840.pdf": "不一致:広く：2-6 打ち方",
   // pdf-editor#50（95e20a7「伸びた行も、ほかの字・罫線・図形・ページの端にかかるなら断る」）から断る（2026-12-16 に承認）。
   // main 5e9f0e7 で同じ編集をして MuPDF で描くと、足した語で伸びた行が、隣の欄の枠（knockout_groups_test）・行の外の
   // 図形（perf_patterns_tiling_colored・perf_shadings_axial_radial）にかかっていた。#50 が main に入ったら、ページの
@@ -278,6 +281,9 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "knockout_groups_test.pdf": "断った:広く：直さない",
   "perf_patterns_tiling_colored.pdf": "断った:広く：直さない",
   "perf_shadings_axial_radial.pdf": "断った:広く：直さない",
+  // pdf-editor#51：#35 の候補 6572488（#50 の 95e20a7 を含む）では、まとめて入れると room で断る所まで、1字ずつだと
+  // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）
+  "issue19389.pdf": "不一致:広く：2-6 打ち方",
 };
 
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
@@ -437,11 +443,14 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   // 監査の 2-1 は字を読み手で読むので、描かれない字を見落としていた（見えることの確かめは監査に足す）。
   // issue1453 は「2-6 横にページの外」から断るに変わる（main に入ったら記録を締める）
   "bug1771477.pdf": "断った:広く：直さない",
-  "endchar.pdf": "断った:広く：直さない",
   "issue12007_reduced.pdf": "断った:広く：直さない",
   "issue12810.pdf": "断った:広く：直さない",
-  "issue4398.pdf": "断った:広く：直さない",
-  "issue840.pdf": "断った:広く：直さない",
+  // 2026-12-17 に「広く」の打ち方（まとめて入れるのと1字ずつ打つのが同じ判定・同じ組み）を足すと、main f3c4454 では
+  // endchar は1字ずつ打つと room で途中で断り、issue4398・issue840 は1字ずつ打つと組みが違う（issue840 は足した字が
+  // 詰まって重なる。どちらも切り抜きの中で見えない所）→ pdf-editor#51。#47・#50 の候補では断る（そのときは通る）
+  "endchar.pdf": "不一致:広く：2-6 打ち方",
+  "issue4398.pdf": "不一致:広く：2-6 打ち方",
+  "issue840.pdf": "不一致:広く：2-6 打ち方",
   // pdf-editor#50（95e20a7「伸びた行も、ほかの字・罫線・図形・ページの端にかかるなら断る」）から断る（2026-12-16 に承認）。
   // main 5e9f0e7 で同じ編集をして MuPDF で描くと、足した語で伸びた行が、隣の欄の枠（knockout_groups_test）・行の外の
   // 図形（perf_patterns_tiling_colored・perf_shadings_axial_radial）にかかっていた。#50 が main に入ったら、ページの
@@ -449,6 +458,9 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "knockout_groups_test.pdf": "断った:広く：直さない",
   "perf_patterns_tiling_colored.pdf": "断った:広く：直さない",
   "perf_shadings_axial_radial.pdf": "断った:広く：直さない",
+  // pdf-editor#51：#35 の候補 6572488（#50 の 95e20a7 を含む）では、まとめて入れると room で断る所まで、1字ずつだと
+  // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）
+  "issue19389.pdf": "不一致:広く：2-6 打ち方",
 };
 
 export const PARAGRAPH_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
