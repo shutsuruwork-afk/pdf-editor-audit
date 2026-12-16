@@ -20,6 +20,11 @@
       "commit": "95e20a79a4bf652d647f693a544ee244a1624992",
       "date": "2026-12-17",
       "note": "pdf-editor#50（95e20a7）伸びた行を断る（#44・#30）・宛名の2行（#43）・#47 の作り直し：reflow-0〜2・ledger-0 は断る編集（room・hidden）が増えた分と calrgb の段落（#43）だけ。supplement-corpus は収まらなければ同じ行の別の字・同じ書体のほかの行で補う（確かめの中身は同じ）、supplement-similar は issue3694_reduced の1行だけ（どこに置いても切り抜きの外）。新しく断る編集は main で描いて、隣の字・欄の枠・図形・ページの端にかかるか切れていた"
+    },
+    {
+      "commit": "657248802aca535b4e6b18fc6cb71a174e59f59a",
+      "date": "2026-12-17",
+      "note": "pdf-editor#35（6572488）伸びた行が記入欄などの見える注釈に入るなら断る：reflow-0〜2 は9ファイルで断る編集（room）が増えた分だけ、ledger-0 は合計の full だけ。新しく断る編集は、95e20a7 で行うと足した字が Widget の /Rect・Line 注釈の線・Text 注釈に入っていた（PDFium で確かめた）。監査の実在のPDF（両方の機械）は 95e20a7 と同じ、#35 の場面は通る"
     }
   ],
   "files": {
@@ -180,7 +185,8 @@
     "packages/core/test/corpus/ledger-0.tsv": [
       "1812ffa50340ad7b8f58d863b73a67cc6b77add5c5b461904010502bfaf1c642",
       "3c957b0a56a4b11b01ffb5076e2eed7080575e6b20c0b3d52a6957bb93b03841",
-      "3c566d2b63d0c44b1a5f639f1d7f76c51b44cd59f45ec81d4aaf83feb28bafc8"
+      "3c566d2b63d0c44b1a5f639f1d7f76c51b44cd59f45ec81d4aaf83feb28bafc8",
+      "2e4119c6b178fae452253ac42a953c09afca9d66330655c91ec1d6119154f283"
     ],
     "packages/core/test/corpus/opentype-documents.tsv": [
       "d2d26aca4392923deb5223934e16795c8fa62f19383ffb1546747489525ab120"
@@ -275,17 +281,20 @@
     "packages/core/test/corpus/reflow-0.tsv": [
       "6696649806e1c173dcf9181ffdf079b77e3a126c7205d459dc4a87cfa320da90",
       "2a36075316d04db4e5abc9cece154d8edbf421336bdf031db0b6e07e2cce5dac",
-      "efb6d67f5fed787fdd0d9affab6152cc607d41637766c80d220340ceee6d8a2f"
+      "efb6d67f5fed787fdd0d9affab6152cc607d41637766c80d220340ceee6d8a2f",
+      "45bcc879a2e3d38ce077301928320370269197c679d863aaf3e6013246ca7f58"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
       "91b61637103067e3aa8c4d3a441037f043c2c0e33708d2274ee1d0afde3b236e",
       "f503bf253f86fafaf345d96913a8c615e824831700232cecd132380e9c56c522",
-      "92ddcd458744b3d98c23cdca0059384d6183d818bf579d095882fbb2efe28f98"
+      "92ddcd458744b3d98c23cdca0059384d6183d818bf579d095882fbb2efe28f98",
+      "39379620f7b53c790cf54038f93c700be4215d7c070f2d7c1ee3794244a93949"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
       "3625373b9659b31c4434cdd09a6888a9b75191a409fdfab4a7ec68321cbc86d8",
       "c2b551c756b6ae1a6ab71eb899bca9c24e1c4b17ac3df87aa41041bc78564a6c",
-      "807362b778feb4167b619f47660681c9b16bef30e93a31df99a13d3301c7d2d0"
+      "807362b778feb4167b619f47660681c9b16bef30e93a31df99a13d3301c7d2d0",
+      "db2ebf4f175f60f64deaf2a39e33575e5b2799b7f541ecde7d3b5ebe60ac69e4"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "b316ca769740b7f2b7eb5e13849b9da2a9da24978d375b30567320dc30cf31e2"
