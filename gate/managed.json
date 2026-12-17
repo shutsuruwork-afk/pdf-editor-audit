@@ -2,49 +2,22 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "780101ccb7b2df13cbaf78d3ab02a5c1721da190",
-      "date": "2026-12-16",
-      "note": "main 780101c：Type 1 の書体にない字も似た書体で補う。管理下の変わったものなし。足された similar-supply.gate は left"
+      "commit": "43bc18d494641ee0bca8fd3e29454463243246d5",
+      "date": "2026-12-18",
+      "note": "main 43bc18d に入った分（#47・#50・#35・#51 の直しと基準表、保存の重なり・ダウンロードの扱い）を整理。保存の書き込みの順序とダウンロードだけでは保存済みにしない画面の gate のテスト2本を管理に入れる（作業を失わないことの確かめ）。#38 の未マージの承認（studio.gate 2f81b8fc…）は手で戻す"
     },
     {
-      "commit": "2ca7c89fea2547c6ab46e7ff34c23bc48f901597",
-      "date": "2026-12-14",
-      "note": "#38 2ca7c89：studio.gate の2場面の開始点を固定の空原稿 PDF（apps/web/test/fixtures/empty-author-1afacbe.pdf、SHA-256 3757531…）の upload に替える（2行の入れ替えと読み込み1行だけ）。新しい ordinary-paper-workspace.gate.test.ts と作例は main に入ったら --write で管理に入れる"
-    },
-    {
-      "commit": "0c5b06f530175cff0f376587f1bac57a9cfc7b23",
-      "date": "2026-12-16",
-      "note": "pdf-editor#47（0c5b06f）見えなくなる字は入れない：reflow-0〜2・ledger-0 の表は、断る編集（hidden）が増えただけ。断る編集は main では足した字か押し出された字が切り抜きの縁で欠けるか消えていた（監査の実在のPDFで7ファイル・独自の行末の書き足し69件を MuPDF・poppler で描いて確かめた）"
-    },
-    {
-      "commit": "95e20a79a4bf652d647f693a544ee244a1624992",
-      "date": "2026-12-17",
-      "note": "pdf-editor#50（95e20a7）伸びた行を断る（#44・#30）・宛名の2行（#43）・#47 の作り直し：reflow-0〜2・ledger-0 は断る編集（room・hidden）が増えた分と calrgb の段落（#43）だけ。supplement-corpus は収まらなければ同じ行の別の字・同じ書体のほかの行で補う（確かめの中身は同じ）、supplement-similar は issue3694_reduced の1行だけ（どこに置いても切り抜きの外）。新しく断る編集は main で描いて、隣の字・欄の枠・図形・ページの端にかかるか切れていた"
-    },
-    {
-      "commit": "657248802aca535b4e6b18fc6cb71a174e59f59a",
-      "date": "2026-12-17",
-      "note": "pdf-editor#35（6572488）伸びた行が記入欄などの見える注釈に入るなら断る：reflow-0〜2 は9ファイルで断る編集（room）が増えた分だけ、ledger-0 は合計の full だけ。新しく断る編集は、95e20a7 で行うと足した字が Widget の /Rect・Line 注釈の線・Text 注釈に入っていた（PDFium で確かめた）。監査の実在のPDF（両方の機械）は 95e20a7 と同じ、#35 の場面は通る"
-    },
-    {
-      "commit": "d8b4f7ab66e67aeb0b10849e36b524bfd4f578a7",
-      "date": "2026-12-17",
-      "note": "2026-12-17 pdf-editor#51 d8b4f7a（伸びた所を最初の場所・周りの行・足した行の注釈で見る。reflow-2 の4行：ZapfDingbats・issue2462 は良く、issue1905・opt_demo は重なるので断る）"
-    },
-    {
-      "commit": "669e18caf7d9b1544903d99b91d11037df13fb87",
-      "date": "2026-12-17",
-      "note": "pdf-editor#51 669e18c：対象の文書の段落の基準表を、承認した断り（伸びた行・記入欄・見えない字）と宛名の2行の読み方に合わせる。新しく断る35の編集は main で同じ編集を描き、どれも重なり・ページの外・枠を越える・見えない字になることを確かめた"
-    },
-    {
-      "commit": "669e18caf7d9b1544903d99b91d11037df13fb87",
-      "date": "2026-12-17",
-      "note": "pdf-editor#51 669e18c の上の documents-edit-0.tsv（8行、sha256 38eb740c…）：行の編集も伸びた行の重なりで断る（c2d0612）ので、1字を入れる編集が10減る。main で同じ編集を描き、どれも数式・罫線・枠・印に重なるか、白い字が黒い枠から出て見えなくなるか、下線から出ることを確かめた"
+      "commit": "5bd1545e04a8498301b5afdb112be47827410643",
+      "date": "2026-12-18",
+      "note": "pdf-editor#51 5bd1545（issue11913：切り抜きの縁の確かめを描く字だけで見る）：reflow-0 の issue11913 の1行、段落の終わりに語を足す編集が、まとめて入れると断る（hidden）・1字ずつ打つと通る、だったのが両方とも通る。まとめて・1字ずつ・main の1字ずつが同じ画素で、足した行は下の見出しとの間に収まり欠ける字はないことを描いて確かめた"
     }
   ],
   "files": {
     ".npmrc": [
       "absent"
+    ],
+    "apps/web/test/download-keeps-unsaved-work.gate.test.ts": [
+      "e9fef1f6fd6ceb1aae34e9b3939f220dead0da4bb42c98b2d5336bba1da58ae4"
     ],
     "apps/web/test/helpers/app.ts": [
       "dc8a52946ad9e5bdcef574337295ecd2745cd4f205d68c78aec3f7b501e6e484"
@@ -54,6 +27,9 @@
     ],
     "apps/web/test/reader.gate.test.ts": [
       "baaf4b08aeff4e511170b464ad81c7929eda3e73baeffd7aaa57653c2bd59dc3"
+    ],
+    "apps/web/test/save-overlap.gate.test.ts": [
+      "096a9737adff780a0e2cdf6ead1c5ed16f19621554022a64c604b1e29270fa5c"
     ],
     "apps/web/test/similar-fonts.gate.test.ts": [
       "68fcf3755da82a1e2ec07f38688ffbc395448301975ab245529cfc5d3f5f066b"
@@ -180,14 +156,12 @@
       "06669ed65007c396558ce27b489a99e536f4230e1f5db3e5eb488038904355f2"
     ],
     "packages/core/test/corpus/documents-edit-0.tsv": [
-      "62c0f508e45389d7ca9777fc701286515640ef035fd9f5ef3e936d184cc8bf28",
       "38eb740c78512a77dd06777484c6a00a6395083b3563f1889e6216889ea35e27"
     ],
     "packages/core/test/corpus/documents-pdfjs-0.tsv": [
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "f9802013ce068e78ab708bdf267bc7b07052529b761c95ad9d3fadb8e461900d",
       "2f04dfc363cb3114e5ce50b8a51fc4dd28078e82a416f2fd4e24e576c23857ab"
     ],
     "packages/core/test/corpus/documents.json": [
@@ -200,9 +174,6 @@
       "60c5d168a2f0b28c301ffb7972c9e511e9873cae04ab5dadec8a263d60d99698"
     ],
     "packages/core/test/corpus/ledger-0.tsv": [
-      "1812ffa50340ad7b8f58d863b73a67cc6b77add5c5b461904010502bfaf1c642",
-      "3c957b0a56a4b11b01ffb5076e2eed7080575e6b20c0b3d52a6957bb93b03841",
-      "3c566d2b63d0c44b1a5f639f1d7f76c51b44cd59f45ec81d4aaf83feb28bafc8",
       "2e4119c6b178fae452253ac42a953c09afca9d66330655c91ec1d6119154f283"
     ],
     "packages/core/test/corpus/opentype-documents.tsv": [
@@ -296,22 +267,13 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "6696649806e1c173dcf9181ffdf079b77e3a126c7205d459dc4a87cfa320da90",
-      "2a36075316d04db4e5abc9cece154d8edbf421336bdf031db0b6e07e2cce5dac",
-      "efb6d67f5fed787fdd0d9affab6152cc607d41637766c80d220340ceee6d8a2f",
-      "45bcc879a2e3d38ce077301928320370269197c679d863aaf3e6013246ca7f58"
+      "45bcc879a2e3d38ce077301928320370269197c679d863aaf3e6013246ca7f58",
+      "f6ee8d696d286dc7e80e4f09fdc079b25d8a48cbeb7a3687ba5f4fc2e28345ce"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "91b61637103067e3aa8c4d3a441037f043c2c0e33708d2274ee1d0afde3b236e",
-      "f503bf253f86fafaf345d96913a8c615e824831700232cecd132380e9c56c522",
-      "92ddcd458744b3d98c23cdca0059384d6183d818bf579d095882fbb2efe28f98",
       "39379620f7b53c790cf54038f93c700be4215d7c070f2d7c1ee3794244a93949"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "3625373b9659b31c4434cdd09a6888a9b75191a409fdfab4a7ec68321cbc86d8",
-      "c2b551c756b6ae1a6ab71eb899bca9c24e1c4b17ac3df87aa41041bc78564a6c",
-      "807362b778feb4167b619f47660681c9b16bef30e93a31df99a13d3301c7d2d0",
-      "db2ebf4f175f60f64deaf2a39e33575e5b2799b7f541ecde7d3b5ebe60ac69e4",
       "4d6038393a5cef3ea206e196acf33cdc69a0200d2eb768584518c5c62f26f46d"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
@@ -324,7 +286,6 @@
       "adfaf69424894bac384c2571da35f87964f0cb4747707ba05fa7d2c4784c50dd"
     ],
     "packages/core/test/corpus/supplement-similar.tsv": [
-      "2b71923751dea87a3d8afba617af75e5c094d1b34232a59aff9c583574b103cf",
       "8545677db85d0fc9217f0b7f4601a36735da0baa9dedba8c754b1cac4ad6b1c6"
     ],
     "packages/core/test/corpus/supplement.tsv": [
@@ -498,6 +459,9 @@
     "packages/core/test/helpers/reflow-corpus.ts": [
       "f1ef9beece547b46a3262deeb88c103d5e375b3c7dfa2a97f21250777818edf3"
     ],
+    "packages/core/test/helpers/signed.ts": [
+      "45b2522a75beb686a7a953de34d92f295ad6de73ac333755c45e697475ae86f9"
+    ],
     "packages/core/test/helpers/structure.ts": [
       "3d7dec8dbe813e4871b10224f0c140228d3949d9a4737a16bc87a03e0660ac9e"
     ],
@@ -553,7 +517,6 @@
       "0fa511e1019b422329766fd0735bd4f37443bc32c5f77de7646921b21cc227d9"
     ],
     "packages/core/test/supplement-corpus.external.gate.test.ts": [
-      "cb72b6883040f47739980d8d6d941b3294c55b9cb11af332cb158053f8261d9f",
       "1b5c1df5f677befe3bcae112ca1e563262513ff860dba18755e9a17e3a1aea12"
     ],
     "packages/core/test/tools/content_ops.py": [
