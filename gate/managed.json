@@ -25,6 +25,11 @@
       "commit": "e2972dd53f7f12c5e4e82bc0ea6036da16dc6546",
       "date": "2026-12-18",
       "note": "pdf-editor#54 e2972dd（段落じゅうの下線を、段落の終わりの空白の後ろに足した語へ続ける）：decor-corpus.ts の coveredInk は、隣の要素と重なる所（約物を詰めた行で、字の送りの途中から次の要素が始まる）だけ、重なりのどこでも境目と読む（重ならない所は前と同じ）。基準表は decor の列（字と一緒に動いた飾りの数）が増えた8行だけ（mhlw-5fa64dc4dd5e 5→8、annotation-* と paragraph_and_link）。実装者の検査を手元で回して表どおり、監査の実在のPDFの記録は main と同じ（両方の機械、50181840145）。mhlw の段落 3・11・15 の終わりに足して描き、下線が語まで続くのを確かめた"
+    },
+    {
+      "commit": "7ad8153417b01725a625996f63253f5ac21829fe",
+      "date": "2026-12-18",
+      "note": "pdf-editor#59 7ad8153（紙面の提案に、今の字の取り消し線と直した後の字を描く）：tab-bridge.gate の提案の場面に、1つめの提案の印の中に直した後の字「red」が出る確かめを1行と、頭の説明1行を足しただけ。前の確かめは同じ。bridge/tab.mjs は変わらない"
     }
   ],
   "files": {
@@ -66,7 +71,8 @@
       "5fbec4d87918a02e154d1b722c935ad7823e7ad3e6b7d901171131e77a23a475",
       "55c932a317c2ddbb9895bd503a56b0bb3522bb5e410b3348ff1afa9fd886b187",
       "57ac38c8954bb94f8d5d603479f07cef57bdf27bba1cd56f02a5934b2a28917c",
-      "f4538201106764b043056ac9a214d09affecdf33853ed9c5c4023cc9059d8780"
+      "f4538201106764b043056ac9a214d09affecdf33853ed9c5c4023cc9059d8780",
+      "61d6b2b713dad5fdb4f33a0f8daddfb1f36d10395bcf038b2d3300c7a822e208"
     ],
     "apps/web/test/text-layer.gate.test.ts": [
       "8a265fd8350ac9e57ccc23933d9c168c4d5118b1345a943c2697a50d700988aa"
