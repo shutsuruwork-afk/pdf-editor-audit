@@ -5,6 +5,11 @@
       "commit": "c89a3a94e3b76ba4aa395007802a9e0cd823b63a",
       "date": "2026-12-18",
       "note": "main c89a3a9 に入った分（#51 の続き clip-caret ほか）を整理。pdf.js を読み直すあいだ入力欄と打った字を守る・クラッシュからの復旧の、画面の gate のテスト2本を管理に入れる（作業を失わないことの確かめ）。#38 の未マージの承認（studio.gate 2f81b8fc…）は手で戻す"
+    },
+    {
+      "commit": "c11c16f2d07e29d031c82c937f3b1d647bbacfd6",
+      "date": "2026-12-18",
+      "note": "pdf-editor#34 c11c16f：段落を組み直して外観を作り直した注釈の図形を、前と後で突き合わせない（reflow-corpus の補助。外観のフォームが替わった注釈だけ。字に付いているかは四角で見る）。基準表は comments・quadpoints の飾りが元の所に残る→字に付いて動くの2行だけ（良くなった行）。作り直した外観の描き方の違いは #55（監査の場面で見る）"
     }
   ],
   "files": {
@@ -271,10 +276,12 @@
       "f6ee8d696d286dc7e80e4f09fdc079b25d8a48cbeb7a3687ba5f4fc2e28345ce"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "39379620f7b53c790cf54038f93c700be4215d7c070f2d7c1ee3794244a93949"
+      "39379620f7b53c790cf54038f93c700be4215d7c070f2d7c1ee3794244a93949",
+      "21f44f86c264119515940c0f9283e9aecd9445a4dc1177f342643afa25bee310"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "4d6038393a5cef3ea206e196acf33cdc69a0200d2eb768584518c5c62f26f46d"
+      "4d6038393a5cef3ea206e196acf33cdc69a0200d2eb768584518c5c62f26f46d",
+      "0fdf4b6afa7d8555c62c377cd30b0ccc489dddebde68b284113886c4b926a23f"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "b316ca769740b7f2b7eb5e13849b9da2a9da24978d375b30567320dc30cf31e2"
@@ -457,7 +464,8 @@
       "7d80c012d111bb9ebf5085d5f1d0c6d075cfee158ff92f983f3b9e47ceb77109"
     ],
     "packages/core/test/helpers/reflow-corpus.ts": [
-      "f1ef9beece547b46a3262deeb88c103d5e375b3c7dfa2a97f21250777818edf3"
+      "f1ef9beece547b46a3262deeb88c103d5e375b3c7dfa2a97f21250777818edf3",
+      "b79d30b6cb1cbb305dac6d45d3668ddd24b3d64a0cb7bf3a95fcf3a8272a168f"
     ],
     "packages/core/test/helpers/signed.ts": [
       "45b2522a75beb686a7a953de34d92f295ad6de73ac333755c45e697475ae86f9"

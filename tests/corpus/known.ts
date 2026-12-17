@@ -114,29 +114,13 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   // pdf-editor#26：段落が伸びて後ろの行を送ると、送った行が下の行に重なる・送った行の語の位置が変わる・段の終わりの
   // 行が隣の段の頭へ移る（1-3。行の数が変わる場面は 2026-12-09 から判定する）。perf_text_type1 は #27（367de14）で直り、
   // perf_structure_annotations・perf_text_cff は #28（c3ff1d9）から断る（2026-12-12、main a1a7d5b で）。残りは段をまたぐ流れ
-  "perf_text_cid_truetype.pdf": "不一致:1-3 字",
+  // （perf_text_cid_truetype）で、#50（伸びた行がほかの物・ページの端にかかるなら断る）から断る（2026-12-18 に締めた）
   // pdf-editor#28・#30（2026-12-11 に監査の「広く」を強めて見つけた。どの編集のあとでも、直した字がページの外へ出ない）：
   // 1-3 ページの外：小さなページの1行に改行・語を足すと、足した行がページの外へ出る（d55e7be）。#28（c3ff1d9）で多くは
   // 断るようになった（2026-12-11 ユーザーの決定どおり。main a1a7d5b で 39 が断り 12 が満たす）。残っていた issue15910 は
   // 線のない欄の推定（#33、main 7a01089）で、足した行がページの外へ出なくなった（2026-12-14、両方の版で）
-  // 2-6 横にページの外：直した行が横に伸びて、ページの端を越える（#30。折り返すか断る）
-  "ShowText-ShadingPattern.pdf": "不一致:広く：2-6 横にページの外",
-  "bug1552113.pdf": "不一致:広く：2-6 横にページの外",
-  "extgstate.pdf": "不一致:広く：2-6 横にページの外",
-  "highlight_popup.pdf": "不一致:広く：2-6 横にページの外",
-  "issue1453.pdf": "不一致:広く：2-6 横にページの外",
-  "issue14881.pdf": "不一致:広く：2-6 横にページの外",
-  "issue17904.pdf": "不一致:広く：2-6 横にページの外",
-  "issue3694_reduced.pdf": "不一致:広く：2-6 横にページの外",
-  "issue5470.pdf": "不一致:広く：2-6 横にページの外",
-  "issue6108.pdf": "不一致:広く：2-6 横にページの外",
-  "issue7074_reduced.pdf": "不一致:広く：2-6 横にページの外",
-  "issue7446.pdf": "不一致:広く：2-6 横にページの外",
-  "issue7580.pdf": "不一致:広く：2-6 横にページの外",
-  "non-embedded-NuptialScript.pdf": "不一致:広く：2-6 横にページの外",
-  "nonisolated_blend_smask.pdf": "不一致:広く：2-6 横にページの外",
-  "opt_demo.pdf": "不一致:広く：2-6 横にページの外",
-  "perf_text_render_modes.pdf": "不一致:広く：2-6 横にページの外",
+  // 2-6 横にページの外：直した行が横に伸びて、ページの端を越える（#30。折り返すか断る）。#50 が main 43bc18d に入り、
+  // 2026-12-18 に main c89a3a9 の記録（両方の版）で締めた：18 のうち 10 は満たす、8 は断る（下の #28 の断るに並べた）
   // #28（c3ff1d9）から断る：足した行がページの外へ出る・下の行や囲みに重なる編集（2026-12-12、main a1a7d5b で記録を
   // 締めた。元の「1-3 ページの外」の 39 と、元は満たすと出ていた6つ：監査の「広く」は字のベースラインで見るため）
   "bug1046314.pdf": "断った:広く：直さない",
@@ -148,6 +132,7 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "bug1872721.pdf": "断った:広く：直さない",
   "bug766086.pdf": "断った:広く：直さない",
   "bug920426.pdf": "断った:広く：直さない",
+  "endchar.pdf": "断った:広く：直さない",
   "franz.pdf": "断った:広く：直さない",
   "glyph_accent.pdf": "断った:広く：直さない",
   "issue11403_reduced.pdf": "断った:広く：直さない",
@@ -156,23 +141,30 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "issue12418_reduced.pdf": "断った:広く：直さない",
   "issue13316_reduced.pdf": "断った:広く：直さない",
   "issue13343.pdf": "断った:広く：直さない",
+  "issue1453.pdf": "断った:広く：直さない",
   "issue15516_reduced.pdf": "断った:広く：直さない",
   "issue2840.pdf": "断った:広く：直さない",
   "issue2931.pdf": "断った:広く：直さない",
   "issue3205r.pdf": "断った:広く：直さない",
   "issue3207r.pdf": "断った:広く：直さない",
+  "issue3694_reduced.pdf": "断った:広く：直さない",
   "issue3928.pdf": "断った:広く：直さない",
+  "issue4398.pdf": "断った:広く：直さない",
   "issue4436r.pdf": "断った:広く：直さない",
   "issue5734.pdf": "断った:広く：直さない",
   "issue6019.pdf": "断った:広く：直さない",
   "issue6336.pdf": "断った:広く：直さない",
   "issue6342.pdf": "断った:広く：直さない",
   "issue6889.pdf": "断った:広く：直さない",
+  "issue7074_reduced.pdf": "断った:広く：直さない",
   "issue7101.pdf": "断った:広く：直さない",
+  "issue7446.pdf": "断った:広く：直さない",
+  "issue7580.pdf": "断った:広く：直さない",
   "issue7855.pdf": "断った:広く：直さない",
   "issue8088.pdf": "断った:広く：直さない",
   "issue8097_reduced.pdf": "断った:広く：直さない",
   "issue8229.pdf": "断った:広く：直さない",
+  "issue840.pdf": "断った:広く：直さない",
   "issue845r.pdf": "断った:広く：直さない",
   "issue8480.pdf": "断った:広く：直さない",
   "issue8697.pdf": "断った:広く：直さない",
@@ -180,7 +172,9 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "issue9291.pdf": "断った:広く：直さない",
   "issue9534_reduced.pdf": "断った:広く：直さない",
   "mmtype1.pdf": "断った:広く：直さない",
+  "non-embedded-NuptialScript.pdf": "断った:広く：直さない",
   "openoffice.pdf": "断った:広く：直さない",
+  "perf_text_render_modes.pdf": "断った:広く：直さない",
   "perf_text_transformed.pdf": "断った:広く：直さない",
   "pr4922.pdf": "断った:広く：直さない",
   "xref_command_missing.pdf": "断った:広く：直さない",
@@ -189,6 +183,7 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   "issue13447.pdf": "断った:直さない",
   "perf_structure_annotations.pdf": "断った:直さない",
   "perf_text_cff.pdf": "断った:直さない",
+  "perf_text_cid_truetype.pdf": "断った:直さない",
   // 行がない：監査役が見つけた段落の行が、実装者の行の中にちょうど1つずつない
   "bug1669099.pdf": "断った:行がない",
   "issue918.pdf": "断った:行がない",
@@ -264,26 +259,24 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   // 足した語か、押し出された後ろの字が、切り抜きの縁で欠けるか消えていた（MuPDF で描いて確かめた：bug1771477・issue4398・
   // issue12810 は字が縁で切れ、issue840 は 2 画素しか変わらず、issue12007_reduced・endchar は 1 画素も変わらない）。
   // 監査の 2-1 は字を読み手で読むので、描かれない字を見落としていた（見えることの確かめは監査に足す）。
-  // issue1453 は「2-6 横にページの外」から断るに変わる（main に入ったら記録を締める）
+  // issue1453 は「2-6 横にページの外」から断るに変わった（2026-12-18 に締めた）
   "bug1771477.pdf": "断った:広く：直さない",
   "issue12007_reduced.pdf": "断った:広く：直さない",
   "issue12810.pdf": "断った:広く：直さない",
   // 2026-12-17 に「広く」の打ち方（まとめて入れるのと1字ずつ打つのが同じ判定・同じ組み）を足すと、main f3c4454 では
   // endchar は1字ずつ打つと room で途中で断り、issue4398・issue840 は1字ずつ打つと組みが違う（issue840 は足した字が
   // 詰まって重なる。どちらも切り抜きの中で見えない所）→ pdf-editor#51。#47・#50 の候補では断る（そのときは通る）
-  "endchar.pdf": "不一致:広く：2-6 打ち方",
-  "issue4398.pdf": "不一致:広く：2-6 打ち方",
-  "issue840.pdf": "不一致:広く：2-6 打ち方",
   // pdf-editor#50（95e20a7「伸びた行も、ほかの字・罫線・図形・ページの端にかかるなら断る」）から断る（2026-12-16 に承認）。
   // main 5e9f0e7 で同じ編集をして MuPDF で描くと、足した語で伸びた行が、隣の欄の枠（knockout_groups_test）・行の外の
   // 図形（perf_patterns_tiling_colored・perf_shadings_axial_radial）にかかっていた。#50 が main に入ったら、ページの
-  // 端を越えていた「2-6 横にページの外」の 18 ファイル（10 は満たす、8 は断る）と perf_text_cid_truetype（断る）の記録を締める
+  // 端を越えていた「2-6 横にページの外」の 18 ファイル（10 は満たす、8 は断る）と perf_text_cid_truetype（断る）の記録を締めた
+  // （2026-12-18、main c89a3a9 の両方の版で）
   "knockout_groups_test.pdf": "断った:広く：直さない",
   "perf_patterns_tiling_colored.pdf": "断った:広く：直さない",
   "perf_shadings_axial_radial.pdf": "断った:広く：直さない",
   // pdf-editor#51：#35 の候補 6572488（#50 の 95e20a7 を含む）では、まとめて入れると room で断る所まで、1字ずつだと
-  // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）
-  "issue19389.pdf": "不一致:広く：2-6 打ち方",
+  // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）。#51 の直し（d8b4f7a）が
+  // main 43bc18d に入り、endchar・issue4398・issue840 は断る、issue19389 は満たす（2026-12-18 に締めた）
 };
 
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
@@ -292,29 +285,13 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   // pdf-editor#26：段落が伸びて後ろの行を送ると、送った行が下の行に重なる・送った行の語の位置が変わる・段の終わりの
   // 行が隣の段の頭へ移る（1-3。行の数が変わる場面は 2026-12-09 から判定する）。perf_text_type1 は #27（367de14）で直り、
   // perf_structure_annotations・perf_text_cff は #28（c3ff1d9）から断る（2026-12-12、main a1a7d5b で）。残りは段をまたぐ流れ
-  "perf_text_cid_truetype.pdf": "不一致:1-3 字",
+  // （perf_text_cid_truetype）で、#50（伸びた行がほかの物・ページの端にかかるなら断る）から断る（2026-12-18 に締めた）
   // pdf-editor#28・#30（2026-12-11 に監査の「広く」を強めて見つけた。どの編集のあとでも、直した字がページの外へ出ない）：
   // 1-3 ページの外：小さなページの1行に改行・語を足すと、足した行がページの外へ出る（d55e7be）。#28（c3ff1d9）で多くは
   // 断るようになった（2026-12-11 ユーザーの決定どおり。main a1a7d5b で 39 が断り 12 が満たす）。残っていた issue15910 は
   // 線のない欄の推定（#33、main 7a01089）で、足した行がページの外へ出なくなった（2026-12-14、両方の版で）
-  // 2-6 横にページの外：直した行が横に伸びて、ページの端を越える（#30。折り返すか断る）
-  "ShowText-ShadingPattern.pdf": "不一致:広く：2-6 横にページの外",
-  "bug1552113.pdf": "不一致:広く：2-6 横にページの外",
-  "extgstate.pdf": "不一致:広く：2-6 横にページの外",
-  "highlight_popup.pdf": "不一致:広く：2-6 横にページの外",
-  "issue1453.pdf": "不一致:広く：2-6 横にページの外",
-  "issue14881.pdf": "不一致:広く：2-6 横にページの外",
-  "issue17904.pdf": "不一致:広く：2-6 横にページの外",
-  "issue3694_reduced.pdf": "不一致:広く：2-6 横にページの外",
-  "issue5470.pdf": "不一致:広く：2-6 横にページの外",
-  "issue6108.pdf": "不一致:広く：2-6 横にページの外",
-  "issue7074_reduced.pdf": "不一致:広く：2-6 横にページの外",
-  "issue7446.pdf": "不一致:広く：2-6 横にページの外",
-  "issue7580.pdf": "不一致:広く：2-6 横にページの外",
-  "non-embedded-NuptialScript.pdf": "不一致:広く：2-6 横にページの外",
-  "nonisolated_blend_smask.pdf": "不一致:広く：2-6 横にページの外",
-  "opt_demo.pdf": "不一致:広く：2-6 横にページの外",
-  "perf_text_render_modes.pdf": "不一致:広く：2-6 横にページの外",
+  // 2-6 横にページの外：直した行が横に伸びて、ページの端を越える（#30。折り返すか断る）。#50 が main 43bc18d に入り、
+  // 2026-12-18 に main c89a3a9 の記録（両方の版）で締めた：18 のうち 10 は満たす、8 は断る（下の #28 の断るに並べた）
   // #28（c3ff1d9）から断る：足した行がページの外へ出る・下の行や囲みに重なる編集（2026-12-12、main a1a7d5b で記録を
   // 締めた。元の「1-3 ページの外」の 39 と、元は満たすと出ていた6つ：監査の「広く」は字のベースラインで見るため）
   "bug1046314.pdf": "断った:広く：直さない",
@@ -326,6 +303,7 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "bug1872721.pdf": "断った:広く：直さない",
   "bug766086.pdf": "断った:広く：直さない",
   "bug920426.pdf": "断った:広く：直さない",
+  "endchar.pdf": "断った:広く：直さない",
   "franz.pdf": "断った:広く：直さない",
   "glyph_accent.pdf": "断った:広く：直さない",
   "issue11403_reduced.pdf": "断った:広く：直さない",
@@ -334,23 +312,30 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "issue12418_reduced.pdf": "断った:広く：直さない",
   "issue13316_reduced.pdf": "断った:広く：直さない",
   "issue13343.pdf": "断った:広く：直さない",
+  "issue1453.pdf": "断った:広く：直さない",
   "issue15516_reduced.pdf": "断った:広く：直さない",
   "issue2840.pdf": "断った:広く：直さない",
   "issue2931.pdf": "断った:広く：直さない",
   "issue3205r.pdf": "断った:広く：直さない",
   "issue3207r.pdf": "断った:広く：直さない",
+  "issue3694_reduced.pdf": "断った:広く：直さない",
   "issue3928.pdf": "断った:広く：直さない",
+  "issue4398.pdf": "断った:広く：直さない",
   "issue4436r.pdf": "断った:広く：直さない",
   "issue5734.pdf": "断った:広く：直さない",
   "issue6019.pdf": "断った:広く：直さない",
   "issue6336.pdf": "断った:広く：直さない",
   "issue6342.pdf": "断った:広く：直さない",
   "issue6889.pdf": "断った:広く：直さない",
+  "issue7074_reduced.pdf": "断った:広く：直さない",
   "issue7101.pdf": "断った:広く：直さない",
+  "issue7446.pdf": "断った:広く：直さない",
+  "issue7580.pdf": "断った:広く：直さない",
   "issue7855.pdf": "断った:広く：直さない",
   "issue8088.pdf": "断った:広く：直さない",
   "issue8097_reduced.pdf": "断った:広く：直さない",
   "issue8229.pdf": "断った:広く：直さない",
+  "issue840.pdf": "断った:広く：直さない",
   "issue845r.pdf": "断った:広く：直さない",
   "issue8480.pdf": "断った:広く：直さない",
   "issue8697.pdf": "断った:広く：直さない",
@@ -358,7 +343,9 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "issue9291.pdf": "断った:広く：直さない",
   "issue9534_reduced.pdf": "断った:広く：直さない",
   "mmtype1.pdf": "断った:広く：直さない",
+  "non-embedded-NuptialScript.pdf": "断った:広く：直さない",
   "openoffice.pdf": "断った:広く：直さない",
+  "perf_text_render_modes.pdf": "断った:広く：直さない",
   "perf_text_transformed.pdf": "断った:広く：直さない",
   "pr4922.pdf": "断った:広く：直さない",
   "xref_command_missing.pdf": "断った:広く：直さない",
@@ -370,6 +357,7 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   "issue918.pdf": "断った:行がない",
   "perf_structure_annotations.pdf": "断った:直さない",
   "perf_text_cff.pdf": "断った:直さない",
+  "perf_text_cid_truetype.pdf": "断った:直さない",
   "perf_text_type3_bitmap.pdf": "断った:行がない",
   "perf_text_type3_vector.pdf": "断った:行がない",
   // 広く：直さない
@@ -441,26 +429,24 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   // 足した語か、押し出された後ろの字が、切り抜きの縁で欠けるか消えていた（MuPDF で描いて確かめた：bug1771477・issue4398・
   // issue12810 は字が縁で切れ、issue840 は 2 画素しか変わらず、issue12007_reduced・endchar は 1 画素も変わらない）。
   // 監査の 2-1 は字を読み手で読むので、描かれない字を見落としていた（見えることの確かめは監査に足す）。
-  // issue1453 は「2-6 横にページの外」から断るに変わる（main に入ったら記録を締める）
+  // issue1453 は「2-6 横にページの外」から断るに変わった（2026-12-18 に締めた）
   "bug1771477.pdf": "断った:広く：直さない",
   "issue12007_reduced.pdf": "断った:広く：直さない",
   "issue12810.pdf": "断った:広く：直さない",
   // 2026-12-17 に「広く」の打ち方（まとめて入れるのと1字ずつ打つのが同じ判定・同じ組み）を足すと、main f3c4454 では
   // endchar は1字ずつ打つと room で途中で断り、issue4398・issue840 は1字ずつ打つと組みが違う（issue840 は足した字が
   // 詰まって重なる。どちらも切り抜きの中で見えない所）→ pdf-editor#51。#47・#50 の候補では断る（そのときは通る）
-  "endchar.pdf": "不一致:広く：2-6 打ち方",
-  "issue4398.pdf": "不一致:広く：2-6 打ち方",
-  "issue840.pdf": "不一致:広く：2-6 打ち方",
   // pdf-editor#50（95e20a7「伸びた行も、ほかの字・罫線・図形・ページの端にかかるなら断る」）から断る（2026-12-16 に承認）。
   // main 5e9f0e7 で同じ編集をして MuPDF で描くと、足した語で伸びた行が、隣の欄の枠（knockout_groups_test）・行の外の
   // 図形（perf_patterns_tiling_colored・perf_shadings_axial_radial）にかかっていた。#50 が main に入ったら、ページの
-  // 端を越えていた「2-6 横にページの外」の 18 ファイル（10 は満たす、8 は断る）と perf_text_cid_truetype（断る）の記録を締める
+  // 端を越えていた「2-6 横にページの外」の 18 ファイル（10 は満たす、8 は断る）と perf_text_cid_truetype（断る）の記録を締めた
+  // （2026-12-18、main c89a3a9 の両方の版で）
   "knockout_groups_test.pdf": "断った:広く：直さない",
   "perf_patterns_tiling_colored.pdf": "断った:広く：直さない",
   "perf_shadings_axial_radial.pdf": "断った:広く：直さない",
   // pdf-editor#51：#35 の候補 6572488（#50 の 95e20a7 を含む）では、まとめて入れると room で断る所まで、1字ずつだと
-  // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）
-  "issue19389.pdf": "不一致:広く：2-6 打ち方",
+  // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）。#51 の直し（d8b4f7a）が
+  // main 43bc18d に入り、endchar・issue4398・issue840 は断る、issue19389 は満たす（2026-12-18 に締めた）
 };
 
 export const PARAGRAPH_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
