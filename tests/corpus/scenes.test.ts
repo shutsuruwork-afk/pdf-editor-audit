@@ -74,7 +74,12 @@ describe("実在のPDFの決まった場面（requirements.md 2-1・1-3・2-5）
       }
       if (refused) return; // 断るのは要件どおり（理由を出す）
       save(doc, after);
-      const height = Number(execFileSync("mutool", ["show", before, "pages/1/MediaBox"], { encoding: "utf8" }).trim().replace(/[[\]]/g, "").split(/\s+/)[3]);
+      // ページの高さ（MediaBox の上端 − 下端）。pdftotext の -y は上からの距離。2026-12-18 まで、"[ 0 0 612 792 ]" を角括弧を
+      // 外す前に trim していたため、分けた先頭が空になって幅（612）を高さとして読み、180pt ずれた所の字を比べていた
+      const box = execFileSync("mutool", ["show", before, "pages/1/MediaBox"], { encoding: "utf8" }).replace(/[[\]]/g, " ").trim().split(/\s+/).map(Number);
+      expect(box.length, "MediaBox").toBe(4);
+      const height = box[3]! - box[1]!;
+      expect(height, "ページの高さ").toBe(792);
       const a0 = annotations(before, 1).filter((a) => a.subtype === "Highlight");
       const a1 = annotations(after, 1).filter((a) => a.subtype === "Highlight");
       expect(a1.length, "蛍光ペンの数").toBe(a0.length);
