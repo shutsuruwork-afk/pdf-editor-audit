@@ -25,6 +25,10 @@ export const KNOWN: ReadonlyMap<string, string> = new Map([
   // GitHub の機械（EPYC 9V45、2台×5回）の最小が 7〜10ms（予算 50ms）になったので、両方とも gate に戻した
   // 実在のPDFの決まった場面（tests/corpus/scenes.test.ts）。2026-12-13、#33 の基準の差を確かめて見つけた前からの不具合
   ["場面:comments.pdf 行頭の Backspace で段落をつなぐと、蛍光ペンが同じ字を覆う", "pdf-editor#34"],
+  // 2026-12-18：#34 の直し（c11c16f）は外観を pdf.js の /AP のないときの形で作り直し、元の描き方（端の丸み・字からの余白・
+  // 線の高さ・波）と違う（2-8）。main c89a3a9 は注釈を動かさないので通るが、#34 の直しが入ると落ちるので、先に外す
+  ["場面:comments.pdf 段落をつないで動いた蛍光ペンは、元と同じ描き方（字からの余白）", "pdf-editor#55"],
+  ["場面:quadpoints.pdf 段落の頭に語を入れて動いた4種類の注釈は、元と同じ描き方（端・太さ・高さ・波）", "pdf-editor#55"],
   // #35（入力欄に重なる所まで打てる）は main c89a3a9（伸びた行が記入欄などの注釈に入るなら断る、#51 の直し）で直り、gate に戻した
   // 署名の判定（tests/crosscheck/signature.test.ts）。2026-12-16 に足した issue17069.pdf（pdf-editor#46）は、main f3c4454 で
   // 両方の機械で合うようになり、gate に戻した（同じ日）
