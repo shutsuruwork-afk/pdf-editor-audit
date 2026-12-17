@@ -10,6 +10,11 @@
       "commit": "c11c16f2d07e29d031c82c937f3b1d647bbacfd6",
       "date": "2026-12-18",
       "note": "pdf-editor#34 c11c16f：段落を組み直して外観を作り直した注釈の図形を、前と後で突き合わせない（reflow-corpus の補助。外観のフォームが替わった注釈だけ。字に付いているかは四角で見る）。基準表は comments・quadpoints の飾りが元の所に残る→字に付いて動くの2行だけ（良くなった行）。作り直した外観の描き方の違いは #55（監査の場面で見る）"
+    },
+    {
+      "commit": "dba64c9d681e236aa3b932aeb55a221fa9a8d0a0",
+      "date": "2026-12-18",
+      "note": "pdf-editor#56 dba64c9：MCP の標準入出力の枠組み（bridge/stdio.mjs）に道具の組を渡せるようにし（既定は作者の組のまま。onClient は名乗りを渡すだけ）、引数の確かめ matches を export（catalog.mjs、中身は同じ）。タブへの橋渡しが同じ枠組みを使うため。author-mcp の gate のテスト12件は変わらず通る"
     }
   ],
   "files": {
@@ -75,7 +80,8 @@
       "3b0d22c26f4a675ed4d2a1c27bee8bfc0ebab3a45dfbda836f3e0bde14169fff"
     ],
     "packages/core/scripts/bridge/catalog.mjs": [
-      "cfeb0ae70fc615559df597053e2144f7593988173b15cc17751f74eb2bc97d93"
+      "cfeb0ae70fc615559df597053e2144f7593988173b15cc17751f74eb2bc97d93",
+      "2655e74bb37dc15edd2566d341948adfbc9bb2e94f8895427fe67a08a3316f62"
     ],
     "packages/core/scripts/bridge/core.mjs": [
       "489251e7e9886653d889a8b3e2a0b8cbff63a290559ce07a446fba7638f86cdf"
@@ -90,7 +96,8 @@
       "ebfc2cdb6480f129647e55805f39b4b6556fbbbeaa1a4e933f37e4285a88eea9"
     ],
     "packages/core/scripts/bridge/stdio.mjs": [
-      "edcb9e561ccb5cd3b9835a4a61582b035d0f7acb135d4219d0ca4b279e6ca375"
+      "edcb9e561ccb5cd3b9835a4a61582b035d0f7acb135d4219d0ca4b279e6ca375",
+      "62ea7cc504f317e2c2dae467d5e0dd9ab5af7728b52ba18ebd08788ca26b6b8f"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
       "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
