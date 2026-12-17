@@ -20,6 +20,11 @@
       "commit": "42eea26dae511064977069415d0e47832ff22d9c",
       "date": "2026-12-18",
       "note": "pdf-editor#57 42eea26（AI の提案の行方を tab_status の document.requests で返す）：tab-bridge.gate の提案の場面に、載せた直後・すべて反映の後・1か所反映と捨てた後・取り下げた後の行方（pending・applied・dropped・withdrawn）の確かめを足しただけ（1行は toMatchObject に requests を足した。消す・弱める確かめなし）。bridge/tab.mjs は変わらない"
+    },
+    {
+      "commit": "e2972dd53f7f12c5e4e82bc0ea6036da16dc6546",
+      "date": "2026-12-18",
+      "note": "pdf-editor#54 e2972dd（段落じゅうの下線を、段落の終わりの空白の後ろに足した語へ続ける）：decor-corpus.ts の coveredInk は、隣の要素と重なる所（約物を詰めた行で、字の送りの途中から次の要素が始まる）だけ、重なりのどこでも境目と読む（重ならない所は前と同じ）。基準表は decor の列（字と一緒に動いた飾りの数）が増えた8行だけ（mhlw-5fa64dc4dd5e 5→8、annotation-* と paragraph_and_link）。実装者の検査を手元で回して表どおり、監査の実在のPDFの記録は main と同じ（両方の機械、50181840145）。mhlw の段落 3・11・15 の終わりに足して描き、下線が語まで続くのを確かめた"
     }
   ],
   "files": {
@@ -195,7 +200,8 @@
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "7407c3a2f854b4d819fead9e099ebf2966ac61382ef39a5b34f0d7ebabe05a44"
+      "7407c3a2f854b4d819fead9e099ebf2966ac61382ef39a5b34f0d7ebabe05a44",
+      "1d2ed92e7207867fdce3cb8a94fea8fb899b3e06c3d3efe7d26ce5a54dff3be2"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
@@ -300,7 +306,8 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "f6ee8d696d286dc7e80e4f09fdc079b25d8a48cbeb7a3687ba5f4fc2e28345ce"
+      "f6ee8d696d286dc7e80e4f09fdc079b25d8a48cbeb7a3687ba5f4fc2e28345ce",
+      "0a03ed201ab52bafedcb426a649071080dc10241603adc268cd1a0a493e63373"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
       "39379620f7b53c790cf54038f93c700be4215d7c070f2d7c1ee3794244a93949",
@@ -308,7 +315,8 @@
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
       "4d6038393a5cef3ea206e196acf33cdc69a0200d2eb768584518c5c62f26f46d",
-      "0fdf4b6afa7d8555c62c377cd30b0ccc489dddebde68b284113886c4b926a23f"
+      "0fdf4b6afa7d8555c62c377cd30b0ccc489dddebde68b284113886c4b926a23f",
+      "e07204c545d284920209fe82f8978d4d641ac7659fc08d2f5fc04d166bacd574"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "b316ca769740b7f2b7eb5e13849b9da2a9da24978d375b30567320dc30cf31e2"
@@ -464,7 +472,8 @@
       "65a6ad4657f0751b53d0a3ad2f1cdf550a15a8a180234edd90db5037ea479f69"
     ],
     "packages/core/test/helpers/decor-corpus.ts": [
-      "762f60bcdb24c99a9d2ae11bacb4043d0ebef52b33348fcaca0083a0f76863bc"
+      "762f60bcdb24c99a9d2ae11bacb4043d0ebef52b33348fcaca0083a0f76863bc",
+      "00752c42e360e32d6f6a77123349cbec4b2ad995e709ce3dcb7e2afef232e430"
     ],
     "packages/core/test/helpers/edit-corpus.ts": [
       "8892c1b464ecc792b5dadb1753ec3e2eec35fa23f9f836ee08232f0dc5c2f440"
