@@ -69,8 +69,11 @@ for (var i = 0; i < annots.length; i++) {
     if (tile) {
       // 模様の1つぶん（タイルの空間）を、塗る範囲に並べる
       var ax0 = tile.area[0], ay0 = tile.area[1], ax1 = tile.area[2], ay1 = tile.area[3];
-      for (var ty = Math.floor(ay0 / tile.ystep); ty * tile.ystep < ay1; ty++) {
-        for (var tx = Math.floor(ax0 / tile.xstep); tx * tile.xstep < ax1; tx++) {
+      // 範囲の端の丸め（MuPDF 1.27 は area の左下を -0.00006 などと出す）で、外の1つぶんを並べないよう、1/1000 だけ内へ寄せる
+      var ex = tile.xstep / 1000;
+      var ey = tile.ystep / 1000;
+      for (var ty = Math.floor((ay0 + ey) / tile.ystep); ty * tile.ystep < ay1 - ey; ty++) {
+        for (var tx = Math.floor((ax0 + ex) / tile.xstep); tx * tile.xstep < ax1 - ex; tx++) {
           paths = paths.concat(subpaths(path, tile.ctm, tx * tile.xstep, ty * tile.ystep, tile.area));
         }
       }

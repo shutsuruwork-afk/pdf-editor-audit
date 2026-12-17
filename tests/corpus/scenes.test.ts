@@ -104,7 +104,7 @@ function styles(m: Markup): Style[] {
     const ys = pts.map((p) => p[1]!);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const ops = [...new Set(items.map((x) => x.op))];
-    style.paint = ops.map((o) => `${o.op} ${o.color.map(r3).join(" ")} ${r3(o.alpha)}`).join(",");
+    style.paint = [...new Set(ops.map((o) => `${o.op} ${o.color.map(r3).join(" ")} ${r3(o.alpha)}`))].join(",");
     style.left = r3(q[0] - x0);
     style.right = r3(x1 - q[2]);
     if (ops.every((o) => o.op === "fill")) {
