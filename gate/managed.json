@@ -2,19 +2,9 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "43bc18d494641ee0bca8fd3e29454463243246d5",
+      "commit": "c89a3a94e3b76ba4aa395007802a9e0cd823b63a",
       "date": "2026-12-18",
-      "note": "main 43bc18d に入った分（#47・#50・#35・#51 の直しと基準表、保存の重なり・ダウンロードの扱い）を整理。保存の書き込みの順序とダウンロードだけでは保存済みにしない画面の gate のテスト2本を管理に入れる（作業を失わないことの確かめ）。#38 の未マージの承認（studio.gate 2f81b8fc…）は手で戻す"
-    },
-    {
-      "commit": "5bd1545e04a8498301b5afdb112be47827410643",
-      "date": "2026-12-18",
-      "note": "pdf-editor#51 5bd1545（issue11913：切り抜きの縁の確かめを描く字だけで見る）：reflow-0 の issue11913 の1行、段落の終わりに語を足す編集が、まとめて入れると断る（hidden）・1字ずつ打つと通る、だったのが両方とも通る。まとめて・1字ずつ・main の1字ずつが同じ画素で、足した行は下の見出しとの間に収まり欠ける字はないことを描いて確かめた"
-    },
-    {
-      "commit": "5bd1545e04a8498301b5afdb112be47827410643",
-      "date": "2026-12-18",
-      "note": "pdf-editor#51 5bd1545 の上の documents-reflow-0.tsv（mhlw-5fa64dc4dd5e の1行、sha256 7407c3a2…）：段落の終わりに語を足す編集が、行の終わりの空白を重なりに数えなくなって通る（room 6→5、送り 5→6）。同じ編集を描き、足した行は枠の中に収まり、枠が1行分伸び、まとめて・1字ずつが同じ画素であることを確かめた"
+      "note": "main c89a3a9 に入った分（#51 の続き clip-caret ほか）を整理。pdf.js を読み直すあいだ入力欄と打った字を守る・クラッシュからの復旧の、画面の gate のテスト2本を管理に入れる（作業を失わないことの確かめ）。#38 の未マージの承認（studio.gate 2f81b8fc…）は手で戻す"
     }
   ],
   "files": {
@@ -30,8 +20,14 @@
     "apps/web/test/math-copy.gate.test.ts": [
       "195d7114dce9fbeeed155951b53a8780ea520cb60ecc3ce12b6bbe3e060f5128"
     ],
+    "apps/web/test/reader-retry-keeps-input.gate.test.ts": [
+      "2f6b89112bca93aefddb1a7eaa8de3ae9ce2437fb0bbcd7cae054803cea6ba15"
+    ],
     "apps/web/test/reader.gate.test.ts": [
       "baaf4b08aeff4e511170b464ad81c7929eda3e73baeffd7aaa57653c2bd59dc3"
+    ],
+    "apps/web/test/recovery.gate.test.ts": [
+      "afd0ca066d5f29a3c77a111536c1e2bb31f076bccc782dabcd89bb4ca6b0d76f"
     ],
     "apps/web/test/save-overlap.gate.test.ts": [
       "096a9737adff780a0e2cdf6ead1c5ed16f19621554022a64c604b1e29270fa5c"
@@ -167,7 +163,6 @@
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "2f04dfc363cb3114e5ce50b8a51fc4dd28078e82a416f2fd4e24e576c23857ab",
       "7407c3a2f854b4d819fead9e099ebf2966ac61382ef39a5b34f0d7ebabe05a44"
     ],
     "packages/core/test/corpus/documents.json": [
@@ -273,7 +268,6 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "45bcc879a2e3d38ce077301928320370269197c679d863aaf3e6013246ca7f58",
       "f6ee8d696d286dc7e80e4f09fdc079b25d8a48cbeb7a3687ba5f4fc2e28345ce"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
