@@ -30,6 +30,11 @@
       "commit": "d8b4f7ab66e67aeb0b10849e36b524bfd4f578a7",
       "date": "2026-12-17",
       "note": "2026-12-17 pdf-editor#51 d8b4f7a（伸びた所を最初の場所・周りの行・足した行の注釈で見る。reflow-2 の4行：ZapfDingbats・issue2462 は良く、issue1905・opt_demo は重なるので断る）"
+    },
+    {
+      "commit": "669e18caf7d9b1544903d99b91d11037df13fb87",
+      "date": "2026-12-17",
+      "note": "pdf-editor#51 669e18c：対象の文書の段落の基準表を、承認した断り（伸びた行・記入欄・見えない字）と宛名の2行の読み方に合わせる。新しく断る35の編集は main で同じ編集を描き、どれも重なり・ページの外・枠を越える・見えない字になることを確かめた"
     }
   ],
   "files": {
@@ -176,7 +181,8 @@
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "f9802013ce068e78ab708bdf267bc7b07052529b761c95ad9d3fadb8e461900d"
+      "f9802013ce068e78ab708bdf267bc7b07052529b761c95ad9d3fadb8e461900d",
+      "2f04dfc363cb3114e5ce50b8a51fc4dd28078e82a416f2fd4e24e576c23857ab"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
