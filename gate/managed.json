@@ -10,6 +10,11 @@
       "commit": "5bd1545e04a8498301b5afdb112be47827410643",
       "date": "2026-12-18",
       "note": "pdf-editor#51 5bd1545（issue11913：切り抜きの縁の確かめを描く字だけで見る）：reflow-0 の issue11913 の1行、段落の終わりに語を足す編集が、まとめて入れると断る（hidden）・1字ずつ打つと通る、だったのが両方とも通る。まとめて・1字ずつ・main の1字ずつが同じ画素で、足した行は下の見出しとの間に収まり欠ける字はないことを描いて確かめた"
+    },
+    {
+      "commit": "5bd1545e04a8498301b5afdb112be47827410643",
+      "date": "2026-12-18",
+      "note": "pdf-editor#51 5bd1545 の上の documents-reflow-0.tsv（mhlw-5fa64dc4dd5e の1行、sha256 7407c3a2…）：段落の終わりに語を足す編集が、行の終わりの空白を重なりに数えなくなって通る（room 6→5、送り 5→6）。同じ編集を描き、足した行は枠の中に収まり、枠が1行分伸び、まとめて・1字ずつが同じ画素であることを確かめた"
     }
   ],
   "files": {
@@ -162,7 +167,8 @@
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "2f04dfc363cb3114e5ce50b8a51fc4dd28078e82a416f2fd4e24e576c23857ab"
+      "2f04dfc363cb3114e5ce50b8a51fc4dd28078e82a416f2fd4e24e576c23857ab",
+      "7407c3a2f854b4d819fead9e099ebf2966ac61382ef39a5b34f0d7ebabe05a44"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
