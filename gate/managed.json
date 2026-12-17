@@ -2,19 +2,9 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "c89a3a94e3b76ba4aa395007802a9e0cd823b63a",
+      "commit": "78b4d9aac0d696cc83b284bfe5dac259e369cda1",
       "date": "2026-12-18",
-      "note": "main c89a3a9 に入った分（#51 の続き clip-caret ほか）を整理。pdf.js を読み直すあいだ入力欄と打った字を守る・クラッシュからの復旧の、画面の gate のテスト2本を管理に入れる（作業を失わないことの確かめ）。#38 の未マージの承認（studio.gate 2f81b8fc…）は手で戻す"
-    },
-    {
-      "commit": "c11c16f2d07e29d031c82c937f3b1d647bbacfd6",
-      "date": "2026-12-18",
-      "note": "pdf-editor#34 c11c16f：段落を組み直して外観を作り直した注釈の図形を、前と後で突き合わせない（reflow-corpus の補助。外観のフォームが替わった注釈だけ。字に付いているかは四角で見る）。基準表は comments・quadpoints の飾りが元の所に残る→字に付いて動くの2行だけ（良くなった行）。作り直した外観の描き方の違いは #55（監査の場面で見る）"
-    },
-    {
-      "commit": "dba64c9d681e236aa3b932aeb55a221fa9a8d0a0",
-      "date": "2026-12-18",
-      "note": "pdf-editor#56 dba64c9：MCP の標準入出力の枠組み（bridge/stdio.mjs）に道具の組を渡せるようにし（既定は作者の組のまま。onClient は名乗りを渡すだけ）、引数の確かめ matches を export（catalog.mjs、中身は同じ）。タブへの橋渡しが同じ枠組みを使うため。author-mcp の gate のテスト12件は変わらず通る"
+      "note": "main 78b4d9a に入った分（紙面の字の層・タブへの橋渡し #56）を整理。gate のテスト2本を管理に入れる：text-layer.gate（字の層は見えず、ページの画素を変えない・語の枠が画の字と同じ所）、tab-bridge.gate（人がつなぐまで AI は頼めない・許したファイルだけ・保存は任されたときだけ・橋渡しの配ったページでなければ窓は出ない）。未マージの承認（#34 の c11c16f の3ファイル、#38 の studio.gate 2f81b8fc…）は手で戻す"
     }
   ],
   "files": {
@@ -49,8 +39,14 @@
       "d2764bffd768f02b3d9ec34a502e8fbe42c4f32fcb684c5e676993480cf6b160"
     ],
     "apps/web/test/studio.gate.test.ts": [
-      "2f81b8fcf8e1d37127268bd31b79dccc297eb383c0bca13ecab414e9aa4662dd",
-      "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4"
+      "5e4a6d5d4b028e0ec4cf8663046d191a6dae2b58e44ee6f94926363482fe91e4",
+      "2f81b8fcf8e1d37127268bd31b79dccc297eb383c0bca13ecab414e9aa4662dd"
+    ],
+    "apps/web/test/tab-bridge.gate.test.ts": [
+      "5fbec4d87918a02e154d1b722c935ad7823e7ad3e6b7d901171131e77a23a475"
+    ],
+    "apps/web/test/text-layer.gate.test.ts": [
+      "8a265fd8350ac9e57ccc23933d9c168c4d5118b1345a943c2697a50d700988aa"
     ],
     "apps/web/test/type3.gate.test.ts": [
       "a95fa0750e9c5e911fa8631b2f4dda2986b301992529a9dc93deb72b495f5f68"
@@ -80,7 +76,6 @@
       "3b0d22c26f4a675ed4d2a1c27bee8bfc0ebab3a45dfbda836f3e0bde14169fff"
     ],
     "packages/core/scripts/bridge/catalog.mjs": [
-      "cfeb0ae70fc615559df597053e2144f7593988173b15cc17751f74eb2bc97d93",
       "2655e74bb37dc15edd2566d341948adfbc9bb2e94f8895427fe67a08a3316f62"
     ],
     "packages/core/scripts/bridge/core.mjs": [
@@ -96,8 +91,10 @@
       "ebfc2cdb6480f129647e55805f39b4b6556fbbbeaa1a4e933f37e4285a88eea9"
     ],
     "packages/core/scripts/bridge/stdio.mjs": [
-      "edcb9e561ccb5cd3b9835a4a61582b035d0f7acb135d4219d0ca4b279e6ca375",
       "62ea7cc504f317e2c2dae467d5e0dd9ab5af7728b52ba18ebd08788ca26b6b8f"
+    ],
+    "packages/core/scripts/bridge/tab.mjs": [
+      "a0ddb339672466d8a890b690606015307909a2221f9a01818fc749d5fbd410e8"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
       "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
@@ -113,6 +110,9 @@
     ],
     "packages/core/scripts/pdfjs-node.mjs": [
       "d58be00c0d233dd16e792ebeae3873f4aefce86e70c91db514bb71b3c8ec00bb"
+    ],
+    "packages/core/scripts/tab-mcp.mjs": [
+      "f9253ce1f4228c3ccbd6fafb4e3ca38b406b5d49d37a9b8834945b5f27925437"
     ],
     "packages/core/test/add.external.gate.test.ts": [
       "bb5dd9c4b0e9046b3d29592be40ec7f1861c490a2b48f597c87ae339e378c432"

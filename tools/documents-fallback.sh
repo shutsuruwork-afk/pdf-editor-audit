@@ -16,6 +16,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 got=0; mirrored=0; missing=0
+later=()
 while IFS=$'\t' read -r file url want; do
   path="$dir/$file"
   if [ -f "$path" ] && [ "$(sha "$path")" = "$want" ]; then got=$((got + 1)); continue; fi
@@ -44,8 +45,28 @@ while IFS=$'\t' read -r file url want; do
   if [ -n "$found" ]; then
     mirrored=$((mirrored + 1)); echo "写しから置いた：$file（$url の $found の写し。sha256 $want）"
   else
-    missing=$((missing + 1)); echo "取れない：$file（$url。元の所にも、sha256 の合う写しにもない）"
+    later+=("$file"$'\t'"$url"$'\t'"$want"); echo "まだ取れない：$file（$url。元の所にも、sha256 の合う写しにもない）"
   fi
 done < <(node -e 'for (const d of require(process.argv[1]).documents) console.log([d.file, d.url, d.sha256].join("\t"))' "$manifest")
+# 元の所が少しのあいだだけ 404 などを返すことがある（2026-12-18 05時 JST、デジタル庁の7つが GitHub の機械から 404 で、
+# 数分後には全部取れた）。取れなかったものは、間を置いて元の所から3回まで取り直す（1・2・3 分おき）
+for round in 1 2 3; do
+  [ ${#later[@]} -eq 0 ] && break
+  sleep $((60 * round))
+  left=()
+  for entry in "${later[@]}"; do
+    IFS=$'\t' read -r file url want <<<"$entry"
+    if curl -sSfL --retry 2 --max-time 120 -A "pdf-editor test corpus" -o "$tmp/f" "$url" 2>/dev/null && [ "$(sha "$tmp/f")" = "$want" ]; then
+      mv "$tmp/f" "$dir/$file"; got=$((got + 1)); echo "間を置いて元の所から取れた：$file（$round 回目）"
+    else
+      left+=("$entry")
+    fi
+  done
+  later=("${left[@]}")
+done
+for entry in "${later[@]}"; do
+  IFS=$'\t' read -r file url want <<<"$entry"
+  missing=$((missing + 1)); echo "取れない：$file（$url。元の所にも、sha256 の合う写しにもない。間を置いて3回取り直した）"
+done
 echo "対象の文書：元の所・置いてあったもの $got、写し $mirrored、取れない $missing"
 exit 0
