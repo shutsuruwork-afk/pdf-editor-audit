@@ -65,6 +65,11 @@
       "commit": "04717aba1cbaa888cd24ece657b67f6c60ed973a",
       "date": "2026-12-18",
       "note": "pdf-editor#68 d74217c：tab_edit の1か所を部品の名前（part）と version で指せるようにし、形の確かめを足しただけ。許し（link.edit）・鍵・ファイルの扱いは同じで、前に断っていた形は今も断る"
+    },
+    {
+      "commit": "0c30426be327b850e3da0e6a0f3f9be464dcde75",
+      "date": "2026-12-19",
+      "note": "pdf-editor#69 0c30426（B34 ページをまたぐ流れ 段階3〜12：tab-bridge.gate の断る場面・reflow-corpus の続きのページの画素・基準表。documents-reflow-0 は監査役の環境で同じ表になることを確かめた）"
     }
   ],
   "files": {
@@ -111,7 +116,8 @@
       "0f04bb45a176b07b5063175c12c4549bfd7f3d6a6f3de22139174081fae1a6b8",
       "f4bb065fbc3aad5d731d797edf11af8a43440746ce79435b40309b3c862fce92",
       "a38b2b1fb935579d17a5041525c0e5773b1e7c8a1227f4a868a1153a056fca44",
-      "1d3db7f4b2094dd06584730573efa0f3009204f3eddddff7c79b9b2e94d88f5a"
+      "1d3db7f4b2094dd06584730573efa0f3009204f3eddddff7c79b9b2e94d88f5a",
+      "635b91290401bc71ace5f5d90dc2532c32207567f551019ee880d3b124036dbb"
     ],
     "apps/web/test/text-layer.gate.test.ts": [
       "8a265fd8350ac9e57ccc23933d9c168c4d5118b1345a943c2697a50d700988aa"
@@ -251,7 +257,8 @@
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
       "7407c3a2f854b4d819fead9e099ebf2966ac61382ef39a5b34f0d7ebabe05a44",
-      "1d2ed92e7207867fdce3cb8a94fea8fb899b3e06c3d3efe7d26ce5a54dff3be2"
+      "1d2ed92e7207867fdce3cb8a94fea8fb899b3e06c3d3efe7d26ce5a54dff3be2",
+      "7808adb23e24bf329ca2b32fa0e434d2662e52019b5e63d3ff8eccdbbb2d8d70"
     ],
     "packages/core/test/corpus/documents.json": [
       "e8e5e93a38fdab74ec1cd514529280cf6608ca61bca467c3f7c9ab6ba04b2f70"
@@ -263,7 +270,8 @@
       "60c5d168a2f0b28c301ffb7972c9e511e9873cae04ab5dadec8a263d60d99698"
     ],
     "packages/core/test/corpus/ledger-0.tsv": [
-      "2e4119c6b178fae452253ac42a953c09afca9d66330655c91ec1d6119154f283"
+      "2e4119c6b178fae452253ac42a953c09afca9d66330655c91ec1d6119154f283",
+      "130187a95da825018888af26a485ff560d9b6d3d91f0064c82df9ba5a206761a"
     ],
     "packages/core/test/corpus/opentype-documents.tsv": [
       "d2d26aca4392923deb5223934e16795c8fa62f19383ffb1546747489525ab120"
@@ -357,16 +365,19 @@
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
       "f6ee8d696d286dc7e80e4f09fdc079b25d8a48cbeb7a3687ba5f4fc2e28345ce",
-      "0a03ed201ab52bafedcb426a649071080dc10241603adc268cd1a0a493e63373"
+      "0a03ed201ab52bafedcb426a649071080dc10241603adc268cd1a0a493e63373",
+      "7f17a838179cd12ef289b21f35fe0ee6c8adc3189a977fe77c5c5eb54c0992a7"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
       "39379620f7b53c790cf54038f93c700be4215d7c070f2d7c1ee3794244a93949",
-      "21f44f86c264119515940c0f9283e9aecd9445a4dc1177f342643afa25bee310"
+      "21f44f86c264119515940c0f9283e9aecd9445a4dc1177f342643afa25bee310",
+      "9fe8d6499968c5f2991f14ce89a9ce5a195c123be265ab61249146b9b8bee549"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
       "4d6038393a5cef3ea206e196acf33cdc69a0200d2eb768584518c5c62f26f46d",
       "0fdf4b6afa7d8555c62c377cd30b0ccc489dddebde68b284113886c4b926a23f",
-      "e07204c545d284920209fe82f8978d4d641ac7659fc08d2f5fc04d166bacd574"
+      "e07204c545d284920209fe82f8978d4d641ac7659fc08d2f5fc04d166bacd574",
+      "3bbbd5157dc164d2f72073bc948aba18002f06f5129072f96d7250a52989365d"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "b316ca769740b7f2b7eb5e13849b9da2a9da24978d375b30567320dc30cf31e2"
@@ -551,7 +562,8 @@
     ],
     "packages/core/test/helpers/reflow-corpus.ts": [
       "f1ef9beece547b46a3262deeb88c103d5e375b3c7dfa2a97f21250777818edf3",
-      "b79d30b6cb1cbb305dac6d45d3668ddd24b3d64a0cb7bf3a95fcf3a8272a168f"
+      "b79d30b6cb1cbb305dac6d45d3668ddd24b3d64a0cb7bf3a95fcf3a8272a168f",
+      "4683238b345cd4332694f067d220d040faeb787b26a845a7d4260d8d9fee487d"
     ],
     "packages/core/test/helpers/signed.ts": [
       "45b2522a75beb686a7a953de34d92f295ad6de73ac333755c45e697475ae86f9"
