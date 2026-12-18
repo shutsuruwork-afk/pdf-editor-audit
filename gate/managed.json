@@ -55,6 +55,11 @@
       "commit": "998d6ba8e7576411de1a8184e0dd2bd1962a580b",
       "date": "2026-12-18",
       "note": "pdf-editor#65 d6a5f0b：橋渡しに読むだけの道具 tab_shot を足し（タブの答えは PNG の base64 だけ渡す）、MCP で image と文字に分けるだけ。許し・鍵・ファイルの扱いは同じ"
+    },
+    {
+      "commit": "c9ee6fcffe9286094e00056bebc6b1bf6c549137",
+      "date": "2026-12-18",
+      "note": "pdf-editor#66 f0bc294：橋渡しに読むだけの道具 tab_parts（段落の名前・場所・文の頭）を足しただけ。許し・鍵・ファイルの扱いは同じ"
     }
   ],
   "files": {
@@ -157,7 +162,8 @@
       "f3022e53c1bf72f5d51ed854a91d59172afd4cccefeb48f46e65a02f6cfa87fb",
       "651075f60a8366dd2c3a26dabbda613652214a213c6c3ae499b16ddee8dd0ea5",
       "c67d791ea8171a315daaf03cd64e8d0592c900552d8e74dd10b6982bc12449b9",
-      "d5ffeb88982ef301b95117e9327db96791f88661de42c8b9ee2178556c0fc78b"
+      "d5ffeb88982ef301b95117e9327db96791f88661de42c8b9ee2178556c0fc78b",
+      "f2d6e24802b92018ec4002bc999960674090492b260b16bd17b55954a408aefe"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
       "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
