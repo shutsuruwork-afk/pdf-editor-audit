@@ -329,7 +329,7 @@ export function difference(a: Raster, b: Raster, except: readonly PixelBox[] = [
  * いた、動かない字。paragraph.ts の sentGlyphs が MuPDF の字で元のままを確かめたもの）：物に入れず、その所と、そこに
  * 隠れていた物の送られた先（n 画素下）は比べない（重なった物どうしの画素は分けられない）。
  */
-export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: PixelBox, from: number, n: number, skip: readonly PixelBox[] = []): Difference {
+export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: PixelBox, from: number, n: number, skip: readonly PixelBox[] = [], cut = Infinity, goneBoxes?: PixelBox[]): Difference {
   if (a.width !== b.width || a.height !== b.height) return { pixels: Math.max(a.width * a.height, b.width * b.height), box: [0, 0, Math.max(a.width, b.width), Math.max(a.height, b.height)] };
   const { width: w, height: h } = a;
   const color = (r: Raster, i: number) => (r.data[i * 3]! << 16) | (r.data[i * 3 + 1]! << 8) | r.data[i * 3 + 2]!;
@@ -378,11 +378,23 @@ export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: Pix
   // 行送りが n 画素ちょうどの段では、同じ語が n 画素おきに並ぶ（両端揃えの行の終わり）ので、元の所が a のままの物は、
   // 動かない物とみなす。ただし、送る向きの手前から動いて来た物がその画素に重なるなら、それも動いた物（同じ形が続く段）
   const moved = boxes.map(() => false);
+  // ページをまたぐ流れ（flow.ts）：動いた先の上の端が cut より下の物は、足したページへ行く。元の所が b で a のままでなければ、
+  // このページからは消えた物（足したページに来たかは、flow.ts の sheetDifference で見る）
+  const gone = boxes.map(() => false);
   const landed = new Uint8Array(w * h);
   const order = boxes.map((_, id) => id);
   if (n < 0) order.reverse();
   for (const id of order) {
     const [x0, y0, x1, y1] = boxes[id]!;
+    if (n !== 0 && y0 >= from && y0 + n >= cut) {
+      let cleared = false;
+      for (let y = y0; y < y1 && !cleared; y++) for (let x = x0; x < x1; x++) if (label[y * w + x] === id && color(b, y * w + x) !== color(a, y * w + x)) (cleared = true);
+      if (cleared) {
+        gone[id] = true;
+        goneBoxes?.push([x0, y0, x1, y1]);
+        continue;
+      }
+    }
     if (n === 0 || y0 < from || y0 + n < 0 || y1 + n > h) continue;
     if (x0 < bBand[2] && x1 > bBand[0] && y0 + n < bBand[3] && y1 + n > bBand[1]) continue;
     let fits = true;
@@ -404,7 +416,7 @@ export function sentDifference(a: Raster, b: Raster, aBand: PixelBox, bBand: Pix
 
   // 期待する描画
   const want = new Int32Array(w * h);
-  for (let i = 0; i < w * h; i++) want[i] = inside(aBand, i % w, Math.floor(i / w)) || (label[i] !== -1 && moved[label[i]!]) ? ground : color(a, i);
+  for (let i = 0; i < w * h; i++) want[i] = inside(aBand, i % w, Math.floor(i / w)) || (label[i] !== -1 && (moved[label[i]!] || gone[label[i]!])) ? ground : color(a, i);
   const overlap = new Uint8Array(w * h);
   boxes.forEach(([x0, y0, x1, y1], id) => {
     if (!moved[id]) return;
