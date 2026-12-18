@@ -277,6 +277,9 @@ const PARAGRAPH_UBUNTU_2404: Readonly<Record<string, string>> = {
   // pdf-editor#51：#35 の候補 6572488（#50 の 95e20a7 を含む）では、まとめて入れると room で断る所まで、1字ずつだと
   // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）。#51 の直し（d8b4f7a）が
   // main 43bc18d に入り、endchar・issue4398・issue840 は断る、issue19389 は満たす（2026-12-18 に締めた）
+  // pdf-editor#71：#69 の候補 0c30426（ページをまたぐ流れ）では、まとめて入れるとページを足して通る語を、1字ずつ打つと
+  // 伸びた行が右の端を越えて room で途中で断る（2-6 打ち方。main ac7be0c はまとめても断るので満たす）
+  "issue7406.pdf": "不一致:広く：2-6 打ち方",
 };
 
 // ubuntu-latest（audit.yml で回す。gate の機械ではない）。2026-12-09：pdf-editor f3b3145 の GitHub の出力から作った。
@@ -447,6 +450,9 @@ const PARAGRAPH_UBUNTU_LATEST: Readonly<Record<string, string>> = {
   // pdf-editor#51：#35 の候補 6572488（#50 の 95e20a7 を含む）では、まとめて入れると room で断る所まで、1字ずつだと
   // 打てる（main f3c4454 は両方通って同じ組み。2026-12-17、「広く」の打ち方を足して見つけた）。#51 の直し（d8b4f7a）が
   // main 43bc18d に入り、endchar・issue4398・issue840 は断る、issue19389 は満たす（2026-12-18 に締めた）
+  // pdf-editor#71：#69 の候補 0c30426（ページをまたぐ流れ）では、まとめて入れるとページを足して通る語を、1字ずつ打つと
+  // 伸びた行が右の端を越えて room で途中で断る（2-6 打ち方。main ac7be0c はまとめても断るので満たす）
+  "issue7406.pdf": "不一致:広く：2-6 打ち方",
 };
 
 export const PARAGRAPH_KNOWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
