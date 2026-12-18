@@ -35,6 +35,16 @@
       "commit": "4254820c3e7483663cf389e0d5ee7552af6cc944",
       "date": "2026-12-18",
       "note": "pdf-editor#60 4254820（直接編集でも注意の要る直しから後は提案に回す）：tab-bridge.gate に場面を1つ（注意のない直しは直り、注意の要る直しは提案に回る・元に戻す1回で戻る・提案に回した直しはやり直しに残らない）と頭の説明を足しただけ。前の場面・確かめは同じ。bridge/tab.mjs は変わらない"
+    },
+    {
+      "commit": "d196abcfd27f2a1cce242a2548983fd110971415",
+      "date": "2026-12-18",
+      "note": "pdf-editor#62 d196abc（tab_edit の答えに組み直しの様子 effects を付ける）：tab-bridge.gate の直接編集の場面に、足した行の数が返り、字を入れ替えただけの直しには付かないこと・tab_undo で戻ることの確かめを5行足しただけ。前の確かめは同じ"
+    },
+    {
+      "commit": "5d5e4ccce4d78a9c110bed44ec835ae74d79b1fb",
+      "date": "2026-12-18",
+      "note": "pdf-editor#63 5d5e4cc（記入欄を AI が埋める tab_fields・tab_fill）：tab-bridge.gate に記入欄の場面を1つと説明1行を足しただけ（欄の一覧、書体で書けない字・矛盾する引数は断る、提案は文書を変えない、反映は元に戻す1回で戻る）。bridge/tab.mjs は tab_fields（読むだけ）と tab_fill（許しは tab_edit と同じ link.edit、なければ direct で断る）を足し、待つ時間と説明を足しただけ。つなぐ・鍵・ファイル・保存・tab_edit の扱いは同じ"
     }
   ],
   "files": {
@@ -78,7 +88,9 @@
       "57ac38c8954bb94f8d5d603479f07cef57bdf27bba1cd56f02a5934b2a28917c",
       "f4538201106764b043056ac9a214d09affecdf33853ed9c5c4023cc9059d8780",
       "61d6b2b713dad5fdb4f33a0f8daddfb1f36d10395bcf038b2d3300c7a822e208",
-      "0f04bb45a176b07b5063175c12c4549bfd7f3d6a6f3de22139174081fae1a6b8"
+      "0f04bb45a176b07b5063175c12c4549bfd7f3d6a6f3de22139174081fae1a6b8",
+      "f4bb065fbc3aad5d731d797edf11af8a43440746ce79435b40309b3c862fce92",
+      "a38b2b1fb935579d17a5041525c0e5773b1e7c8a1227f4a868a1153a056fca44"
     ],
     "apps/web/test/text-layer.gate.test.ts": [
       "8a265fd8350ac9e57ccc23933d9c168c4d5118b1345a943c2697a50d700988aa"
@@ -131,7 +143,8 @@
     "packages/core/scripts/bridge/tab.mjs": [
       "a0ddb339672466d8a890b690606015307909a2221f9a01818fc749d5fbd410e8",
       "f3022e53c1bf72f5d51ed854a91d59172afd4cccefeb48f46e65a02f6cfa87fb",
-      "651075f60a8366dd2c3a26dabbda613652214a213c6c3ae499b16ddee8dd0ea5"
+      "651075f60a8366dd2c3a26dabbda613652214a213c6c3ae499b16ddee8dd0ea5",
+      "c67d791ea8171a315daaf03cd64e8d0592c900552d8e74dd10b6982bc12449b9"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
       "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
