@@ -296,15 +296,25 @@ export function fontObjects(alloc: () => number, set: (n: number, parts: Part[])
   return { F1, F2, F3 };
 }
 
-/** 文字だけのページ（composeDocument が組む）：大きさと、内容のストリームの演算子 */
+/** composeDocument が組むページ：大きさと、内容のストリームの演算子 */
 export interface PageSpec {
   readonly width: number;
   readonly height: number;
   readonly ops: string[];
 }
 
+/** composeDocument に、ほかのオブジェクト（注釈・記入欄など）を足す。fonts は F1〜F3 の番号、pages はページの番号 */
+export interface Extra {
+  (ctx: { alloc: () => number; set: (n: number, parts: Part[]) => void; fonts: { F1: number; F2: number; F3: number }; pages: readonly number[] }): {
+    /** カタログに足す項目（例：/AcroForm << … >>） */
+    readonly catalog?: string;
+    /** ページごとに、ページの辞書に足す項目（例：/Annots [ … ]） */
+    readonly page?: readonly string[];
+  };
+}
+
 /** ページを並べ、監査役のフォント（F1・F2・F3）を資源に持つ文書を書く。内容のストリームは Flate（§7.4.4） */
-export function composeDocument(pages: readonly PageSpec[], lines: LineSpec[]): Doc {
+export function composeDocument(pages: readonly PageSpec[], lines: LineSpec[], extra?: Extra): Doc {
   const objs: Part[][] = [];
   const alloc = () => objs.push([]);
   const set = (n: number, parts: Part[]) => (objs[n - 1] = parts);
@@ -312,12 +322,15 @@ export function composeDocument(pages: readonly PageSpec[], lines: LineSpec[]): 
   const PAGES = alloc();
   const pageNums = pages.map(() => alloc());
   const contentNums = pages.map(() => alloc());
-  const { F1, F2, F3 } = fontObjects(alloc, set);
-  set(CATALOG, [`<< /Type /Catalog /Pages ${PAGES} 0 R >>`]);
+  const fonts = fontObjects(alloc, set);
+  const { F1, F2, F3 } = fonts;
+  const more = extra?.({ alloc, set, fonts, pages: pageNums }) ?? {};
+  set(CATALOG, [`<< /Type /Catalog /Pages ${PAGES} 0 R${more.catalog ? ` ${more.catalog}` : ""} >>`]);
   set(PAGES, [`<< /Type /Pages /Kids [${pageNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${pages.length} >>`]);
   const res = `/Resources << /Font << /F1 ${F1} 0 R /F2 ${F2} 0 R /F3 ${F3} 0 R >> >>`;
   pages.forEach((p, i) => {
-    set(pageNums[i]!, [`<< /Type /Page /Parent ${PAGES} 0 R /MediaBox [0 0 ${p.width} ${p.height}] ${res} /Contents ${contentNums[i]} 0 R >>`]);
+    const entries = more.page?.[i];
+    set(pageNums[i]!, [`<< /Type /Page /Parent ${PAGES} 0 R /MediaBox [0 0 ${p.width} ${p.height}] ${res} /Contents ${contentNums[i]} 0 R${entries ? ` ${entries}` : ""} >>`]);
     set(contentNums[i]!, streamObject("/Filter /FlateDecode", flate(b(p.ops.join("\n") + "\n"))));
   });
   return {

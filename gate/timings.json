@@ -136,6 +136,7 @@
   "tests/gate/no-test-sniffing.test.ts": 0,
   "tests/requirements/add.test.ts": 3.7,
   "tests/requirements/edit.test.ts": 34.2,
+  "tests/requirements/form.test.ts": 5,
   "tests/requirements/hidden.test.ts": 1,
   "tests/requirements/local.test.ts": 20.6,
   "tests/requirements/rewrite.test.ts": 10.1,
