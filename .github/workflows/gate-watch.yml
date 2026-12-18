@@ -47,7 +47,7 @@ jobs:
         run: |
           set -uo pipefail
           end=$(( $(date +%s) + 340 * 60 ))
-          last=0
+          last=0; prev=""
           # どこまで知らせたか：受付の PR の、見張りの最後のコメントの時刻（なければ今）
           since=$(gh api "repos/$REPO/issues/$INBOX/comments?per_page=100" \
                     --jq '[.[] | select(.user.login == "github-actions[bot]") | .created_at] | max // empty' 2>/dev/null) || since=""
@@ -58,19 +58,24 @@ jobs:
             # ---- 1. gate を起こす ----
             # branches は 100 本ずつしか返らないので、promote/ で始まる参照だけを取る（2026-12-16、ブランチが 100 本を超えて
             # promote/** を見落とした）
-            n=$(gh api "repos/$TARGET/git/matching-refs/heads/promote?per_page=100" \
-                  --jq '[.[] | select(.ref | startswith("refs/heads/promote/"))] | length' 2>/dev/null) || n=""
+            refs=$(gh api "repos/$TARGET/git/matching-refs/heads/promote?per_page=100" \
+                  --jq '[.[] | select(.ref | startswith("refs/heads/promote/")) | "\(.ref)@\(.object.sha)"] | sort | join(" ")' 2>/dev/null) || refs=""
+            n=$(wc -w <<<"$refs")
             # gate.yml が動いている・待っているか（3時間より前から始まらないままのものは数えない）
             old=$(date -u -d '-3 hours' +%Y-%m-%dT%H:%M:%SZ)
             busy=$(gh api "repos/$REPO/actions/workflows/gate.yml/runs?per_page=20" \
                   --jq "[.workflow_runs[] | select(.status != \"completed\" and .created_at > \"$old\")] | length" 2>/dev/null) || busy=""
             now=$(date +%s)
-            # 落ちてもブランチが残る（鍵が通らない等）ときに回し続けないよう、dispatch は10分に1回まで
-            if [ "${n:-0}" -gt 0 ] && [ "$busy" = "0" ] && [ $(( now - last )) -ge 600 ]; then
+            # 落ちてもブランチが残る（鍵が通らない等）ときに回し続けないよう、dispatch は10分に1回まで。
+            # ただし前に起こしたときにあった promote（名前と版）のどれかがなくなっていれば、gate が1つ片づけたので
+            # すぐ次を起こす（2026-12-18：main を含まない版を gate が1〜2分で止めるようにしたので、10分待つと列が進まない）
+            moved=0
+            for t in $prev; do case " $refs " in *" $t "*) ;; *) moved=1; break ;; esac; done
+            if [ "${n:-0}" -gt 0 ] && [ "$busy" = "0" ] && { [ $(( now - last )) -ge 600 ] || [ "$moved" = "1" ]; }; then
               if gh api -X POST "repos/$REPO/actions/workflows/gate.yml/dispatches" \
                    -f ref=main -f 'inputs[dry_run]=false' >/dev/null; then
                 echo "$(date -u +%H:%M:%S) promote/** が ${n} 本。gate を起こした"
-                last=$now
+                last=$now; prev=$refs
               else
                 echo "$(date -u +%H:%M:%S) gate を起こせなかった（次の回にもう一度）" >&2
               fi
