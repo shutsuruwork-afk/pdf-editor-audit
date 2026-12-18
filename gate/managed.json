@@ -2,74 +2,9 @@
   "about": "pdf-editor の gate（pnpm gate と promote.yml）のうち、監査役が管理するファイルの指紋と scripts。規則と使い方は tests/lib/gate.ts・tools/gate-list.ts。ここにあるものが承認どおりでないと gate は止まる（tests/gate/managed.test.ts）。left は管理しない gate のテスト（実装者の記録・実装者自身の機能のテスト）。",
   "approved": [
     {
-      "commit": "78b4d9aac0d696cc83b284bfe5dac259e369cda1",
-      "date": "2026-12-18",
-      "note": "main 78b4d9a に入った分（紙面の字の層・タブへの橋渡し #56）を整理。gate のテスト2本を管理に入れる：text-layer.gate（字の層は見えず、ページの画素を変えない・語の枠が画の字と同じ所）、tab-bridge.gate（人がつなぐまで AI は頼めない・許したファイルだけ・保存は任されたときだけ・橋渡しの配ったページでなければ窓は出ない）。未マージの承認（#34 の c11c16f の3ファイル、#38 の studio.gate 2f81b8fc…）は手で戻す"
-    },
-    {
-      "commit": "e357f30497b003dac70a115eff76e1ebca7cb79d",
-      "date": "2026-12-18",
-      "note": "promote/tab-bridge-edit e357f30（タブへの橋渡しに直接編集 tab_edit・tab_undo）：管理下になった tab-bridge.gate に、直しは任されたときだけ・1回の依頼は「元に戻す」1回で戻る・人と同じく断る・やめたら直せない、の場面を足し、元の場面に「任されていなければ直せない」を足しただけ（前の確かめは同じ）。bridge/tab.mjs は直しの許しを保存と同じ形で持ち（既定は許さない）、tab_edit・tab_undo を足しただけ"
-    },
-    {
-      "commit": "89c8434e9aaf16442f7724c8ccff01825e465a8d",
-      "date": "2026-12-18",
-      "note": "promote/tab-bridge-proposals 89c8434（AI の直しを既定で提案にする。docs/decisions.md 2026-12-18、コーディネーターがユーザーから任された判断）：tab-bridge.gate は、直させないを選んで tab_edit を断る確かめを残し、直接編集の場面の終わりを「提案に戻したら直接は直せず、文書は変わらない」に替え、提案の場面（載せるだけで文書は変えない・反映は元に戻す1回・捨てる・取り下げる）を足した。bridge/tab.mjs は tab_status に直し方（タブの報告、つないだときの許しがなければ off）を返し、説明を替えただけ。tab_edit・tab_undo を断る所は同じ"
-    },
-    {
-      "commit": "42eea26dae511064977069415d0e47832ff22d9c",
-      "date": "2026-12-18",
-      "note": "pdf-editor#57 42eea26（AI の提案の行方を tab_status の document.requests で返す）：tab-bridge.gate の提案の場面に、載せた直後・すべて反映の後・1か所反映と捨てた後・取り下げた後の行方（pending・applied・dropped・withdrawn）の確かめを足しただけ（1行は toMatchObject に requests を足した。消す・弱める確かめなし）。bridge/tab.mjs は変わらない"
-    },
-    {
-      "commit": "e2972dd53f7f12c5e4e82bc0ea6036da16dc6546",
-      "date": "2026-12-18",
-      "note": "pdf-editor#54 e2972dd（段落じゅうの下線を、段落の終わりの空白の後ろに足した語へ続ける）：decor-corpus.ts の coveredInk は、隣の要素と重なる所（約物を詰めた行で、字の送りの途中から次の要素が始まる）だけ、重なりのどこでも境目と読む（重ならない所は前と同じ）。基準表は decor の列（字と一緒に動いた飾りの数）が増えた8行だけ（mhlw-5fa64dc4dd5e 5→8、annotation-* と paragraph_and_link）。実装者の検査を手元で回して表どおり、監査の実在のPDFの記録は main と同じ（両方の機械、50181840145）。mhlw の段落 3・11・15 の終わりに足して描き、下線が語まで続くのを確かめた"
-    },
-    {
-      "commit": "7ad8153417b01725a625996f63253f5ac21829fe",
-      "date": "2026-12-18",
-      "note": "pdf-editor#59 7ad8153（紙面の提案に、今の字の取り消し線と直した後の字を描く）：tab-bridge.gate の提案の場面に、1つめの提案の印の中に直した後の字「red」が出る確かめを1行と、頭の説明1行を足しただけ。前の確かめは同じ。bridge/tab.mjs は変わらない"
-    },
-    {
-      "commit": "4254820c3e7483663cf389e0d5ee7552af6cc944",
-      "date": "2026-12-18",
-      "note": "pdf-editor#60 4254820（直接編集でも注意の要る直しから後は提案に回す）：tab-bridge.gate に場面を1つ（注意のない直しは直り、注意の要る直しは提案に回る・元に戻す1回で戻る・提案に回した直しはやり直しに残らない）と頭の説明を足しただけ。前の場面・確かめは同じ。bridge/tab.mjs は変わらない"
-    },
-    {
-      "commit": "d196abcfd27f2a1cce242a2548983fd110971415",
-      "date": "2026-12-18",
-      "note": "pdf-editor#62 d196abc（tab_edit の答えに組み直しの様子 effects を付ける）：tab-bridge.gate の直接編集の場面に、足した行の数が返り、字を入れ替えただけの直しには付かないこと・tab_undo で戻ることの確かめを5行足しただけ。前の確かめは同じ"
-    },
-    {
-      "commit": "5d5e4ccce4d78a9c110bed44ec835ae74d79b1fb",
-      "date": "2026-12-18",
-      "note": "pdf-editor#63 5d5e4cc（記入欄を AI が埋める tab_fields・tab_fill）：tab-bridge.gate に記入欄の場面を1つと説明1行を足しただけ（欄の一覧、書体で書けない字・矛盾する引数は断る、提案は文書を変えない、反映は元に戻す1回で戻る）。bridge/tab.mjs は tab_fields（読むだけ）と tab_fill（許しは tab_edit と同じ link.edit、なければ direct で断る）を足し、待つ時間と説明を足しただけ。つなぐ・鍵・ファイル・保存・tab_edit の扱いは同じ"
-    },
-    {
-      "commit": "19dae21e3a220e64309f7209ce69eafa1d0790d8",
-      "date": "2026-12-18",
-      "note": "pdf-editor#64 19dae21：tab-bridge.gate の記入欄で断る字を、どの書体にもない字（絵文字）に替えただけ（確かめる中身は同じ）"
-    },
-    {
-      "commit": "998d6ba8e7576411de1a8184e0dd2bd1962a580b",
-      "date": "2026-12-18",
-      "note": "pdf-editor#65 d6a5f0b：橋渡しに読むだけの道具 tab_shot を足し（タブの答えは PNG の base64 だけ渡す）、MCP で image と文字に分けるだけ。許し・鍵・ファイルの扱いは同じ"
-    },
-    {
-      "commit": "c9ee6fcffe9286094e00056bebc6b1bf6c549137",
-      "date": "2026-12-18",
-      "note": "pdf-editor#66 f0bc294：橋渡しに読むだけの道具 tab_parts（段落の名前・場所・文の頭）を足しただけ。許し・鍵・ファイルの扱いは同じ"
-    },
-    {
-      "commit": "04717aba1cbaa888cd24ece657b67f6c60ed973a",
-      "date": "2026-12-18",
-      "note": "pdf-editor#68 d74217c：tab_edit の1か所を部品の名前（part）と version で指せるようにし、形の確かめを足しただけ。許し（link.edit）・鍵・ファイルの扱いは同じで、前に断っていた形は今も断る"
-    },
-    {
-      "commit": "0c30426be327b850e3da0e6a0f3f9be464dcde75",
+      "commit": "9bed59fe39593023f18e86e3ed6ef56a721a2223",
       "date": "2026-12-19",
-      "note": "pdf-editor#69 0c30426（B34 ページをまたぐ流れ 段階3〜12：tab-bridge.gate の断る場面・reflow-corpus の続きのページの画素・基準表。documents-reflow-0 は監査役の環境で同じ表になることを確かめた）"
+      "note": "main 9bed59f（#69 ページをまたぐ流れが入った）：新しい gate のテスト9本（画面：入力欄の説明・記入欄・変換中の押し・取り寄せ中の入力を守る・取り寄せ中の保存・似た書体の知らせ・tab_shot、core：pages-corpus・sheets-corpus）と表2つを管理に入れた"
     }
   ],
   "files": {
@@ -79,11 +14,26 @@
     "apps/web/test/download-keeps-unsaved-work.gate.test.ts": [
       "e9fef1f6fd6ceb1aae34e9b3939f220dead0da4bb42c98b2d5336bba1da58ae4"
     ],
+    "apps/web/test/edit-input-where.gate.test.ts": [
+      "250f6842895f49a16e0b683d4956c0e5ad934c375a0c249fdb3a482f80677d6e"
+    ],
+    "apps/web/test/form-fields.gate.test.ts": [
+      "8f63da7784f0869ff1a0aa3b27a2ccc08eacabd4686ad79340b42d78825373e7"
+    ],
     "apps/web/test/helpers/app.ts": [
       "dc8a52946ad9e5bdcef574337295ecd2745cd4f205d68c78aec3f7b501e6e484"
     ],
+    "apps/web/test/helpers/bridge.ts": [
+      "2033a9f1299d9030c69e29d8745b391213bbdb2487ce862802eaabcb9200bc71"
+    ],
+    "apps/web/test/ime-pointer.gate.test.ts": [
+      "cd00a6c92294dbb1d0d4d97450210a7acf9b57b41329b526258b062f7e098efd"
+    ],
     "apps/web/test/math-copy.gate.test.ts": [
       "195d7114dce9fbeeed155951b53a8780ea520cb60ecc3ce12b6bbe3e060f5128"
+    ],
+    "apps/web/test/pending-input-leave.gate.test.ts": [
+      "5ccdb681a6e00678b6380ff91b2168bd81b5e1fd62bbbf0cc75d8a52d11c3d54"
     ],
     "apps/web/test/reader-retry-keeps-input.gate.test.ts": [
       "2f6b89112bca93aefddb1a7eaa8de3ae9ce2437fb0bbcd7cae054803cea6ba15"
@@ -97,8 +47,14 @@
     "apps/web/test/save-overlap.gate.test.ts": [
       "096a9737adff780a0e2cdf6ead1c5ed16f19621554022a64c604b1e29270fa5c"
     ],
+    "apps/web/test/save-pending-glyph.gate.test.ts": [
+      "a47a2611e6850d1c1b4d500e562615f5d0c79b92e228d08da1ba8eb9e3ca53d7"
+    ],
     "apps/web/test/similar-fonts.gate.test.ts": [
       "68fcf3755da82a1e2ec07f38688ffbc395448301975ab245529cfc5d3f5f066b"
+    ],
+    "apps/web/test/similar-told.gate.test.ts": [
+      "e977beedaf4b0de8907478989d05e65b83b3698375924d665ef64222385f558e"
     ],
     "apps/web/test/studio-pages.gate.test.ts": [
       "d2764bffd768f02b3d9ec34a502e8fbe42c4f32fcb684c5e676993480cf6b160"
@@ -108,16 +64,10 @@
       "2f81b8fcf8e1d37127268bd31b79dccc297eb383c0bca13ecab414e9aa4662dd"
     ],
     "apps/web/test/tab-bridge.gate.test.ts": [
-      "5fbec4d87918a02e154d1b722c935ad7823e7ad3e6b7d901171131e77a23a475",
-      "55c932a317c2ddbb9895bd503a56b0bb3522bb5e410b3348ff1afa9fd886b187",
-      "57ac38c8954bb94f8d5d603479f07cef57bdf27bba1cd56f02a5934b2a28917c",
-      "f4538201106764b043056ac9a214d09affecdf33853ed9c5c4023cc9059d8780",
-      "61d6b2b713dad5fdb4f33a0f8daddfb1f36d10395bcf038b2d3300c7a822e208",
-      "0f04bb45a176b07b5063175c12c4549bfd7f3d6a6f3de22139174081fae1a6b8",
-      "f4bb065fbc3aad5d731d797edf11af8a43440746ce79435b40309b3c862fce92",
-      "a38b2b1fb935579d17a5041525c0e5773b1e7c8a1227f4a868a1153a056fca44",
-      "1d3db7f4b2094dd06584730573efa0f3009204f3eddddff7c79b9b2e94d88f5a",
       "635b91290401bc71ace5f5d90dc2532c32207567f551019ee880d3b124036dbb"
+    ],
+    "apps/web/test/tab-shot.gate.test.ts": [
+      "6b29e876c825b963d964c3d85ea8859fad2313e4c1e6bf53dbfea653d0e851db"
     ],
     "apps/web/test/text-layer.gate.test.ts": [
       "8a265fd8350ac9e57ccc23933d9c168c4d5118b1345a943c2697a50d700988aa"
@@ -165,17 +115,10 @@
       "ebfc2cdb6480f129647e55805f39b4b6556fbbbeaa1a4e933f37e4285a88eea9"
     ],
     "packages/core/scripts/bridge/stdio.mjs": [
-      "62ea7cc504f317e2c2dae467d5e0dd9ab5af7728b52ba18ebd08788ca26b6b8f",
       "773ee4fc917c5cbc92cab558bf0e0260c491df74f73aef5a3a587daa4a34ecd5"
     ],
     "packages/core/scripts/bridge/tab.mjs": [
-      "a0ddb339672466d8a890b690606015307909a2221f9a01818fc749d5fbd410e8",
-      "f3022e53c1bf72f5d51ed854a91d59172afd4cccefeb48f46e65a02f6cfa87fb",
-      "651075f60a8366dd2c3a26dabbda613652214a213c6c3ae499b16ddee8dd0ea5",
-      "c67d791ea8171a315daaf03cd64e8d0592c900552d8e74dd10b6982bc12449b9",
-      "d5ffeb88982ef301b95117e9327db96791f88661de42c8b9ee2178556c0fc78b",
-      "f2d6e24802b92018ec4002bc999960674090492b260b16bd17b55954a408aefe",
-      "3c07c6cb4cbca3e37fc6c7dd5497be79f5845651754005dc7b3b1bdbad695a00"
+      "d5ffeb88982ef301b95117e9327db96791f88661de42c8b9ee2178556c0fc78b"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
       "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
@@ -256,8 +199,6 @@
       "c50dc2ad52df8545898b9e301c305ea5c910d3943f71a4b906ce6c32efff3457"
     ],
     "packages/core/test/corpus/documents-reflow-0.tsv": [
-      "7407c3a2f854b4d819fead9e099ebf2966ac61382ef39a5b34f0d7ebabe05a44",
-      "1d2ed92e7207867fdce3cb8a94fea8fb899b3e06c3d3efe7d26ce5a54dff3be2",
       "7808adb23e24bf329ca2b32fa0e434d2662e52019b5e63d3ff8eccdbbb2d8d70"
     ],
     "packages/core/test/corpus/documents.json": [
@@ -270,7 +211,6 @@
       "60c5d168a2f0b28c301ffb7972c9e511e9873cae04ab5dadec8a263d60d99698"
     ],
     "packages/core/test/corpus/ledger-0.tsv": [
-      "2e4119c6b178fae452253ac42a953c09afca9d66330655c91ec1d6119154f283",
       "130187a95da825018888af26a485ff560d9b6d3d91f0064c82df9ba5a206761a"
     ],
     "packages/core/test/corpus/opentype-documents.tsv": [
@@ -278,6 +218,9 @@
     ],
     "packages/core/test/corpus/opentype-programs.tsv": [
       "28375e502bf0fd317d16a60fe221e4763af8fdcc7ce2888e04e448a591ac82b8"
+    ],
+    "packages/core/test/corpus/pages-0.tsv": [
+      "e9c1aaa3f418e0c804e88191121f392be7c35d870c07a9298f04ff42ed7e70f7"
     ],
     "packages/core/test/corpus/pdfjs-0.tsv": [
       "4e1fecdb002a76b70b4f812e16aff9254a5b2123e711b1b3a8f0b2ca5b3a151c"
@@ -364,20 +307,16 @@
       "e76cd7112835875eecd3135b6757b3efd62686875c20cc04169a07a43b9e0892"
     ],
     "packages/core/test/corpus/reflow-0.tsv": [
-      "f6ee8d696d286dc7e80e4f09fdc079b25d8a48cbeb7a3687ba5f4fc2e28345ce",
-      "0a03ed201ab52bafedcb426a649071080dc10241603adc268cd1a0a493e63373",
       "7f17a838179cd12ef289b21f35fe0ee6c8adc3189a977fe77c5c5eb54c0992a7"
     ],
     "packages/core/test/corpus/reflow-1.tsv": [
-      "39379620f7b53c790cf54038f93c700be4215d7c070f2d7c1ee3794244a93949",
-      "21f44f86c264119515940c0f9283e9aecd9445a4dc1177f342643afa25bee310",
       "9fe8d6499968c5f2991f14ce89a9ce5a195c123be265ab61249146b9b8bee549"
     ],
     "packages/core/test/corpus/reflow-2.tsv": [
-      "4d6038393a5cef3ea206e196acf33cdc69a0200d2eb768584518c5c62f26f46d",
-      "0fdf4b6afa7d8555c62c377cd30b0ccc489dddebde68b284113886c4b926a23f",
-      "e07204c545d284920209fe82f8978d4d641ac7659fc08d2f5fc04d166bacd574",
       "3bbbd5157dc164d2f72073bc948aba18002f06f5129072f96d7250a52989365d"
+    ],
+    "packages/core/test/corpus/sheets-0.tsv": [
+      "4d2981bbc7770f12387a1c73c0b9b25c221eb9a0570130fd952975da3e7c0b33"
     ],
     "packages/core/test/corpus/similar-japanese.tsv": [
       "b316ca769740b7f2b7eb5e13849b9da2a9da24978d375b30567320dc30cf31e2"
@@ -517,6 +456,9 @@
     "packages/core/test/helpers/author-mcp.ts": [
       "27b36784466b5830e514aaaea996fc489c01db60ce18b95ff068018f9b85d6b1"
     ],
+    "packages/core/test/helpers/author.ts": [
+      "a8c218cd8a51751351d1e16bd2d6d9929372f800c699add207497346eb558665"
+    ],
     "packages/core/test/helpers/authored-fixtures.ts": [
       "70b9d3eadc37aa44e2368ee18b70c43dfa1ca4a580287253ac5e225bd2a11214"
     ],
@@ -533,7 +475,6 @@
       "65a6ad4657f0751b53d0a3ad2f1cdf550a15a8a180234edd90db5037ea479f69"
     ],
     "packages/core/test/helpers/decor-corpus.ts": [
-      "762f60bcdb24c99a9d2ae11bacb4043d0ebef52b33348fcaca0083a0f76863bc",
       "00752c42e360e32d6f6a77123349cbec4b2ad995e709ce3dcb7e2afef232e430"
     ],
     "packages/core/test/helpers/edit-corpus.ts": [
@@ -561,8 +502,6 @@
       "7d80c012d111bb9ebf5085d5f1d0c6d075cfee158ff92f983f3b9e47ceb77109"
     ],
     "packages/core/test/helpers/reflow-corpus.ts": [
-      "f1ef9beece547b46a3262deeb88c103d5e375b3c7dfa2a97f21250777818edf3",
-      "b79d30b6cb1cbb305dac6d45d3668ddd24b3d64a0cb7bf3a95fcf3a8272a168f",
       "4683238b345cd4332694f067d220d040faeb787b26a845a7d4260d8d9fee487d"
     ],
     "packages/core/test/helpers/signed.ts": [
@@ -573,6 +512,9 @@
     ],
     "packages/core/test/helpers/text-compare.ts": [
       "ef4ae96b73606f37dc8a3ef4d780e5b23dc840343c44bd840336755a50497e6c"
+    ],
+    "packages/core/test/helpers/truetype.ts": [
+      "eff8cbfc281137877a8ec266d343208867a37b39e1d39ac8369f3fe56d264f33"
     ],
     "packages/core/test/inflate.fuzz.gate.test.ts": [
       "225790caabd4fc6a049794dda4fe0d2fb0598f30f6015802a9ffdbd14c14eb9f"
@@ -591,6 +533,9 @@
     ],
     "packages/core/test/opentype-corpus.external.gate.test.ts": [
       "1453b8a0d055d8dff1a699d51e13b132a987c00bf5707fa3667d34d217d02513"
+    ],
+    "packages/core/test/pages-corpus.external.gate.test.ts": [
+      "23b73aae6b9b1b3640e311bd72caf4dddc126a917781bf7ba4872151f272896c"
     ],
     "packages/core/test/parser.fuzz.gate.test.ts": [
       "7d2ebc45ba04c75efcb32d48ea880faf201fe0e701fbad08b61ace954fc8e2ee"
@@ -612,6 +557,9 @@
     ],
     "packages/core/test/save.fuzz.gate.test.ts": [
       "4bd9a8d13a1d6f858e64c883a556892cef317593c247c0785191ba0a5df29b4b"
+    ],
+    "packages/core/test/sheets-corpus.external.gate.test.ts": [
+      "fda8c317136348a5b5d0590d38a65b7ac27b7a4fb3ba99935f9caa41fe395150"
     ],
     "packages/core/test/similar-corpus.external.gate.test.ts": [
       "b4c0a0fb66accb58ed7272d63d8c26294448682414473b2fd8a25556e689162e"
