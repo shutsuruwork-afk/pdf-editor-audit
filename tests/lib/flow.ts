@@ -62,7 +62,9 @@ export const visible = (g: DeviceGlyph) => !/^\s*$/u.test(g.unicode);
  * 外に置かれた行を直すと、続きの字も同じく外へ出る：作者が初めからこう書いていても外へ出る）。
  */
 export function offPage(before: readonly DeviceGlyph[], after: readonly DeviceGlyph[], height: number, width = Infinity): number {
-  const out = (gs: readonly DeviceGlyph[]) => gs.filter((g) => visible(g) && (g.y > height || g.y < 0 || g.x < 0 || g.x + Math.max(g.adv, 0) > width));
+  // 0.01pt は数の誤差（ページの端ちょうどの字を、直した側が −1.4e−14 などと書く：2026-12-18、issue9949 の足したページ）
+  const e = 0.01;
+  const out = (gs: readonly DeviceGlyph[]) => gs.filter((g) => visible(g) && (g.y > height + e || g.y < -e || g.x < -e || g.x + Math.max(g.adv, 0) > width + e));
   const kind = (g: DeviceGlyph) => `${g.font}|${g.size.toFixed(2)}`;
   const already = new Set(out(before).map(kind));
   return out(after).filter((g) => !already.has(kind(g))).length;
