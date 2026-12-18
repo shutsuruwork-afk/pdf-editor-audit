@@ -50,6 +50,11 @@
       "commit": "19dae21e3a220e64309f7209ce69eafa1d0790d8",
       "date": "2026-12-18",
       "note": "pdf-editor#64 19dae21：tab-bridge.gate の記入欄で断る字を、どの書体にもない字（絵文字）に替えただけ（確かめる中身は同じ）"
+    },
+    {
+      "commit": "998d6ba8e7576411de1a8184e0dd2bd1962a580b",
+      "date": "2026-12-18",
+      "note": "pdf-editor#65 d6a5f0b：橋渡しに読むだけの道具 tab_shot を足し（タブの答えは PNG の base64 だけ渡す）、MCP で image と文字に分けるだけ。許し・鍵・ファイルの扱いは同じ"
     }
   ],
   "files": {
@@ -144,13 +149,15 @@
       "ebfc2cdb6480f129647e55805f39b4b6556fbbbeaa1a4e933f37e4285a88eea9"
     ],
     "packages/core/scripts/bridge/stdio.mjs": [
-      "62ea7cc504f317e2c2dae467d5e0dd9ab5af7728b52ba18ebd08788ca26b6b8f"
+      "62ea7cc504f317e2c2dae467d5e0dd9ab5af7728b52ba18ebd08788ca26b6b8f",
+      "773ee4fc917c5cbc92cab558bf0e0260c491df74f73aef5a3a587daa4a34ecd5"
     ],
     "packages/core/scripts/bridge/tab.mjs": [
       "a0ddb339672466d8a890b690606015307909a2221f9a01818fc749d5fbd410e8",
       "f3022e53c1bf72f5d51ed854a91d59172afd4cccefeb48f46e65a02f6cfa87fb",
       "651075f60a8366dd2c3a26dabbda613652214a213c6c3ae499b16ddee8dd0ea5",
-      "c67d791ea8171a315daaf03cd64e8d0592c900552d8e74dd10b6982bc12449b9"
+      "c67d791ea8171a315daaf03cd64e8d0592c900552d8e74dd10b6982bc12449b9",
+      "d5ffeb88982ef301b95117e9327db96791f88661de42c8b9ee2178556c0fc78b"
     ],
     "packages/core/scripts/bridge/vault.mjs": [
       "9e89ec4ba78c96c57bcf5597859193309f71feb74e664a7f09d61426779d724f"
