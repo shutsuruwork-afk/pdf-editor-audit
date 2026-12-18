@@ -260,6 +260,9 @@ jobs:
     # 通った・落ちたときに消す（取り消した・始まらなかったときは残す）
     if: ${{ always() && needs.pick.outputs.branch != '' && (needs.gate.result == 'success' || needs.gate.result == 'failure' || needs.plan.result == 'failure' || needs.test.result == 'failure') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: promote ブランチを消す
         env:
@@ -267,8 +270,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ needs.pick.outputs.branch }}
           SHA: ${{ needs.pick.outputs.sha }}
+          PASSED: ${{ needs.gate.result == 'success' }}
         run: |
           set -euo pipefail
+          # 落ちたのが、GitHub の機械が GitHub に届かずに、取ってくる・用意する段（checkout・setup-node・job の用意）だけなら、
+          # 枝を残す（候補の中身を見る前に止まったので。見張りが 10 分後にもう一度 gate を起こす）。2026-12-19、機械が
+          # github.com につながらず checkout で落ち、promote/b22-thumb-state・leftover-density-signed-spacing-3 を消したため。
+          # 検査の段（管理下の確かめ・実装者の gate・監査テスト・早送り）や、段のわからない失敗は、これまでどおり消す
+          if [ "$PASSED" != true ]; then
+            steps=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "failure") | if ([.steps[] | select(.conclusion == "failure")] | length) == 0 then "（段のわからない失敗）" else (.steps[] | select(.conclusion == "failure") | .name) end')
+            echo "落ちた段："; printf '  %s\n' "$steps"
+            if [ -n "$steps" ] && ! printf '%s\n' "$steps" | grep -qvE '^(Set up job|Run actions/checkout@[0-9a-f]+|Run actions/setup-node@[0-9a-f]+)$'; then
+              echo "消さない：取ってくる・用意する段だけで落ちた（GitHub につながらない）。見張りがもう一度回す"
+              exit 0
+            fi
+          fi
           install -m 700 -d ~/.ssh
           # 秘密の鍵を整える：改行（CRLF）・前後の空白を取り、見出しの行（BEGIN・END）がなければ足す
           k=$(printf '%s\n' "$KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d')
