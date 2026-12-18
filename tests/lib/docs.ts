@@ -296,6 +296,38 @@ export function fontObjects(alloc: () => number, set: (n: number, parts: Part[])
   return { F1, F2, F3 };
 }
 
+/** 文字だけのページ（composeDocument が組む）：大きさと、内容のストリームの演算子 */
+export interface PageSpec {
+  readonly width: number;
+  readonly height: number;
+  readonly ops: string[];
+}
+
+/** ページを並べ、監査役のフォント（F1・F2・F3）を資源に持つ文書を書く。内容のストリームは Flate（§7.4.4） */
+export function composeDocument(pages: readonly PageSpec[], lines: LineSpec[]): Doc {
+  const objs: Part[][] = [];
+  const alloc = () => objs.push([]);
+  const set = (n: number, parts: Part[]) => (objs[n - 1] = parts);
+  const CATALOG = alloc();
+  const PAGES = alloc();
+  const pageNums = pages.map(() => alloc());
+  const contentNums = pages.map(() => alloc());
+  const { F1, F2, F3 } = fontObjects(alloc, set);
+  set(CATALOG, [`<< /Type /Catalog /Pages ${PAGES} 0 R >>`]);
+  set(PAGES, [`<< /Type /Pages /Kids [${pageNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${pages.length} >>`]);
+  const res = `/Resources << /Font << /F1 ${F1} 0 R /F2 ${F2} 0 R /F3 ${F3} 0 R >> >>`;
+  pages.forEach((p, i) => {
+    set(pageNums[i]!, [`<< /Type /Page /Parent ${PAGES} 0 R /MediaBox [0 0 ${p.width} ${p.height}] ${res} /Contents ${contentNums[i]} 0 R >>`]);
+    set(contentNums[i]!, streamObject("/Filter /FlateDecode", flate(b(p.ops.join("\n") + "\n"))));
+  });
+  return {
+    data: writePdf(objs, "1.7"),
+    lines,
+    crop: pages.map((p) => [0, 0, p.width, p.height] as const),
+    rotate: pages.map(() => 0),
+  };
+}
+
 /**
  * 監査用の文書（4ページ）。
  * 1：手紙（中央寄せの題・右寄せの日付・段落・色・線で描く字・字間・語間・水平の倍率・上付き・2つの書体の混じる行・表・画像・

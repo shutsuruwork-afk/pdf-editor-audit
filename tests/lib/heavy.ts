@@ -4,10 +4,8 @@
 //   図形の多いページ：A4 に、色の升目 8,000 個と、折れ線 200 本（線分 1万）、見出し・注記・目盛りの字
 //   長い文書：A5 で 200 ページ（本・報告書）
 // 字の位置は docs.ts と同じく §9.4.4 のとおりに監査役が持つ（LineSpec）。どれも決まった種から作る。
-import { flate } from "./pdfgen";
-import { streamObject, writePdf, type Part } from "./pdfwrite";
-import { breakWords, fontObjects, num, paragraphOps, type Doc, type FontKey, type LineSpec } from "./docs";
-import { b, rng } from "./util";
+import { breakWords, composeDocument, num, paragraphOps, type Doc, type FontKey, type LineSpec, type PageSpec } from "./docs";
+import { rng } from "./util";
 
 const WORDS = (
   "the of and to in is that for it as was with be by on not he this are or his from at which but have an they you were her " +
@@ -35,36 +33,6 @@ function prose(r: () => number, words: number): string {
     out.push(w);
   }
   return out.join(" ");
-}
-
-interface PageSpec {
-  readonly width: number;
-  readonly height: number;
-  readonly ops: string[];
-}
-
-function compose(pages: readonly PageSpec[], lines: LineSpec[]): Doc {
-  const objs: Part[][] = [];
-  const alloc = () => objs.push([]);
-  const set = (n: number, parts: Part[]) => (objs[n - 1] = parts);
-  const CATALOG = alloc();
-  const PAGES = alloc();
-  const pageNums = pages.map(() => alloc());
-  const contentNums = pages.map(() => alloc());
-  const { F1, F2, F3 } = fontObjects(alloc, set);
-  set(CATALOG, [`<< /Type /Catalog /Pages ${PAGES} 0 R >>`]);
-  set(PAGES, [`<< /Type /Pages /Kids [${pageNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${pages.length} >>`]);
-  const res = `/Resources << /Font << /F1 ${F1} 0 R /F2 ${F2} 0 R /F3 ${F3} 0 R >> >>`;
-  pages.forEach((p, i) => {
-    set(pageNums[i]!, [`<< /Type /Page /Parent ${PAGES} 0 R /MediaBox [0 0 ${p.width} ${p.height}] ${res} /Contents ${contentNums[i]} 0 R >>`]);
-    set(contentNums[i]!, streamObject("/Filter /FlateDecode", flate(b(p.ops.join("\n") + "\n"))));
-  });
-  return {
-    data: writePdf(objs, "1.7"),
-    lines,
-    crop: pages.map((p) => [0, 0, p.width, p.height] as const),
-    rotate: pages.map(() => 0),
-  };
 }
 
 /** 段落を組んで LineSpec にする（左寄せ、Td で行を送る） */
@@ -102,7 +70,7 @@ export function finePrintDocument(): Doc {
       n++;
     }
   }
-  return compose([{ width: W, height: H, ops }], lines);
+  return composeDocument([{ width: W, height: H, ops }], lines);
 }
 
 /** 図形の多いページ：A4、色の升目 100×80（8,000 個）と折れ線 200 本（各50の線分）、見出し・注記・目盛りの字 */
@@ -144,7 +112,7 @@ export function chartDocument(): Doc {
   const note = setParagraph("note", 0, prose(r, 60), "F1", 9, 12, M, W - M, 72);
   lines.push(...note);
   ops.push(paragraphOps(note, "Td", 12));
-  return compose([{ width: W, height: H, ops }], lines);
+  return composeDocument([{ width: W, height: H, ops }], lines);
 }
 
 /** 長い文書：A5、pages ページ。各ページに F2 10pt の段落（約30行）とページ番号 */
@@ -172,5 +140,5 @@ export function bookDocument(pages = 200): Doc {
     ops.push(paragraphOps([folio], "Tm", 0));
     specs.push({ width: W, height: H, ops });
   }
-  return compose(specs, lines);
+  return composeDocument(specs, lines);
 }
