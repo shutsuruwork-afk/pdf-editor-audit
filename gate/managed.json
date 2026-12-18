@@ -30,6 +30,11 @@
       "commit": "7ad8153417b01725a625996f63253f5ac21829fe",
       "date": "2026-12-18",
       "note": "pdf-editor#59 7ad8153（紙面の提案に、今の字の取り消し線と直した後の字を描く）：tab-bridge.gate の提案の場面に、1つめの提案の印の中に直した後の字「red」が出る確かめを1行と、頭の説明1行を足しただけ。前の確かめは同じ。bridge/tab.mjs は変わらない"
+    },
+    {
+      "commit": "4254820c3e7483663cf389e0d5ee7552af6cc944",
+      "date": "2026-12-18",
+      "note": "pdf-editor#60 4254820（直接編集でも注意の要る直しから後は提案に回す）：tab-bridge.gate に場面を1つ（注意のない直しは直り、注意の要る直しは提案に回る・元に戻す1回で戻る・提案に回した直しはやり直しに残らない）と頭の説明を足しただけ。前の場面・確かめは同じ。bridge/tab.mjs は変わらない"
     }
   ],
   "files": {
@@ -72,7 +77,8 @@
       "55c932a317c2ddbb9895bd503a56b0bb3522bb5e410b3348ff1afa9fd886b187",
       "57ac38c8954bb94f8d5d603479f07cef57bdf27bba1cd56f02a5934b2a28917c",
       "f4538201106764b043056ac9a214d09affecdf33853ed9c5c4023cc9059d8780",
-      "61d6b2b713dad5fdb4f33a0f8daddfb1f36d10395bcf038b2d3300c7a822e208"
+      "61d6b2b713dad5fdb4f33a0f8daddfb1f36d10395bcf038b2d3300c7a822e208",
+      "0f04bb45a176b07b5063175c12c4549bfd7f3d6a6f3de22139174081fae1a6b8"
     ],
     "apps/web/test/text-layer.gate.test.ts": [
       "8a265fd8350ac9e57ccc23933d9c168c4d5118b1345a943c2697a50d700988aa"
