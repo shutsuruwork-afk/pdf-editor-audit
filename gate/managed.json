@@ -45,6 +45,11 @@
       "commit": "5d5e4ccce4d78a9c110bed44ec835ae74d79b1fb",
       "date": "2026-12-18",
       "note": "pdf-editor#63 5d5e4cc（記入欄を AI が埋める tab_fields・tab_fill）：tab-bridge.gate に記入欄の場面を1つと説明1行を足しただけ（欄の一覧、書体で書けない字・矛盾する引数は断る、提案は文書を変えない、反映は元に戻す1回で戻る）。bridge/tab.mjs は tab_fields（読むだけ）と tab_fill（許しは tab_edit と同じ link.edit、なければ direct で断る）を足し、待つ時間と説明を足しただけ。つなぐ・鍵・ファイル・保存・tab_edit の扱いは同じ"
+    },
+    {
+      "commit": "19dae21e3a220e64309f7209ce69eafa1d0790d8",
+      "date": "2026-12-18",
+      "note": "pdf-editor#64 19dae21：tab-bridge.gate の記入欄で断る字を、どの書体にもない字（絵文字）に替えただけ（確かめる中身は同じ）"
     }
   ],
   "files": {
@@ -90,7 +95,8 @@
       "61d6b2b713dad5fdb4f33a0f8daddfb1f36d10395bcf038b2d3300c7a822e208",
       "0f04bb45a176b07b5063175c12c4549bfd7f3d6a6f3de22139174081fae1a6b8",
       "f4bb065fbc3aad5d731d797edf11af8a43440746ce79435b40309b3c862fce92",
-      "a38b2b1fb935579d17a5041525c0e5773b1e7c8a1227f4a868a1153a056fca44"
+      "a38b2b1fb935579d17a5041525c0e5773b1e7c8a1227f4a868a1153a056fca44",
+      "1d3db7f4b2094dd06584730573efa0f3009204f3eddddff7c79b9b2e94d88f5a"
     ],
     "apps/web/test/text-layer.gate.test.ts": [
       "8a265fd8350ac9e57ccc23933d9c168c4d5118b1345a943c2697a50d700988aa"
