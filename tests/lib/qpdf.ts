@@ -128,14 +128,40 @@ const PDFDOC_DIFF: Record<number, number> = {
 };
 
 /**
+ * qpdf が UTF-16 の文字列をテキストにする決まり（QUtil::utf16_to_utf8。qpdf 11.9.0・12.3.2 の
+ * libqpdf/QUtil.cc で同じ。JSON の "u:" はこれで作る：QPDF_String::writeJSON）。
+ * 正しい並びなら UTF-16 そのもの。壊れた並びは qpdf が書いているとおり、対にならない上位サロゲートを落とし、
+ * 前に上位のない下位サロゲートは下位10ビットを符号位置にし、奇数の最後のバイトを無視する。
+ * 2026-12-18：R5・R6 の /O・/U・/OE・/UE は qpdf がその場の乱数で作るので、FE FF・FF FE で始まる壊れた並びに
+ * まれに当たる。TextDecoder（U+FFFD に置き換える）で比べていたため、実装が正しく読んでも落ちた（gate 50308211687）。
+ * 壊れた並びで qpdf の "u:" が落とすのは上位サロゲートの2バイトだけで、ほかのバイトはこれで比べられる。
+ */
+function utf16AsQpdf(bytes: Uint8Array, littleEndian: boolean): string {
+  let out = "";
+  let codepoint = 0;
+  for (let i = 0; i + 1 < bytes.length; i += 2) {
+    const bits = littleEndian ? bytes[i]! | (bytes[i + 1]! << 8) : (bytes[i]! << 8) | bytes[i + 1]!;
+    if ((bits & 0xfc00) === 0xd800) {
+      codepoint = 0x10000 + ((bits & 0x3ff) << 10);
+      continue;
+    }
+    if ((bits & 0xfc00) === 0xdc00) codepoint += bits & 0x3ff;
+    else codepoint = bits;
+    out += String.fromCodePoint(codepoint);
+    codepoint = 0;
+  }
+  return out;
+}
+
+/**
  * qpdf が文字列を "u:"（テキスト）で出したときの比べ方。
  * BOM 付きの UTF-16BE・UTF-8（§7.9.2.2）と、qpdf が独自に受け付ける UTF-16LE は Unicode に、
  * それ以外は PDFDocEncoding（附属書D）で読んだ文字列として比べる。
  */
 export function textOfBytes(hexBytes: string): string {
   const bytes = Uint8Array.from(hexBytes.match(/../g) ?? [], (h) => Number.parseInt(h, 16));
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes.subarray(2));
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return utf16AsQpdf(bytes.subarray(2), false);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return utf16AsQpdf(bytes.subarray(2), true);
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return new TextDecoder("utf-8").decode(bytes.subarray(3));
   return Array.from(bytes, (c) => String.fromCharCode(PDFDOC_DIFF[c] ?? c)).join("");
 }

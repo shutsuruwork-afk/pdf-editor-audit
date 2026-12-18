@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { parseObject } from "@pdf-editor/core";
 import { object } from "../lib/gen";
-import { alignToQpdf, qpdfObjects, qpdfVersion, resolveDangling } from "../lib/qpdf";
+import { alignToQpdf, qpdfObjects, qpdfVersion, resolveDangling, textOfBytes } from "../lib/qpdf";
 import { b, plain, rng } from "../lib/util";
 
 const SEED = 20261204;
@@ -11,6 +11,19 @@ const COUNT = 3000;
 describe("qpdf との突き合わせ", () => {
   it("qpdf が使える", () => {
     expect(qpdfVersion()).toMatch(/^qpdf version \d+\./);
+  });
+
+  // 比べ方の確かめ：qpdf がテキスト（"u:"）で出す文字列を、textOfBytes が qpdf と同じ文字列にする。
+  // 壊れた UTF-16（対にならないサロゲート・奇数のバイト）は、R5・R6 の暗号の辞書の乱数の値でまれに当たる（qpdf.ts の utf16AsQpdf）。
+  it("壊れた UTF-16・UTF-8 の文字列も、qpdf のテキストと同じに読み替える（比べ方の確かめ）", () => {
+    const strings = [
+      "FEFF0041", "FEFFD83DDE00", "FEFFD8000041", "FEFFDC41", "FEFF0041D800", "FEFF004100", "FEFFD800D800DC00",
+      "FEFFDBFFDFFF", "FEFFDC00D800", "FFFE4100", "FFFE00D84100", "FFFE3DD800DE", "FFFE41", "EFBBBF41FF42C3", "EFBBBFE3818B",
+    ];
+    const theirs = qpdfObjects(strings.map((h) => `<${h}>`));
+    strings.forEach((h, i) => {
+      expect({ text: textOfBytes(h.toLowerCase()) }, h).toEqual(theirs[i]);
+    });
   });
 
   it(`文法どおりのオブジェクト ${COUNT} 個を、qpdf と同じ値に読む（種 ${SEED}）`, () => {
