@@ -132,6 +132,22 @@ jobs:
         with: { repository: shutsuruwork-afk/pdf-editor, ref: "${{ needs.pick.outputs.sha }}", path: target }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
+      # main を進めるのは gate だけで、gate は1つずつ回る（concurrency）。いま main を含まない版は、最後の早送りで
+      # 必ず断られるので、十数台で回す前に止める（2026-12-18：main を含まない promote が続き、1つ約11分ずつ列を止めた）。
+      # 最後の早送りの確かめはそのまま。答えが得られないときは止めない（最後に確かめる）
+      - name: main から早送りできる版か（重い検査の前に）
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.pick.outputs.sha }}
+        run: |
+          set -euo pipefail
+          status=$(gh api "repos/shutsuruwork-afk/pdf-editor/compare/main...$SHA?per_page=1" --jq .status 2>/dev/null) || status=""
+          case "$status" in
+            behind|diverged) echo "main から早送りできない（main を含まない：$status）。promote し直すこと。" >&2; exit 1 ;;
+            ahead|identical) echo "main から早送りできる（$status）" ;;
+            *) echo "main との前後を確かめられなかった（${status:-答えなし}）。最後の早送りで確かめる" ;;
+          esac
       - name: 監査役の管理下の一覧どおりか（先に確かめる）
         run: node audit/tools/gate-check.ts target
       - name: 監査役の割り振り（管理下の gate の中身を、機械ごとに分ける）
