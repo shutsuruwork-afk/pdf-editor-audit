@@ -49,8 +49,10 @@ jobs:
           end=$(( $(date +%s) + 340 * 60 ))
           last=0; prev=""
           # どこまで知らせたか：受付の PR の、見張りの最後のコメントの時刻（なければ今）
-          since=$(gh api "repos/$REPO/issues/$INBOX/comments?per_page=100" \
-                    --jq '[.[] | select(.user.login == "github-actions[bot]") | .created_at] | max // empty' 2>/dev/null) || since=""
+          # 受付の PR のコメントの一覧は古い順に100件ずつで、100件を超えると最初のページに最後のコメントがなく、
+          # 起こし直すたびに古い書き込みを知らせ直した（2026-12-18）。リポジトリのコメントを新しい順に取る
+          since=$(gh api "repos/$REPO/issues/comments?sort=created&direction=desc&per_page=100" \
+                    --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.issue_url | endswith(\"/issues/$INBOX\"))) | .created_at] | max // empty" 2>/dev/null) || since=""
           [ -n "$since" ] || since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           if [[ "${SINCE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then since=$SINCE; fi
           echo "知らせた所：$since"
