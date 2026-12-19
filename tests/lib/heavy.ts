@@ -18,7 +18,7 @@ const WORDS = (
 ).split(" ");
 
 /** 決まった種で、それらしい英文を作る（語の並び・句読点・大文字） */
-function prose(r: () => number, words: number): string {
+export function prose(r: () => number, words: number): string {
   const out: string[] = [];
   let sentence = 0;
   for (let i = 0; i < words; i++) {

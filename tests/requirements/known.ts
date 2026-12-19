@@ -36,6 +36,9 @@ export const KNOWN: ReadonlyMap<string, string> = new Map([
   // つながってページの外へ出る（pdf-editor#70。対象の文書 digital-17d22a3a2cfc.pdf で見つけ、監査役の文書で同じ場面を作った。
   // main 9bed59f で、見えていた下の端の行の字がページから消える）
   ["場面:ページの外の見えない行の後ろの、見えている最初の行の初めで前へ消しても、見えているものは元のまま", "pdf-editor#70"],
+  // 2026-12-19：段をまたいで続く段落に語を足して行が増えると、次の段へ流さずに断る（pdf-editor#72。2026-12-19 のユーザーの
+  // 決定「次の段へ流す」。監査役の2段組みの文書、tests/requirements/columns.test.ts。行の数が変わらない場面は通る）
+  ["段の流れ：段をまたぐ段落の頭に「In fact, as a rule, generally and above all,」を入れる：行が1つ増え、次の段へ流して、2段目の後ろが1行下がる", "pdf-editor#72"],
   // 署名の判定（tests/crosscheck/signature.test.ts）。2026-12-16 に足した issue17069.pdf（pdf-editor#46）は、main f3c4454 で
   // 両方の機械で合うようになり、gate に戻した（同じ日）
 ]);
