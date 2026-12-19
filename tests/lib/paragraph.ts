@@ -71,6 +71,7 @@ import { addedPages, isProblem, offPage, otherPagesDrawn, pageCount, sameGlyphs,
 
 export { offPage } from "./flow";
 import { difference, groundShare, RENDERERS, sentDifference, type PixelBox, type Raster, type Renderer } from "./render";
+import { addedOutside, columnStrip, editedRegions, glyphsOnStrip, groundOf, itemsOnStrip, phaseDifference, regionOf, regionPixels, stackHeight, stackRasters, stripScales, wordsOnStrip, type Strip } from "./strip";
 import { fixedRandom, rng } from "./util";
 
 const PDFS = join(CORPUS, "test", "pdfs");
@@ -715,16 +716,18 @@ const otherReads = (p: Paragraph, rows: readonly number[], items: readonly Pdfjs
   };
 };
 
-/** 1つのファイルを監査する（手順は、このファイルの初めの説明） */
-export async function auditParagraph(file: string, seed: number): Promise<Outcome> {
-  const path = join(PDFS, file);
-  const password = passwordOf(file);
-  const data = new Uint8Array(readFileSync(path));
-  const out = (status: Status, reason: string, detail = ""): Outcome => ({ file, status, reason, detail });
-  const random = rng(seed);
+/** 監査役が選んだ段落と、直す計画（MuPDF・pdf.js・pdftotext の元の字とともに） */
+export interface Chosen {
+  readonly page: number;
+  readonly q: Plan;
+  readonly traced: DeviceGlyph[];
+  readonly items: PdfjsItem[];
+  readonly words: PopplerWord[];
+}
 
-  // 1. 段落を、MuPDF の字から選ぶ（pdf.js・pdftotext も同じ字を読むもの）。実装者の答えによらない
-  let chosen: { page: number; q: Plan; traced: DeviceGlyph[]; items: PdfjsItem[]; words: PopplerWord[] } | null = null;
+/** 段落を、MuPDF の字から選ぶ（pdf.js・pdftotext も同じ字を読むもの）。実装者の答えによらない。なければ null */
+export async function chooseParagraph(file: string, path: string, password: string | undefined, random: () => number): Promise<Chosen | null> {
+  let chosen: Chosen | null = null;
   const first = await pdfjsPageInfo(path, [1, 2, 3], password).catch(() => new Map<number, { width: number; items: PdfjsItem[] }>());
   for (let page = 0; page < 3 && !chosen; page++) {
     const info = first.get(page + 1);
@@ -766,6 +769,19 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
       break;
     }
   }
+  return chosen;
+}
+
+/** 1つのファイルを監査する（手順は、このファイルの初めの説明） */
+export async function auditParagraph(file: string, seed: number): Promise<Outcome> {
+  const path = join(PDFS, file);
+  const password = passwordOf(file);
+  const data = new Uint8Array(readFileSync(path));
+  const out = (status: Status, reason: string, detail = ""): Outcome => ({ file, status, reason, detail });
+  const random = rng(seed);
+
+  // 1. 段落を選ぶ
+  const chosen = await chooseParagraph(file, path, password, random);
   if (!chosen) return broad(file, path, password, data, random);
   const { page, q } = chosen;
   const p = q.paragraph;
@@ -786,293 +802,557 @@ export async function auditParagraph(file: string, seed: number): Promise<Outcom
     const name = (e as Error).name;
     return name === "EditError" || name === "PdfError" ? out("断った", `例外 ${name}`, `${String((e as Error).message).slice(0, 200)}［${what}］`) : out("不一致", "例外", `${String((e as Error).stack).slice(0, 400)}［${what}］`);
   }
-  const bad = (reason: string, detail: string) => out("不一致", reason, `${detail}［${what}］`);
   const saved = doc.save({ randomBytes: fixedRandom(41) });
   while (editor.canUndo) editor.undo();
   const undone = doc.save({ randomBytes: fixedRandom(41) });
 
+  return judgeEdited({ file, path, password, data, chosen, what, retype: true }, saved, undone);
+}
+
+/** 直したもの（judgeEdited に渡す） */
+export interface Edited {
+  readonly file: string;
+  readonly path: string;
+  readonly password: string | undefined;
+  /** 元のバイト列 */
+  readonly data: Uint8Array;
+  readonly chosen: Chosen;
+  /** 何をどう直したか（記録に書く） */
+  readonly what: string;
+  /** 2-6 打ち方・消して戻るを、実装者の入口で直し直して確かめるか（道具の確かめで、監査役が書いた「作者の文書」を判定するときは false） */
+  readonly retype: boolean;
+}
+
+/**
+ * 直したもの（saved）と、取り消せるだけ取り消したもの（undone）を判定する。ページの上で判定し（judgePage）、満たさず、
+ * 直した段落の段から次の段へ文章が続くなら（strip.ts）、段を縦の1本につないだ上でも判定する（judgeStrip。2026-12-19 の
+ * 決定：段をまたいで続く段落が段からあふれたら、次の段の頭へ流す）。1本の上で満たせば満たす。満たさなければ、流した
+ * （ほかの段・足したページの字が変わった）なら1本の上の理由、流していなければページの上の理由
+ */
+export async function judgeEdited(e: Edited, saved: Uint8Array, undone: Uint8Array): Promise<Outcome> {
   return withTmp(async (dir) => {
     const after = join(dir, "after.pdf");
     const back = join(dir, "undone.pdf");
     writeFileSync(after, saved);
     writeFileSync(back, undone);
     const keep = process.env.AUDIT_CORPUS_KEEP;
-    if (keep) (writeFileSync(join(keep, `${file}.para.pdf`), saved), writeFileSync(join(keep, `${file}.para-undone.pdf`), undone));
-
-    const [q0, q1] = await Promise.all([qpdfCheck(path, password), qpdfCheck(after, password)]);
-    if (badness(q1) > badness(q0)) return bad("qpdf", `qpdf --check：元 ${q0}、直したもの ${q1}`);
-
-    // 2-1・2-2・2-5・2-6：MuPDF の字
-    let traced1: DeviceGlyph[];
-    try {
-      traced1 = await traceGlyphs(after, page + 1, password);
-    } catch (e) {
-      return bad("2-1 MuPDF", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
+    if (keep) (writeFileSync(join(keep, `${e.file}.para.pdf`), saved), writeFileSync(join(keep, `${e.file}.para-undone.pdf`), undone));
+    const byPage = await judgePage(e, dir, after, back);
+    if (byPage.status === "断った") return byPage;
+    const strip = stripOf(e.chosen);
+    if (typeof strip === "string") return byPage;
+    if (byPage.status !== "不一致") {
+      // 段落が次の段へ続くと決まる段で、段からあふれた行を次の段へ流さず、段の下の端より下へ伸ばしたら、満たさない
+      // （2026-12-19 の決定。ページの上の判定は、重ならずページの中なら送りを認めるので、ここで見る）
+      if (!strip.sure) return byPage;
+      const p = e.chosen.q.paragraph;
+      const r = strip.regions[0]!;
+      const now = await traceGlyphs(after, e.chosen.page + 1, e.password).catch(() => []);
+      const was = new Set(e.chosen.traced.map((g) => `${g.font}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}|${g.y.toFixed(2)}`));
+      const below = now.find((g) => visible(g) && Math.abs(g.size - p.size) < 0.01 * p.size && g.x >= r.x0 && g.x < r.x1 && g.y > strip.bottom + 0.03 * p.size && !was.has(`${g.font}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}|${g.y.toFixed(2)}`));
+      if (!below) return byPage;
+      return { file: e.file, status: "不一致", reason: "1-3 段の下の端", detail: `段落が次の段へ続く段で、あふれた行を次の段の頭へ流さず、段の下の端（ベースライン ${strip.bottom.toFixed(2)}）より下に置いた（「${below.unicode}」${below.x.toFixed(2)},${below.y.toFixed(2)}）［${e.what}］` };
     }
-    // ページをまたぐ流れ（flow.ts）：ページが増えたら、縦に続く1枚（直したページの下に、足したページを、ページごとのずれだけ
-    // 下げて続けたもの）の上で、これまでと同じ判定をする。ずれは、足したページの字を、元の字か段落の行に組にして求める
-    const base = await pageCount(path, password);
-    const traceAt = (f: string, i: number) => tracePage(f, i, password);
-    let sheets: TracedPage[] = [];
-    if (Number.isFinite(base)) {
-      const flow = await addedPages(path, after, page, base, await pageCount(after, password), traceAt).catch((e: Error): [string, string] => ["1-3 足したページ", `読めない（${String(e.message).slice(0, 200)}）`]);
-      if (isProblem(flow)) return bad(...flow);
-      sheets = flow;
-    }
-    const onPage = traced1;
-    // 1枚の上では、直したページのうちページの下の端より下にある字（元から外にある字：見えない）は数えない（足したページの
-    // 所に重なるため。直してページの外へ出た字は、下の offPage で数える）
-    const inside = (g: DeviceGlyph) => sheets.length === 0 || g.y <= sheets[0]!.height;
-    const before = chosen!.traced.filter(inside);
-    traced1 = traced1.filter(inside);
-    const offsets: number[] = [];
-    for (const [i, t] of sheets.entries()) {
-      const sofar = readBack(p, tracedLines(traced1), q.expected.length);
-      const complete = joined(sofar.rows).texts.length >= q.expected.length && !HYPHEN.test(joined(sofar.rows).texts.at(-1) ?? "");
-      const sent0 = (sofar.rows.length - p.lines.length) * p.pitch;
-      // 段落が続くなら、足したページのいちばん上の段落の書体の行が、段落の次の行。終わっていれば、元の字（送った長さだけ動いた
-      // もの）と組にする
-      const head = complete ? null : { style: style(p.lines[0]!.glyphs[0]!), next: baseline(p, sofar.rows.length) };
-      const off = sheetOffset(t.glyphs, complete ? before : [], sent0, head, style);
-      if (off === null) return t.glyphs.some(visible) ? bad("1-3 足したページ", `足した ${page + 2 + i} ページの字が、元の字にも段落の続きにも組にならない`) : out("対象外", "足したページ（字なし）", `足した ${page + 2 + i} ページに字がない［${what}］`);
-      offsets.push(off);
-      traced1 = [...traced1, ...t.glyphs.map((g) => ({ ...g, y: g.y + off }))];
-    }
-    const got = readBack(p, tracedLines(traced1), q.expected.length);
-    if (process.env.AUDIT_PARA_DEBUG) {
-      const show = (y: number, x0: number, x1: number, ws: readonly Word[]) => `  ${y.toFixed(2)} ${x0.toFixed(2)}-${x1.toFixed(2)} ${ws.map((w) => w.text).join(" ")}  [${gapsOf(ws).map((g) => g.toFixed(2)).join(",")}]`;
-      console.log(`${file} 元（右 ${p.right.toFixed(2)} 上限 ${p.upper.toFixed(2)} 語の間 ${p.gaps?.map((g) => g.toFixed(2))}）\n${p.lines.map((l, i) => show(l.y, l.x0, l.x1, p.words[i]!)).join("\n")}\n後\n${got.rows.map((r) => show(r.y, r.x0, r.x1, r.words)).join("\n")}`);
-    }
-    const layout = judgeLayout(q, got);
-    if (layout) return bad(...layout);
-    // 2-1：pdf.js・pdftotext
-    let items1: PdfjsItem[];
-    let words1: PopplerWord[];
-    try {
-      items1 = await pdfjsItems(after, page + 1, password);
-      for (const [i, off] of offsets.entries()) items1 = [...items1, ...(await pdfjsItems(after, page + 2 + i, password)).map((it) => ({ ...it, y: it.y + off }))];
-    } catch (e) {
-      return bad("2-1 pdf.js", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
-    }
-    try {
-      words1 = await popplerWords(after, page + 1, password);
-      for (const [i, off] of offsets.entries()) words1 = [...words1, ...(await popplerWords(after, page + 2 + i, password)).map((w) => ({ ...w, y0: w.y0 + off, y1: w.y1 + off }))];
-    } catch (e) {
-      return bad("2-1 pdftotext", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
-    }
-    const norm = (t: string) => (hyphenated(p) ? dehyphen(t) : t);
-    const want = norm(squash(q.expected.map((w) => w.text).join("")));
-    const o = otherReads(p, got.rows.map((r) => r.y), items1, words1);
-    if (norm(o.pdfjs) !== want) return bad("2-1 pdf.js", `「${want}」のはずが「${norm(o.pdfjs)}」`);
-    if (norm(o.poppler) !== want) return bad("2-1 pdftotext", `「${want}」のはずが「${norm(o.poppler)}」`);
-
-    // 1-3：行の数が変わらなければ、段落の帯の外の字と画素は変わらない。変われば（後ろを送る・上げる）、段落の外の物は、
-    // 元のままか、段落より下の物が、増えた・減った行の数 × 行送りだけ、形を保って縦に動く（requirements.md 1-3）
-    const rows = got.rows.length;
-    const moved = rows !== p.lines.length;
-    // 段落の字：ベースラインが段落の行の間（上下に字の大きさの 0.6 倍まで）で、左右が帯の中
-    const [bx0, by0, bx1] = box(p, Math.max(rows, p.lines.length));
-    const top = p.lines[0]!.y - 0.6 * p.size;
-    const oldBottom = baseline(p, p.lines.length - 1) + 0.6 * p.size;
-    const newBottom = baseline(p, rows - 1) + 0.6 * p.size;
-    const across = (g: DeviceGlyph) => g.x < bx1 && g.x + Math.max(g.adv, 0) > bx0;
-    const sent = (rows - p.lines.length) * p.pitch;
-    const inherited: DeviceGlyph[] = [];
-    const glyphs = sentGlyphs(
-      before.filter((g) => !(across(g) && g.y > top && g.y < oldBottom)),
-      traced1.filter((g) => !(across(g) && g.y > top && g.y < newBottom)),
-      (g) => g.y >= oldBottom,
-      sent,
-      rows - p.lines.length,
-      inherited,
-    );
-    if (typeof glyphs === "string") return bad("1-3 字", `段落の外で${glyphs}`);
-    // ページをまたぐ流れ：1枚の上で、ページの境は行の間にあり、直したページに残った物（動いた字・段落の字）より前のものが、
-    // 足したページに行くことはない。直したページの画素は、境（cut）より下へ動く物が消えてよい（足したページで見る）
-    let cut = Infinity;
-    if (offsets.length > 0) {
-      const key = (g: DeviceGlyph) => `${style(g)}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}`;
-      const still = new Map<string, number[]>();
-      for (const f of before) if (visible(f)) still.get(key(f))?.push(f.y) ?? still.set(key(f), [f.y]);
-      const kept = onPage.filter((g) => visible(g) && inside(g) && g.y > top && !(still.get(key(g)) ?? []).some((y) => Math.abs(y - g.y) < 0.01));
-      const sheetGlyphs = traced1.slice(onPage.filter(inside).length).filter(visible);
-      const lastKept = kept.reduce((m, g) => Math.max(m, g.y + 0.25 * g.size), -Infinity);
-      const firstSent = sheetGlyphs.reduce((m, g) => Math.min(m, g.y - 0.75 * g.size), Infinity);
-      if (lastKept > firstSent + 0.01) return bad("1-3 ページの境", `直したページに残った字（1枚の上の ${lastKept.toFixed(2)} まで）より前の字（${firstSent.toFixed(2)} から）が、足したページへ行った`);
-      cut = Number.isFinite(lastKept) ? (lastKept + firstSent) / 2 : firstSent;
-    }
-
-    // 画素：行の数が変われば、送った長さ（字の動いた長さ）がちょうど整数の画素になる解像度で描く（形を保って動いたかを、
-    // 1画素も違わないかで見るため）
-    const embedded = await embeddedFonts(path, page + 1, password).catch(() => new Set<string>());
-    // 埋め込まれていない書体の字は、描画系が機械の書体で描く（幅・高さが MuPDF と違う）：帯をページの幅いっぱい・上下に広く
-    const wide = p.lines.some((l) => l.glyphs.some((g) => !embedded.has(g.font)));
-    const first = moved ? Math.round((glyphs * CORPUS_DPI) / 72) || Math.sign(glyphs) : 0;
-    const at = (shift: number) => {
-      const dpi = moved ? (72 * shift) / glyphs : CORPUS_DPI;
-      const s = dpi / 72;
-      const band = (r: number): PixelBox => [
-        wide ? -1e6 : Math.floor(bx0 * s) - 2,
-        Math.floor((by0 - (wide ? 0.4 : 0.2) * p.size) * s) - 2,
-        wide ? 1e6 : Math.ceil(bx1 * s) + 2,
-        Math.ceil((box(p, r)[3] + (wide ? 0.45 : 0.2) * p.size) * s) + 2,
-      ];
-      const aBand = band(p.lines.length);
-      // 元の文書にあった重なり（送る側の字が重なっていた、動かない字）の所と、そこから送られた先は比べない（字は MuPDF の
-      // 字で確かめてある）
-      const skip = inherited.map((h): PixelBox => [Math.floor((h.x - 0.1 * h.size) * s) - 2, Math.floor((h.y - 1.1 * h.size) * s) - 2, Math.ceil((h.x + h.adv + 0.1 * h.size) * s) + 2, Math.ceil((h.y + 0.35 * h.size) * s) + 2]);
-      return { shift, dpi, aBand, skip, bBand: (moved ? [aBand[0], aBand[1], aBand[2], aBand[3] + shift] : band(rows)) as PixelBox };
-    };
-    const one = at(first);
-    const renders = await Promise.all(
-      RENDERERS.map(async (r): Promise<[Renderer, Raster | null, Raster | null, Raster | null]> => {
-        const a = await r.renderPage(path, page + 1, one.dpi, password).catch(() => null);
-        if (!a) return [r, null, null, null];
-        const [b, c] = await Promise.all([r.renderPage(after, page + 1, one.dpi, password).catch(() => null), r.renderPage(back, page + 1, one.dpi, password).catch(() => null)]);
-        return [r, a, b, c];
-      }),
-    );
-    // 送った字が、ページの外へ出ない（ページの高さは、描画の高さから。送ると外へ出る場面は、断って理由を出すのが要件）
-    const page0 = renders.find(([, a]) => a !== null)?.[1];
-    if (moved && page0) {
-      const n = offPage(chosen!.traced, onPage, (page0.height * 72) / one.dpi);
-      if (n > 0) return bad("1-3 ページの外", `送ると ${n} 字がページの外へ出た（ページをまたぐ流れができるまでは、断って理由を出す）`);
-    }
-    // 送った部分の地が一様でない（背景の画像・色の濃淡の上の字）と、送った物の画素を地から分けられない：画素は段落より上だけ見る
-    const ground = moved && renders.some(([, a]) => a !== null && groundShare(a, one.aBand[3]) < 0.5);
-    /** 描画系ごとに、直したページから消えた物（元のページの表示の座標の矩形） */
-    const gone = new Map<string, PixelBox[]>();
-    for (const [r, a, b, c] of renders) {
-      if (!a) continue;
-      if (!b) return bad(`1-3 ${r.name}`, "直したものを描けない");
-      if (ground) {
-        const d = difference(a, b, [[-1e6, one.aBand[1], 1e6, 1e6]]);
-        if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落より上で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
-      } else if (moved) {
-        // 描画系は字の位置を画素や画素の何分の1かに丸める（PDFium は字の縦の位置を画素に、pdf.js は縁の明るさを細かい段に）
-        // ので、送った長さがちょうど整数の画素でも、丸めの境に近い行は、送った先で1画素ずれたり縁の明るさが変わったりする
-        // （動いていない所では起きない）。送る画素の数を1ずつ増やした解像度で4つまで描き、どれかで1画素も違わなければよい
-        // ページを足したなら、送った先の上の端が境（cut）より下の物は、このページから消えてよい（足したページに来たかを下で見る）
-        const g0: PixelBox[] = [];
-        let d = sentDifference(a, b, one.aBand, one.bBand, one.aBand[3], one.shift, one.skip, (cut * one.dpi) / 72, g0);
-        let left = { boxes: g0, s: one.dpi / 72 };
-        for (let k = 1; k < 4 && d.pixels > 0; k++) {
-          const t = at(first + k * Math.sign(first));
-          const [a2, b2] = await Promise.all([r.renderPage(path, page + 1, t.dpi, password), r.renderPage(after, page + 1, t.dpi, password)]);
-          const g2: PixelBox[] = [];
-          const d2 = sentDifference(a2, b2, t.aBand, t.bBand, t.aBand[3], t.shift, t.skip, (cut * t.dpi) / 72, g2);
-          if (d2.pixels === 0) (d = d2, (left = { boxes: g2, s: t.dpi / 72 }));
-        }
-        gone.set(r.name, left.boxes.map(([x0, y0, x1, y1]): PixelBox => [x0 / left.s, y0 / left.s, x1 / left.s, y1 / left.s]));
-        if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の帯の外で ${d.pixels} 画素が、後ろを ${one.shift} 画素送った形と違う（${one.dpi.toFixed(3)} dpi。${d.box?.join(",")}。送る画素の数を3つ増やしても同じく違う）`);
-      } else {
-        const d = difference(a, b, [one.bBand]);
-        if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の帯の外で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
-      }
-      if (!c) return bad(`1-2 ${r.name}`, "取り消したものを描けない");
-      const u = difference(a, c);
-      if (u.pixels > 0) return bad(`1-2 ${r.name}`, `取り消したもので ${u.pixels} 画素が違う（${u.box?.join(",")}）`);
-    }
-    if (Number.isFinite(base) && (await pageCount(back, password)) !== base) return bad("1-2 ページ", `取り消したもののページの数が ${await pageCount(back, password)}（元は ${base}）`);
-    // 足したページ：ほかのページは並びがずれるだけ。足したページの画素は、直したページから消えた物が、元の所から1枚の上で
-    // 送った長さだけ動いた所（足したページの上では、元の所から glyphs − ずれ）に、形を保って来たもの・地・ページの地と枠だけ。
-    // 直したページから消えた物は、どれも、どれかの足したページに来ている
-    if (offsets.length > 0) {
-      const others = await otherPagesDrawn(path, after, page, base, offsets.length, RENDERERS, CORPUS_DPI, password, (a, b) => difference(a, b));
-      if (others) return bad(...others);
-    }
-    if (offsets.length > 0 && !ground) {
-      const shifts = sheets.map((t, i) => sheetShift(t.glyphs, before, glyphs - offsets[i]!));
-      const pts = (q: readonly number[], s: number, dy = 0): PixelBox => [wide ? -1e6 : Math.floor(q[0]! * s) - 2, Math.floor((q[1]! + dy) * s) - 2, wide ? 1e6 : Math.ceil(q[2]! * s) + 2, Math.ceil((q[3]! + dy) * s) + 2];
-      const paraBand = (r: number) => [bx0, by0 - (wide ? 0.4 : 0.2) * p.size, bx1, box(p, r)[3] + (wide ? 0.45 : 0.2) * p.size];
-      const neighbor = page + 1 < base ? page + 1 : page - 1 >= 0 ? page - 1 : -1;
-      // 比べる元：元のページと、注釈を外した元のページ（flow.ts の withoutAnnots）。どちらかで満たせばよい
-      const bare = join(dir, "bare.pdf");
-      const refs = [path, ...((await withoutAnnots(path, page + 1, bare, password).catch(() => false)) ? [bare] : [])];
-      for (const [r, a0] of renders) {
-        if (!a0) continue;
-        const arrived: PixelBox[] = [];
-        for (const [i, off] of offsets.entries()) {
-          const dS = shifts[i]!;
-          const m0 = Math.round((dS * CORPUS_DPI) / 72) || Math.sign(dS) || 1;
-          let best: { pixels: number; box: readonly number[] | null; dpi: number } | null = null;
-          for (let t = 0; t < refs.length * 4 && (best === null || best.pixels > 0); t++) {
-            const k = t % 4;
-            const m = m0 + k * Math.sign(m0);
-            const dpi = (72 * m) / dS;
-            const s = dpi / 72;
-            const [a, b, f] = await Promise.all([
-              r.renderPage(refs[Math.floor(t / 4)]!, page + 1, dpi, password),
-              r.renderPage(after, page + 2 + i, dpi, password).catch(() => null),
-              neighbor >= 0 ? r.renderPage(path, neighbor + 1, dpi, password).catch(() => null) : Promise.resolve(null),
-            ]);
-            if (!b) return bad(`1-3 ${r.name}`, `足した ${page + 2 + i} ページを描けない`);
-            const d = sheetDifference(a, b, m, Math.floor((cut - glyphs) * s) - 1, pts(paraBand(p.lines.length), s), pts(paraBand(rows), s, -off), f);
-            if (best === null || d.pixels < best.pixels) best = { pixels: d.pixels, box: d.box, dpi };
-            if (d.pixels === 0) arrived.push(...d.arrived.map(([x0, y0, x1, y1]): PixelBox => [x0 / s, y0 / s, x1 / s, y1 / s]));
-          }
-          if (best!.pixels > 0) return bad(`1-3 ${r.name}`, `足した ${page + 2 + i} ページで ${best!.pixels} 画素が、直したページから送った物を形を保って描いた形と違う（${best!.dpi.toFixed(3)} dpi。${best!.box?.join(",")}。送る画素の数を3つ増やしても同じく違う）`);
-        }
-        // 解像度が違うと、つながった画素のかたまりの分かれ方が少し違うので、消えた物の中心が、来た物の矩形（1.5 画素ふくらませる）に入るかで見る
-        const tol = 1.5 / (CORPUS_DPI / 72);
-        const lost = (gone.get(r.name) ?? []).filter(([x0, y0, x1, y1]) => {
-          const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-          return !arrived.some(([u0, v0, u1, v1]) => cx >= u0 - tol && cx <= u1 + tol && cy >= v0 - tol && cy <= v1 + tol);
-        });
-        if (lost.length > 0) return bad(`1-3 ${r.name}`, `直したページから消えた ${lost.length} の物が、足したページに来ていない（元のページの ${lost[0]!.map((v) => v.toFixed(1)).join(",")} など）`);
-      }
-    }
-
-    // 2-6 組みは、直したあとの文字列で決まる（作者が初めからこう書いていたら、の組みは、打ち方によらない）：
-    //   打ち方：同じ編集で、足す語を1字ずつ（前の編集が返すキャレットの位置に）打っても、ページの見える字の組みは同じ
-    //   消して戻る：足す語だけを打ち、打った所を選んで消すと（文字列は元のまま）、ページの見える字の組みは元と同じ
-    const again = async (name: string, act: (editor: DocumentEditor) => string | null, pages?: number): Promise<DeviceGlyph[] | string> => {
-      const o2 = await openForEdit(data, password);
-      let why: string | null;
-      try {
-        why = act(o2.editor);
-      } catch (e) {
-        why = `例外 ${(e as Error).name}：${String((e as Error).message).slice(0, 200)}`;
-      }
-      if (why) return why;
-      const f = join(dir, `${name}.pdf`);
-      const bytes = o2.doc.save({ randomBytes: fixedRandom(41) });
-      writeFileSync(f, bytes);
-      if (keep) writeFileSync(join(keep, `${file}.${name}.pdf`), bytes);
-      // ページの数も同じ（足したページの字も、まとめて入れたときと同じ）
-      if (pages !== undefined && Number.isFinite(base)) {
-        const n = await pageCount(f, password);
-        if (n !== pages) return `ページの数が ${n}（まとめて入れたもの・元は ${pages}）`;
-        if (name === "para-keys") {
-          for (const [i, t] of sheets.entries()) {
-            const u = await tracePage(f, page + 2 + i, password).catch(() => null);
-            const d = u ? sameGlyphs(t.glyphs, u.glyphs) : "足したページを読めない";
-            if (d) return `足した ${page + 2 + i} ページの字が違う（${d}）`;
-          }
-        }
-      }
-      return traceGlyphs(f, page + 1, password).catch((e: Error) => `MuPDF が読めない（${String(e.message).slice(0, 200)}）`);
-    };
-    const keys = await again("para-keys", (ed) => perform(ed, page, q, "keys"), base + sheets.length);
-    if (typeof keys === "string") return bad("2-6 打ち方", `1字ずつ打つと、まとめて入れたときと違う：${keys}`);
-    const k = sameGlyphs(onPage, keys);
-    if (k) return bad("2-6 打ち方", `1字ずつ打つと、まとめて入れたときと組みが違う（${k}）`);
-    const erased = await again("para-erased", (ed) => {
-      const at = typingPlace(ed, page, q);
-      if (typeof at === "string") return at;
-      const end = type(ed, page, at, typedText(q), "batch");
-      if (typeof end === "string") return end;
-      const t = context(p.words.flat(), q.a);
-      const from = locate(ed, page, t.before, squash(typedText(q)));
-      if (typeof from === "string") return from;
-      return notDone(ed.page(page).edit(from, end, ""));
-    }, base);
-    if (typeof erased === "string") return bad("2-6 消して戻る", `打った語を消せない：${erased}`);
-    const e = sameGlyphs(chosen!.traced, erased);
-    if (e) return bad("2-6 消して戻る", `打った語を消すと、元の組みに戻らない（${e}）`);
-    if (ground) return out("対象外", "送り（地）", `行の数が ${p.lines.length} から ${rows} に変わり、後ろを ${glyphs.toFixed(4)} 送った。送った部分の地が一様でなく、送った物の画素の形を確かめられない（字と段落より上の画素は満たす）［${what}］`);
-    return out("満たす", "", moved ? `${what}。行の数が ${p.lines.length} から ${rows} に変わり、後ろを ${glyphs.toFixed(4)} 送った` : what);
+    const byStrip = await judgeStrip(e, strip, dir, after, back);
+    if (!byStrip) return byPage;
+    return byStrip.outcome.status === "満たす" || byStrip.flowed ? byStrip.outcome : byPage;
   });
+}
+
+/** ページの上の判定（手順は、このファイルの初めの説明） */
+async function judgePage(e: Edited, dir: string, after: string, back: string): Promise<Outcome> {
+  const { file, path, password, chosen, what } = e;
+  const { page, q } = chosen;
+  const p = q.paragraph;
+  const out = (status: Status, reason: string, detail = ""): Outcome => ({ file, status, reason, detail });
+  const bad = (reason: string, detail: string) => out("不一致", reason, `${detail}［${what}］`);
+
+  const [q0, q1] = await Promise.all([qpdfCheck(path, password), qpdfCheck(after, password)]);
+  if (badness(q1) > badness(q0)) return bad("qpdf", `qpdf --check：元 ${q0}、直したもの ${q1}`);
+
+  // 2-1・2-2・2-5・2-6：MuPDF の字
+  let traced1: DeviceGlyph[];
+  try {
+    traced1 = await traceGlyphs(after, page + 1, password);
+  } catch (e) {
+    return bad("2-1 MuPDF", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
+  }
+  // ページをまたぐ流れ（flow.ts）：ページが増えたら、縦に続く1枚（直したページの下に、足したページを、ページごとのずれだけ
+  // 下げて続けたもの）の上で、これまでと同じ判定をする。ずれは、足したページの字を、元の字か段落の行に組にして求める
+  const base = await pageCount(path, password);
+  const traceAt = (f: string, i: number) => tracePage(f, i, password);
+  let sheets: TracedPage[] = [];
+  if (Number.isFinite(base)) {
+    const flow = await addedPages(path, after, page, base, await pageCount(after, password), traceAt).catch((e: Error): [string, string] => ["1-3 足したページ", `読めない（${String(e.message).slice(0, 200)}）`]);
+    if (isProblem(flow)) return bad(...flow);
+    sheets = flow;
+  }
+  const onPage = traced1;
+  // 1枚の上では、直したページのうちページの下の端より下にある字（元から外にある字：見えない）は数えない（足したページの
+  // 所に重なるため。直してページの外へ出た字は、下の offPage で数える）
+  const inside = (g: DeviceGlyph) => sheets.length === 0 || g.y <= sheets[0]!.height;
+  const before = chosen!.traced.filter(inside);
+  traced1 = traced1.filter(inside);
+  const offsets: number[] = [];
+  for (const [i, t] of sheets.entries()) {
+    const sofar = readBack(p, tracedLines(traced1), q.expected.length);
+    const complete = joined(sofar.rows).texts.length >= q.expected.length && !HYPHEN.test(joined(sofar.rows).texts.at(-1) ?? "");
+    const sent0 = (sofar.rows.length - p.lines.length) * p.pitch;
+    // 段落が続くなら、足したページのいちばん上の段落の書体の行が、段落の次の行。終わっていれば、元の字（送った長さだけ動いた
+    // もの）と組にする
+    const head = complete ? null : { style: style(p.lines[0]!.glyphs[0]!), next: baseline(p, sofar.rows.length) };
+    const off = sheetOffset(t.glyphs, complete ? before : [], sent0, head, style);
+    if (off === null) return t.glyphs.some(visible) ? bad("1-3 足したページ", `足した ${page + 2 + i} ページの字が、元の字にも段落の続きにも組にならない`) : out("対象外", "足したページ（字なし）", `足した ${page + 2 + i} ページに字がない［${what}］`);
+    offsets.push(off);
+    traced1 = [...traced1, ...t.glyphs.map((g) => ({ ...g, y: g.y + off }))];
+  }
+  const got = readBack(p, tracedLines(traced1), q.expected.length);
+  if (process.env.AUDIT_PARA_DEBUG) {
+    const show = (y: number, x0: number, x1: number, ws: readonly Word[]) => `  ${y.toFixed(2)} ${x0.toFixed(2)}-${x1.toFixed(2)} ${ws.map((w) => w.text).join(" ")}  [${gapsOf(ws).map((g) => g.toFixed(2)).join(",")}]`;
+    console.log(`${file} 元（右 ${p.right.toFixed(2)} 上限 ${p.upper.toFixed(2)} 語の間 ${p.gaps?.map((g) => g.toFixed(2))}）\n${p.lines.map((l, i) => show(l.y, l.x0, l.x1, p.words[i]!)).join("\n")}\n後\n${got.rows.map((r) => show(r.y, r.x0, r.x1, r.words)).join("\n")}`);
+  }
+  const layout = judgeLayout(q, got);
+  if (layout) return bad(...layout);
+  // 2-1：pdf.js・pdftotext
+  let items1: PdfjsItem[];
+  let words1: PopplerWord[];
+  try {
+    items1 = await pdfjsItems(after, page + 1, password);
+    for (const [i, off] of offsets.entries()) items1 = [...items1, ...(await pdfjsItems(after, page + 2 + i, password)).map((it) => ({ ...it, y: it.y + off }))];
+  } catch (e) {
+    return bad("2-1 pdf.js", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
+  }
+  try {
+    words1 = await popplerWords(after, page + 1, password);
+    for (const [i, off] of offsets.entries()) words1 = [...words1, ...(await popplerWords(after, page + 2 + i, password)).map((w) => ({ ...w, y0: w.y0 + off, y1: w.y1 + off }))];
+  } catch (e) {
+    return bad("2-1 pdftotext", `直したものを読めない（${String((e as Error).message).slice(0, 200)}）`);
+  }
+  const norm = (t: string) => (hyphenated(p) ? dehyphen(t) : t);
+  const want = norm(squash(q.expected.map((w) => w.text).join("")));
+  const o = otherReads(p, got.rows.map((r) => r.y), items1, words1);
+  if (norm(o.pdfjs) !== want) return bad("2-1 pdf.js", `「${want}」のはずが「${norm(o.pdfjs)}」`);
+  if (norm(o.poppler) !== want) return bad("2-1 pdftotext", `「${want}」のはずが「${norm(o.poppler)}」`);
+
+  // 1-3：行の数が変わらなければ、段落の帯の外の字と画素は変わらない。変われば（後ろを送る・上げる）、段落の外の物は、
+  // 元のままか、段落より下の物が、増えた・減った行の数 × 行送りだけ、形を保って縦に動く（requirements.md 1-3）
+  const rows = got.rows.length;
+  const moved = rows !== p.lines.length;
+  // 段落の字：ベースラインが段落の行の間（上下に字の大きさの 0.6 倍まで）で、左右が帯の中
+  const [bx0, by0, bx1] = box(p, Math.max(rows, p.lines.length));
+  const top = p.lines[0]!.y - 0.6 * p.size;
+  const oldBottom = baseline(p, p.lines.length - 1) + 0.6 * p.size;
+  const newBottom = baseline(p, rows - 1) + 0.6 * p.size;
+  const across = (g: DeviceGlyph) => g.x < bx1 && g.x + Math.max(g.adv, 0) > bx0;
+  const sent = (rows - p.lines.length) * p.pitch;
+  const inherited: DeviceGlyph[] = [];
+  const glyphs = sentGlyphs(
+    before.filter((g) => !(across(g) && g.y > top && g.y < oldBottom)),
+    traced1.filter((g) => !(across(g) && g.y > top && g.y < newBottom)),
+    (g) => g.y >= oldBottom,
+    sent,
+    rows - p.lines.length,
+    inherited,
+  );
+  if (typeof glyphs === "string") return bad("1-3 字", `段落の外で${glyphs}`);
+  // ページをまたぐ流れ：1枚の上で、ページの境は行の間にあり、直したページに残った物（動いた字・段落の字）より前のものが、
+  // 足したページに行くことはない。直したページの画素は、境（cut）より下へ動く物が消えてよい（足したページで見る）
+  let cut = Infinity;
+  if (offsets.length > 0) {
+    const key = (g: DeviceGlyph) => `${style(g)}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}`;
+    const still = new Map<string, number[]>();
+    for (const f of before) if (visible(f)) still.get(key(f))?.push(f.y) ?? still.set(key(f), [f.y]);
+    const kept = onPage.filter((g) => visible(g) && inside(g) && g.y > top && !(still.get(key(g)) ?? []).some((y) => Math.abs(y - g.y) < 0.01));
+    const sheetGlyphs = traced1.slice(onPage.filter(inside).length).filter(visible);
+    const lastKept = kept.reduce((m, g) => Math.max(m, g.y + 0.25 * g.size), -Infinity);
+    const firstSent = sheetGlyphs.reduce((m, g) => Math.min(m, g.y - 0.75 * g.size), Infinity);
+    if (lastKept > firstSent + 0.01) return bad("1-3 ページの境", `直したページに残った字（1枚の上の ${lastKept.toFixed(2)} まで）より前の字（${firstSent.toFixed(2)} から）が、足したページへ行った`);
+    cut = Number.isFinite(lastKept) ? (lastKept + firstSent) / 2 : firstSent;
+  }
+
+  // 画素：行の数が変われば、送った長さ（字の動いた長さ）がちょうど整数の画素になる解像度で描く（形を保って動いたかを、
+  // 1画素も違わないかで見るため）
+  const embedded = await embeddedFonts(path, page + 1, password).catch(() => new Set<string>());
+  // 埋め込まれていない書体の字は、描画系が機械の書体で描く（幅・高さが MuPDF と違う）：帯をページの幅いっぱい・上下に広く
+  const wide = p.lines.some((l) => l.glyphs.some((g) => !embedded.has(g.font)));
+  const first = moved ? Math.round((glyphs * CORPUS_DPI) / 72) || Math.sign(glyphs) : 0;
+  const at = (shift: number) => {
+    const dpi = moved ? (72 * shift) / glyphs : CORPUS_DPI;
+    const s = dpi / 72;
+    const band = (r: number): PixelBox => [
+      wide ? -1e6 : Math.floor(bx0 * s) - 2,
+      Math.floor((by0 - (wide ? 0.4 : 0.2) * p.size) * s) - 2,
+      wide ? 1e6 : Math.ceil(bx1 * s) + 2,
+      Math.ceil((box(p, r)[3] + (wide ? 0.45 : 0.2) * p.size) * s) + 2,
+    ];
+    const aBand = band(p.lines.length);
+    // 元の文書にあった重なり（送る側の字が重なっていた、動かない字）の所と、そこから送られた先は比べない（字は MuPDF の
+    // 字で確かめてある）
+    const skip = inherited.map((h): PixelBox => [Math.floor((h.x - 0.1 * h.size) * s) - 2, Math.floor((h.y - 1.1 * h.size) * s) - 2, Math.ceil((h.x + h.adv + 0.1 * h.size) * s) + 2, Math.ceil((h.y + 0.35 * h.size) * s) + 2]);
+    return { shift, dpi, aBand, skip, bBand: (moved ? [aBand[0], aBand[1], aBand[2], aBand[3] + shift] : band(rows)) as PixelBox };
+  };
+  const one = at(first);
+  const renders = await Promise.all(
+    RENDERERS.map(async (r): Promise<[Renderer, Raster | null, Raster | null, Raster | null]> => {
+      const a = await r.renderPage(path, page + 1, one.dpi, password).catch(() => null);
+      if (!a) return [r, null, null, null];
+      const [b, c] = await Promise.all([r.renderPage(after, page + 1, one.dpi, password).catch(() => null), r.renderPage(back, page + 1, one.dpi, password).catch(() => null)]);
+      return [r, a, b, c];
+    }),
+  );
+  // 送った字が、ページの外へ出ない（ページの高さは、描画の高さから。送ると外へ出る場面は、断って理由を出すのが要件）
+  const page0 = renders.find(([, a]) => a !== null)?.[1];
+  if (moved && page0) {
+    const n = offPage(chosen!.traced, onPage, (page0.height * 72) / one.dpi);
+    if (n > 0) return bad("1-3 ページの外", `送ると ${n} 字がページの外へ出た（ページをまたぐ流れができるまでは、断って理由を出す）`);
+  }
+  // 送った部分の地が一様でない（背景の画像・色の濃淡の上の字）と、送った物の画素を地から分けられない：画素は段落より上だけ見る
+  const ground = moved && renders.some(([, a]) => a !== null && groundShare(a, one.aBand[3]) < 0.5);
+  /** 描画系ごとに、直したページから消えた物（元のページの表示の座標の矩形） */
+  const gone = new Map<string, PixelBox[]>();
+  for (const [r, a, b, c] of renders) {
+    if (!a) continue;
+    if (!b) return bad(`1-3 ${r.name}`, "直したものを描けない");
+    if (ground) {
+      const d = difference(a, b, [[-1e6, one.aBand[1], 1e6, 1e6]]);
+      if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落より上で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
+    } else if (moved) {
+      // 描画系は字の位置を画素や画素の何分の1かに丸める（PDFium は字の縦の位置を画素に、pdf.js は縁の明るさを細かい段に）
+      // ので、送った長さがちょうど整数の画素でも、丸めの境に近い行は、送った先で1画素ずれたり縁の明るさが変わったりする
+      // （動いていない所では起きない）。送る画素の数を1ずつ増やした解像度で4つまで描き、どれかで1画素も違わなければよい
+      // ページを足したなら、送った先の上の端が境（cut）より下の物は、このページから消えてよい（足したページに来たかを下で見る）
+      const g0: PixelBox[] = [];
+      let d = sentDifference(a, b, one.aBand, one.bBand, one.aBand[3], one.shift, one.skip, (cut * one.dpi) / 72, g0);
+      let left = { boxes: g0, s: one.dpi / 72 };
+      for (let k = 1; k < 4 && d.pixels > 0; k++) {
+        const t = at(first + k * Math.sign(first));
+        const [a2, b2] = await Promise.all([r.renderPage(path, page + 1, t.dpi, password), r.renderPage(after, page + 1, t.dpi, password)]);
+        const g2: PixelBox[] = [];
+        const d2 = sentDifference(a2, b2, t.aBand, t.bBand, t.aBand[3], t.shift, t.skip, (cut * t.dpi) / 72, g2);
+        if (d2.pixels === 0) (d = d2, (left = { boxes: g2, s: t.dpi / 72 }));
+      }
+      gone.set(r.name, left.boxes.map(([x0, y0, x1, y1]): PixelBox => [x0 / left.s, y0 / left.s, x1 / left.s, y1 / left.s]));
+      if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の帯の外で ${d.pixels} 画素が、後ろを ${one.shift} 画素送った形と違う（${one.dpi.toFixed(3)} dpi。${d.box?.join(",")}。送る画素の数を3つ増やしても同じく違う）`);
+    } else {
+      const d = difference(a, b, [one.bBand]);
+      if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落の帯の外で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
+    }
+    if (!c) return bad(`1-2 ${r.name}`, "取り消したものを描けない");
+    const u = difference(a, c);
+    if (u.pixels > 0) return bad(`1-2 ${r.name}`, `取り消したもので ${u.pixels} 画素が違う（${u.box?.join(",")}）`);
+  }
+  if (Number.isFinite(base) && (await pageCount(back, password)) !== base) return bad("1-2 ページ", `取り消したもののページの数が ${await pageCount(back, password)}（元は ${base}）`);
+  // 足したページ：ほかのページは並びがずれるだけ。足したページの画素は、直したページから消えた物が、元の所から1枚の上で
+  // 送った長さだけ動いた所（足したページの上では、元の所から glyphs − ずれ）に、形を保って来たもの・地・ページの地と枠だけ。
+  // 直したページから消えた物は、どれも、どれかの足したページに来ている
+  if (offsets.length > 0) {
+    const others = await otherPagesDrawn(path, after, page, base, offsets.length, RENDERERS, CORPUS_DPI, password, (a, b) => difference(a, b));
+    if (others) return bad(...others);
+  }
+  if (offsets.length > 0 && !ground) {
+    const shifts = sheets.map((t, i) => sheetShift(t.glyphs, before, glyphs - offsets[i]!));
+    const pts = (q: readonly number[], s: number, dy = 0): PixelBox => [wide ? -1e6 : Math.floor(q[0]! * s) - 2, Math.floor((q[1]! + dy) * s) - 2, wide ? 1e6 : Math.ceil(q[2]! * s) + 2, Math.ceil((q[3]! + dy) * s) + 2];
+    const paraBand = (r: number) => [bx0, by0 - (wide ? 0.4 : 0.2) * p.size, bx1, box(p, r)[3] + (wide ? 0.45 : 0.2) * p.size];
+    const neighbor = page + 1 < base ? page + 1 : page - 1 >= 0 ? page - 1 : -1;
+    // 比べる元：元のページと、注釈を外した元のページ（flow.ts の withoutAnnots）。どちらかで満たせばよい
+    const bare = join(dir, "bare.pdf");
+    const refs = [path, ...((await withoutAnnots(path, page + 1, bare, password).catch(() => false)) ? [bare] : [])];
+    for (const [r, a0] of renders) {
+      if (!a0) continue;
+      const arrived: PixelBox[] = [];
+      for (const [i, off] of offsets.entries()) {
+        const dS = shifts[i]!;
+        const m0 = Math.round((dS * CORPUS_DPI) / 72) || Math.sign(dS) || 1;
+        let best: { pixels: number; box: readonly number[] | null; dpi: number } | null = null;
+        for (let t = 0; t < refs.length * 4 && (best === null || best.pixels > 0); t++) {
+          const k = t % 4;
+          const m = m0 + k * Math.sign(m0);
+          const dpi = (72 * m) / dS;
+          const s = dpi / 72;
+          const [a, b, f] = await Promise.all([
+            r.renderPage(refs[Math.floor(t / 4)]!, page + 1, dpi, password),
+            r.renderPage(after, page + 2 + i, dpi, password).catch(() => null),
+            neighbor >= 0 ? r.renderPage(path, neighbor + 1, dpi, password).catch(() => null) : Promise.resolve(null),
+          ]);
+          if (!b) return bad(`1-3 ${r.name}`, `足した ${page + 2 + i} ページを描けない`);
+          const d = sheetDifference(a, b, m, Math.floor((cut - glyphs) * s) - 1, pts(paraBand(p.lines.length), s), pts(paraBand(rows), s, -off), f);
+          if (best === null || d.pixels < best.pixels) best = { pixels: d.pixels, box: d.box, dpi };
+          if (d.pixels === 0) arrived.push(...d.arrived.map(([x0, y0, x1, y1]): PixelBox => [x0 / s, y0 / s, x1 / s, y1 / s]));
+        }
+        if (best!.pixels > 0) return bad(`1-3 ${r.name}`, `足した ${page + 2 + i} ページで ${best!.pixels} 画素が、直したページから送った物を形を保って描いた形と違う（${best!.dpi.toFixed(3)} dpi。${best!.box?.join(",")}。送る画素の数を3つ増やしても同じく違う）`);
+      }
+      // 解像度が違うと、つながった画素のかたまりの分かれ方が少し違うので、消えた物の中心が、来た物の矩形（1.5 画素ふくらませる）に入るかで見る
+      const tol = 1.5 / (CORPUS_DPI / 72);
+      const lost = (gone.get(r.name) ?? []).filter(([x0, y0, x1, y1]) => {
+        const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+        return !arrived.some(([u0, v0, u1, v1]) => cx >= u0 - tol && cx <= u1 + tol && cy >= v0 - tol && cy <= v1 + tol);
+      });
+      if (lost.length > 0) return bad(`1-3 ${r.name}`, `直したページから消えた ${lost.length} の物が、足したページに来ていない（元のページの ${lost[0]!.map((v) => v.toFixed(1)).join(",")} など）`);
+    }
+  }
+
+  if (e.retype) {
+    const r = await retyped(e, dir, base, sheets, onPage);
+    if (r) return bad(...r);
+  }
+  if (ground) return out("対象外", "送り（地）", `行の数が ${p.lines.length} から ${rows} に変わり、後ろを ${glyphs.toFixed(4)} 送った。送った部分の地が一様でなく、送った物の画素の形を確かめられない（字と段落より上の画素は満たす）［${what}］`);
+  return out("満たす", "", moved ? `${what}。行の数が ${p.lines.length} から ${rows} に変わり、後ろを ${glyphs.toFixed(4)} 送った` : what);
+}
+
+/**
+ * 2-6 組みは、直したあとの文字列で決まる（作者が初めからこう書いていたら、の組みは、打ち方によらない）：同じ編集を、
+ * 実装者の入口で直し直して確かめる。onPage は、まとめて入れた直したページの字、sheets は足したページ。満たさなければ [理由, 手がかり]
+ */
+async function retyped(edited: Edited, dir: string, base: number, sheets: readonly TracedPage[], onPage: readonly DeviceGlyph[]): Promise<[string, string] | null> {
+  const { file, password, data, chosen } = edited;
+  const { page, q } = chosen;
+  const p = q.paragraph;
+  const keep = process.env.AUDIT_CORPUS_KEEP;
+  // 2-6 組みは、直したあとの文字列で決まる（作者が初めからこう書いていたら、の組みは、打ち方によらない）：
+  //   打ち方：同じ編集で、足す語を1字ずつ（前の編集が返すキャレットの位置に）打っても、ページの見える字の組みは同じ
+  //   消して戻る：足す語だけを打ち、打った所を選んで消すと（文字列は元のまま）、ページの見える字の組みは元と同じ
+  const again = async (name: string, act: (editor: DocumentEditor) => string | null, pages?: number): Promise<DeviceGlyph[] | string> => {
+    const o2 = await openForEdit(data, password);
+    let why: string | null;
+    try {
+      why = act(o2.editor);
+    } catch (e) {
+      why = `例外 ${(e as Error).name}：${String((e as Error).message).slice(0, 200)}`;
+    }
+    if (why) return why;
+    const f = join(dir, `${name}.pdf`);
+    const bytes = o2.doc.save({ randomBytes: fixedRandom(41) });
+    writeFileSync(f, bytes);
+    if (keep) writeFileSync(join(keep, `${file}.${name}.pdf`), bytes);
+    // ページの数も同じ（足したページの字も、まとめて入れたときと同じ）
+    if (pages !== undefined && Number.isFinite(base)) {
+      const n = await pageCount(f, password);
+      if (n !== pages) return `ページの数が ${n}（まとめて入れたもの・元は ${pages}）`;
+      if (name === "para-keys") {
+        for (const [i, t] of sheets.entries()) {
+          const u = await tracePage(f, page + 2 + i, password).catch(() => null);
+          const d = u ? sameGlyphs(t.glyphs, u.glyphs) : "足したページを読めない";
+          if (d) return `足した ${page + 2 + i} ページの字が違う（${d}）`;
+        }
+      }
+    }
+    return traceGlyphs(f, page + 1, password).catch((e: Error) => `MuPDF が読めない（${String(e.message).slice(0, 200)}）`);
+  };
+  const keys = await again("para-keys", (ed) => perform(ed, page, q, "keys"), base + sheets.length);
+  if (typeof keys === "string") return ["2-6 打ち方", `1字ずつ打つと、まとめて入れたときと違う：${keys}`];
+  const k = sameGlyphs(onPage, keys);
+  if (k) return ["2-6 打ち方", `1字ずつ打つと、まとめて入れたときと組みが違う（${k}）`];
+  const erased = await again("para-erased", (ed) => {
+    const at = typingPlace(ed, page, q);
+    if (typeof at === "string") return at;
+    const end = type(ed, page, at, typedText(q), "batch");
+    if (typeof end === "string") return end;
+    const t = context(p.words.flat(), q.a);
+    const from = locate(ed, page, t.before, squash(typedText(q)));
+    if (typeof from === "string") return from;
+    return notDone(ed.page(page).edit(from, end, ""));
+  }, base);
+  if (typeof erased === "string") return ["2-6 消して戻る", `打った語を消せない：${erased}`];
+  const back = sameGlyphs(chosen.traced, erased);
+  if (back) return ["2-6 消して戻る", `打った語を消すと、元の組みに戻らない（${back}）`];
+  return null;
+}
+
+/** 直した段落の段を、次の段と縦の1本につなぐ（strip.ts）。つなげなければ理由 */
+function stripOf(c: Chosen): Strip | string {
+  const p = c.q.paragraph;
+  const rows = tracedLines(c.traced).map((l) => ({ y: l.y, size: l.size, words: wordsOf(l) }));
+  const gaps = p.words.flatMap(gapsOf);
+  return columnStrip(rows, c.traced, { size: p.size, pitch: p.pitch, left: p.left, lines: p.lines, gmin: Math.min(...gaps), gmax: Math.max(...gaps) });
+}
+
+/**
+ * 段を縦の1本につないだ上での判定（2026-12-19 の決定。読み方は strip.ts の初め）。ページの上の判定（judgePage）と同じことを
+ * 1本の上で見る：2-1・2-2・2-5・2-6 は1本の上の MuPDF・pdf.js・pdftotext の字で、1-3 は、1本の上で段落の外の字・物が元の
+ * ままか、段落より下のものが増えた行の数 × 行送りだけ形を保って動いたか（字は MuPDF、画素は5つの描画系で、1本の矩形の
+ * 動きと送った長さがどれもちょうど整数の画素になる解像度で描いて並べたもの）。1本の外は、直したページでは元と1画素も
+ * 違わず、足したページでは地か元のほかのページの同じ所の物（柱・枠）だけ。1-2・qpdf・ほかのページ・打ち方もページの上と同じ。
+ * 流していない（直した段落の段より後ろの段の字が元のままで、ページも足していない）・ページを足したのに1本がページの終わりの
+ * 段までつながらない・行の数が変わらないときは null（1本の上で見ることがない）
+ */
+async function judgeStrip(e: Edited, strip: Strip, dir: string, after: string, back: string): Promise<{ outcome: Outcome; flowed: boolean } | null> {
+  const { file, path, password, chosen, what } = e;
+  const { page, q } = chosen;
+  const p = q.paragraph;
+  const note = `（段へ流した：直した段落の段から ${strip.regions.length} つの段${strip.open ? "とその後ろの足したページ" : ""}を1本につないで判定）`;
+  const out = (status: Status, reason: string, detail: string) => ({ outcome: { file, status, reason, detail: `${detail}［${what}］${note}` }, flowed: true });
+  const bad = (reason: string, detail: string) => out("不一致", reason, detail);
+
+  const base = await pageCount(path, password);
+  if (!Number.isFinite(base)) return null;
+  const traceAt = (f: string, i: number) => tracePage(f, i, password);
+  let edited: TracedPage;
+  try {
+    edited = await traceAt(after, page + 1);
+  } catch {
+    return null;
+  }
+  const flow = await addedPages(path, after, page, base, await pageCount(after, password), traceAt).catch((err: Error): [string, string] => ["1-3 足したページ", `読めない（${String(err.message).slice(0, 200)}）`]);
+  // ページの数・ほかのページ・足したページの大きさとページの外は、ページの上の判定と同じ（その理由のままにする）
+  if (isProblem(flow)) return null;
+  if (flow.length > 0 && !strip.open) return null;
+  // 流したか：直した段落の段より後ろの段の字（直したページの表示の座標）が変わったか、ページを足した
+  const later = (gs: readonly DeviceGlyph[]) =>
+    gs
+      .filter((g) => visible(g) && strip.regions.slice(1).some((r) => regionOf([r], 0, g.x + Math.max(g.adv, 0) / 2, g.y)))
+      .map((g) => `${g.font}|${g.glyph}|${g.unicode}|${g.x.toFixed(2)}|${g.y.toFixed(2)}`)
+      .sort()
+      .join("\n");
+  if (flow.length === 0 && later(chosen.traced) === later(edited.glyphs)) return null;
+
+  const [q0, q1] = await Promise.all([qpdfCheck(path, password), qpdfCheck(after, password)]);
+  if (badness(q1) > badness(q0)) return bad("qpdf", `qpdf --check：元 ${q0}、直したもの ${q1}`);
+  const regions = editedRegions(strip, flow.map((t) => t.glyphs), p.size);
+  const A = glyphsOnStrip(strip.regions, [chosen.traced]);
+  const B = glyphsOnStrip(regions, [edited.glyphs, ...flow.map((t) => t.glyphs)]);
+  // 足したページの、1本の外の字：元のほかのページ（直したページの次か前）の同じ所にある字（柱）だけ
+  const neighbor = page + 1 < base ? page + 1 : page - 1;
+  for (const [k, gs] of B.outside.entries()) {
+    const shown = gs.filter(visible);
+    if (k === 0 || shown.length === 0) continue;
+    const f = neighbor >= 0 ? (await traceAt(path, neighbor + 1)).glyphs : [];
+    const stray = shown.find((g) => !f.some((h) => h.unicode === g.unicode && h.font === g.font && Math.abs(h.x - g.x) < 0.05 && Math.abs(h.y - g.y) < 0.05));
+    if (stray) return bad("1-3 足したページ", `足した ${page + 1 + k} ページの、つないだ段の外に字 ${JSON.stringify(stray.unicode)}（${stray.x.toFixed(2)},${stray.y.toFixed(2)}）がある`);
+  }
+
+  // 2-1・2-2・2-5・2-6：1本の上の MuPDF の字
+  const got = readBack(p, tracedLines(B.glyphs), q.expected.length);
+  const layout = judgeLayout(q, got);
+  if (layout) return bad(...layout);
+  // 2-1：pdf.js・pdftotext（足したページも1本の上へ）
+  const sheetsOf = [page + 1, ...flow.map((_, i) => page + 2 + i)];
+  let items1: PdfjsItem[];
+  let words1: PopplerWord[];
+  try {
+    items1 = itemsOnStrip(regions, await Promise.all(sheetsOf.map((n) => pdfjsItems(after, n, password))));
+  } catch (err) {
+    return bad("2-1 pdf.js", `直したものを読めない（${String((err as Error).message).slice(0, 200)}）`);
+  }
+  try {
+    words1 = wordsOnStrip(regions, await Promise.all(sheetsOf.map((n) => popplerWords(after, n, password))));
+  } catch (err) {
+    return bad("2-1 pdftotext", `直したものを読めない（${String((err as Error).message).slice(0, 200)}）`);
+  }
+  const norm = (t: string) => (hyphenated(p) ? dehyphen(t) : t);
+  const want = norm(squash(q.expected.map((w) => w.text).join("")));
+  const o = otherReads(p, got.rows.map((r) => r.y), items1, words1);
+  if (norm(o.pdfjs) !== want) return bad("2-1 pdf.js", `「${want}」のはずが「${norm(o.pdfjs)}」`);
+  if (norm(o.poppler) !== want) return bad("2-1 pdftotext", `「${want}」のはずが「${norm(o.poppler)}」`);
+
+  // 1-3 字：1本の上で、段落の外の字は元のままか、段落より下のものが増えた行の数 × 行送りだけ縦に動いた
+  const rows = got.rows.length;
+  if (rows === p.lines.length) return bad("1-3 字", "段落の行の数が変わらないのに、後ろの段の字が変わった・ページを足した");
+  const [bx0, by0, bx1] = box(p, Math.max(rows, p.lines.length));
+  const top = p.lines[0]!.y - 0.6 * p.size;
+  const oldBottom = baseline(p, p.lines.length - 1) + 0.6 * p.size;
+  const newBottom = baseline(p, rows - 1) + 0.6 * p.size;
+  const across = (g: DeviceGlyph) => g.x < bx1 && g.x + Math.max(g.adv, 0) > bx0;
+  const inherited: DeviceGlyph[] = [];
+  const glyphs = sentGlyphs(
+    A.glyphs.filter((g) => !(across(g) && g.y > top && g.y < oldBottom)),
+    B.glyphs.filter((g) => !(across(g) && g.y > top && g.y < newBottom)),
+    (g) => g.y >= oldBottom,
+    (rows - p.lines.length) * p.pitch,
+    rows - p.lines.length,
+    inherited,
+  );
+  if (typeof glyphs === "string") return bad("1-3 字", `段を1本につないだ上で、段落の外で${glyphs}`);
+  const off = offPage(chosen.traced, edited.glyphs, edited.height);
+  if (off > 0) return bad("1-3 ページの外", `${off} 字がページの外へ出た`);
+
+  // 画素：1本の外は元と同一。1本は、矩形の動きと送った長さがちょうど整数の画素になる解像度で描いて並べ、形を保って動いたか
+  const embedded = await embeddedFonts(path, page + 1, password).catch(() => new Set<string>());
+  const wide = p.lines.some((l) => l.glyphs.some((g) => !embedded.has(g.font)));
+  const band = (s: number, r: number): PixelBox => [
+    wide ? -1e6 : Math.floor(bx0 * s) - 2,
+    Math.floor((by0 - (wide ? 0.4 : 0.2) * p.size) * s) - 2,
+    wide ? 1e6 : Math.ceil(bx1 * s) + 2,
+    Math.ceil((box(p, r)[3] + (wide ? 0.45 : 0.2) * p.size) * s) + 2,
+  ];
+  const scales = stripScales(regions, glyphs, 4);
+  let ground = false;
+  for (const r of RENDERERS) {
+    const a0 = await r.renderPage(path, page + 1, CORPUS_DPI, password).catch(() => null);
+    if (!a0) continue;
+    const [b0, c0] = await Promise.all([r.renderPage(after, page + 1, CORPUS_DPI, password).catch(() => null), r.renderPage(back, page + 1, CORPUS_DPI, password).catch(() => null)]);
+    if (!b0) return bad(`1-3 ${r.name}`, "直したものを描けない");
+    if (!c0) return bad(`1-2 ${r.name}`, "取り消したものを描けない");
+    const u = difference(a0, c0);
+    if (u.pixels > 0) return bad(`1-2 ${r.name}`, `取り消したもので ${u.pixels} 画素が違う（${u.box?.join(",")}）`);
+    if (scales.length === 0) {
+      const d = difference(a0, b0, strip.regions.map((g) => regionPixels(g, CORPUS_DPI / 72)));
+      if (d.pixels > 0) return bad(`1-3 ${r.name}`, `つないだ段の外で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
+      continue;
+    }
+    let last = "";
+    for (const s of scales) {
+      const dpi = 72 * s;
+      const [a, b, ...bs] = await Promise.all([
+        r.renderPage(path, page + 1, dpi, password),
+        r.renderPage(after, page + 1, dpi, password).catch(() => null),
+        ...flow.map((_, i) => r.renderPage(after, page + 2 + i, dpi, password).catch(() => null)),
+      ]);
+      if (!b || bs.some((x) => !x)) return bad(`1-3 ${r.name}`, "直したものを描けない");
+      const o1 = difference(a, b, strip.regions.map((g) => regionPixels(g, s)));
+      if (o1.pixels > 0) {
+        last = `つないだ段の外で ${o1.pixels} 画素が違う（${dpi.toFixed(3)} dpi。${o1.box?.join(",")}）`;
+        continue;
+      }
+      const floor = groundOf(a);
+      const f = flow.length > 0 && neighbor >= 0 ? await r.renderPage(path, neighbor + 1, dpi, password).catch(() => null) : null;
+      const stray = bs.map((x, i) => [i, addedOutside(x!, regions, i + 1, s, floor, f)] as const).find(([, d]) => d.pixels > 0);
+      if (stray) {
+        last = `足した ${page + 2 + stray[0]} ページの、つないだ段の外で ${stray[1].pixels} 画素が、地でもほかのページの同じ所の物でもない（${dpi.toFixed(3)} dpi。${stray[1].box?.join(",")}）`;
+        continue;
+      }
+      const height = Math.max(stackHeight(strip.regions, s), stackHeight(regions, s));
+      const SA = stackRasters(strip.regions, [a], s, a.width, height, floor);
+      const SB = stackRasters(regions, [b, ...(bs as Raster[])], s, a.width, height, floor);
+      const shift = Math.round(glyphs * s);
+      const aBand = band(s, p.lines.length);
+      if (groundShare(SA, aBand[3]) < 0.5) {
+        ground = true;
+        const d = difference(SA, SB, [[-1e6, aBand[1], 1e6, 1e6]]);
+        if (d.pixels > 0) return bad(`1-3 ${r.name}`, `段落より上で ${d.pixels} 画素が違う（${d.box?.join(",")}）`);
+        last = "";
+        break;
+      }
+      const skip = inherited.map((h): PixelBox => [Math.floor((h.x - 0.1 * h.size) * s) - 2, Math.floor((h.y - 1.1 * h.size) * s) - 2, Math.ceil((h.x + h.adv + 0.1 * h.size) * s) + 2, Math.ceil((h.y + 0.35 * h.size) * s) + 2]);
+      // 段の境をまたいで動く物（境の手前の、送った長さの内の行）は、縁の明るさだけ違ってよい（strip.ts の phaseDifference）
+      const zones = regions.slice(1).map((g, j): [number, number] => {
+        const edge = strip.bottom + regions[j]!.dy + p.pitch / 2;
+        return [Math.floor((edge - glyphs - 1.2 * p.size) * s) - 2, Math.ceil((edge + 0.5 * p.size) * s) + 2];
+      });
+      const bBand: PixelBox = [aBand[0], aBand[1], aBand[2], aBand[3] + shift];
+      const d0 = sentDifference(SA, SB, aBand, bBand, aBand[3], shift, [...skip, ...zones.map(([y0, y1]): PixelBox => [-1e6, y0, 1e6, y1])]);
+      const z = phaseDifference(SA, SB, shift, zones, [aBand, bBand, ...skip], floor);
+      const d = { pixels: d0.pixels + z.pixels, box: d0.box ?? z.box };
+      if (d.pixels === 0) {
+        last = "";
+        break;
+      }
+      last = `段を1本につないだ上で、段落の帯の外の ${d.pixels} 画素が、後ろを ${shift} 画素送った形と違う（${dpi.toFixed(3)} dpi。${d.box?.join(",")}）`;
+    }
+    if (last) return bad(`1-3 ${r.name}`, `${last}。解像度を ${scales.length} 通り見ても同じく違う`);
+  }
+  if ((await pageCount(back, password)) !== base) return bad("1-2 ページ", `取り消したもののページの数が ${await pageCount(back, password)}（元は ${base}）`);
+  if (flow.length > 0) {
+    const others = await otherPagesDrawn(path, after, page, base, flow.length, RENDERERS, CORPUS_DPI, password, (a, b) => difference(a, b));
+    if (others) return bad(...others);
+  }
+  if (e.retype) {
+    const r = await retyped(e, dir, base, flow, edited.glyphs);
+    if (r) return bad(...r);
+  }
+  const moved = `行の数が ${p.lines.length} から ${rows} に変わり、後ろを ${glyphs.toFixed(4)} 送った（${flow.length > 0 ? `${flow.length} ページ足した` : "ページは足さない"}）`;
+  if (ground) return out("対象外", "送り（地）", `${moved}。送った部分の地が一様でなく、送った物の画素の形を確かめられない（字と段落より上の画素は満たす）`);
+  if (scales.length === 0) return out("対象外", "段の画素", `${moved}。つないだ段の動きがちょうど整数の画素になる解像度がなく、1本の画素の形を確かめられない（字・1本の外の画素は満たす）`);
+  return out("満たす", "", moved);
 }
 
 // ---- 段落を見つけられないファイル：段落の編集で、壊れないこと ----------------------------------------------------
