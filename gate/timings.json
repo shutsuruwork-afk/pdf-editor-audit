@@ -125,6 +125,7 @@
   "tests/corpus/paragraph-2.test.ts": 249,
   "tests/corpus/paragraph-3.test.ts": 299.5,
   "tests/corpus/sent.test.ts": 0.1,
+  "tests/corpus/strip.test.ts": 10,
   "tests/crosscheck/blank.test.ts": 1.0,
   "tests/crosscheck/cjk.test.ts": 0.4,
   "tests/crosscheck/document.test.ts": 2.4,
